@@ -84,9 +84,8 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .slot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:90px;padding:6px 2px;background:#f5f8f4;border-color:#e1e9e2;font-size:12px;font-weight:450}
 .slot .face{width:58px;height:58px}
 .caption{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bold{font-weight:850}.under{text-decoration:underline;text-underline-offset:2px}
-.level,.badge{position:absolute;border-radius:6px;padding:1px 4px;font-size:11px;font-weight:750}
-.level{bottom:24px;right:3px;background:#103735;color:white}
+.under{text-decoration:underline;text-underline-offset:2px}
+.badge{position:absolute;border-radius:6px;padding:1px 4px;font-size:11px;font-weight:750}
 .badge{top:3px;left:4px;background:white}
 .vacant{border:1px dashed #adc5b8;color:#49675c}.vacant span{font-size:22px}
 .new{width:100%;border:1px dashed #8ab4a3;color:#096458;background:#e7f2ea;margin-top:5px}
@@ -127,10 +126,10 @@ nav button{font-size:11px}
 #heading h2{font-size:18px}
 .top{font-size:13px}
 }
-.face.initials{position:relative;overflow:hidden}
-.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+.face.initials{position:relative;overflow:visible}
+.face>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
 .face.loaded{color:transparent;background:transparent}
-.face.loaded img{visibility:visible}
+.face.loaded>img{visibility:visible}
 
 .battle.complete{background:#e2e7ed;border-color:#b0bdcb;color:#243e5b}
 .complete .run{background:#203e60;color:white;margin:0 -10px 5px;padding:0 10px;border-radius:7px}
@@ -144,6 +143,15 @@ nav button{font-size:11px}
 .top:has(#testTracker:not([hidden])) strong{width:100%}
 #testTracker{padding:9px;font-size:12px;margin:0}
 }
+
+.moveBadge{position:absolute;bottom:-2px;right:-3px;width:52%;aspect-ratio:1;display:grid;place-items:center;color:white;pointer-events:none}
+.moveBadge span,.moveBadge img{grid-area:1/1}
+.moveBadge img{width:100%;height:100%;visibility:hidden}
+.moveBadge.loaded img{visibility:visible}
+.moveBadge span{background:#163c47;border-radius:50%;font:bold 12px/1.6 system-ui;min-width:19px;text-align:center}
+.moveBadge.loaded span{visibility:hidden}
+article>.face{width:64px;height:64px}
+#level{max-width:100%;margin-left:0}
 
 </style>
 <header><div class="frame top">
@@ -384,7 +392,7 @@ $('#role').onchange=$('#search').oninput=render
 const used=()=>new Set(state.teams.flatMap(t=>t.keys.map(k=>byKey.get(k)?.id)))
 function investment(x){
   const v=state.roster?.[x.key]
-  return v?v.level+'/5 '+(v.stars===6?'EX':v.stars+'★')+(v.role?' R':'')+(v.energy?' +'+v.energy+'E':''):''
+  return v?[v.role?'EX role':'',v.energy?'+'+v.energy+'E':''].filter(Boolean).join(' · '):''
 }
 function render(){
   const roster=state.roster
@@ -431,7 +439,7 @@ function details(x){
     }
     html+='<a href="'+esc(x.source)+'" target="_blank" rel="noopener">Source spreadsheet ↗</a>'
   }else{
-    html+=tag(x.role)+' '+tag(investment(x)||'Catalog',true)
+    html+=portrait(x)+' '+tag(x.role)+(investment(x)?' '+tag(investment(x),true):'')
     if(x.data){
       const p=x.data
       html+='<h3>'+esc(x.type)+' · Weak to '+esc(p.pokemonWeak)+'</h3><p>EX role · '+esc(p.syncPairRoleEX||'None')+'</p><p>'+esc(p.syncPairRegion)+' · '+esc(p.syncPairAcquisition)+'</p><p>'+esc((p.themes||[]).join(' · '))+'</p><p>'+(p.tags||[]).map(t=>tag(t)).join(' ')+'</p><p>Tracker key · '+esc(x.key)+'</p><a target="_blank" rel="noopener" href="https://scipocketex.com/en/detail.html?id='+encodeURIComponent(x.id)+'">Moves, passives and grid on PokéMas Lab ↗</a>'
@@ -464,14 +472,26 @@ function setup(){
     t.members??={}
   }
 }
-function portrait(x){
+// Tracker stores the five Superawakening levels after the five move levels.
+function levelLabel(level){
+  return level>5?'Superawakening '+(level-5):'Move level '+level
+}
+function moveBadge(level){
+  level=Number(level)
+  if(!Number.isInteger(level)||level<1||level>10)return ''
+  const number=level>5?level-5:level
+  const file=number+(level>5?'_2':'')+'.png'
+  return '<span class="moveBadge" role="img" aria-label="'+levelLabel(level)+'" title="'+levelLabel(level)+'">'+
+    '<span>'+(level>5?'S':'')+number+'</span><img loading="lazy" referrerpolicy="no-referrer" alt="" src="https://pomasters.github.io/SyncPairsTracker/images/'+file+'"></span>'
+}
+function portrait(x,level=state.roster?.[x.key]?.level){
   const icon=catalog.icons[x.data?x.key:x.trainerId]
   const label=esc(x.data?x.data.trainerName[0]+x.data.pokemonName[0]:x.species.slice(0,2))
   const selected=Number(state.roster?.[x.key]?.raw?.split('|')[1]||0)
   const path=x.data?.images?.[selected]||x.data?.images?.[0]||x.portrait
   const src=icon?'data:image/webp;base64,'+icon:
     path?.startsWith('icons/')&&!path.includes('..')?'https://pomasters.github.io/SyncPairsTracker/'+path.split('/').map(encodeURIComponent).join('/'):''
-  return '<span class="face initials">'+label+(src?'<img loading="lazy" width="58" height="58" referrerpolicy="no-referrer" alt="" src="'+esc(src)+'">':'')+'</span>'
+  return '<span class="face initials">'+label+(src?'<img loading="lazy" width="58" height="58" referrerpolicy="no-referrer" alt="" src="'+esc(src)+'">':'')+moveBadge(level)+'</span>'
 }
 document.addEventListener('load',event=>{
   if(event.target.matches?.('.face img'))event.target.parentElement.classList.add('loaded')
@@ -504,11 +524,10 @@ function slot(t,j){
   const m=t.members[key]||{},v=state.roster?.[key]
   if(!isOwned(x))return '<button class="slot vacant">Outside roster<br>Replace</button>'
   const level=m.level||v?.level
-  const title=x.name+' · '+(investment(x)||x.role)
+  const title=x.name+' · '+levelLabel(level)
   return '<button class="slot" title="'+esc(title)+'" aria-label="Target '+targets[j]+': '+esc(title)+'">'+
-    '<span class="badge">'+targets[j]+'</span>'+portrait(x)+
-    (level?'<span class="level">'+esc(level)+'/5</span>':'')+
-    '<span class="caption '+((m.ex??(v?.stars===6))?'bold ':'')+((m.exr??v?.role)?'under':'')+'">'+esc(x.data?(catalog.icons[x.key]?x.data.trainerName:x.name):x.species)+'</span>'+
+    '<span class="badge">'+targets[j]+'</span>'+portrait(x,level)+
+    '<span class="caption '+((m.exr??v?.role)?'under':'')+'">'+esc(x.data?(catalog.icons[x.key]?x.data.trainerName:x.name):x.species)+'</span>'+
     '</button>'
 }
 function battle(t,i,n){
@@ -535,7 +554,7 @@ function teams(){
     }).join('')+
     (hidden.length?'<div class="others">Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' ')+'</div>':'')+
     '<div class="legend">'+
-    '<p>Target order 2 · 1 · 3 &nbsp; / &nbsp; <b>EX or 20/20</b> &nbsp; / &nbsp; <u>EX role</u> &nbsp; / &nbsp; Tap a portrait to edit.</p></div>'
+    '<p>Target order 2 · 1 · 3 &nbsp; / &nbsp; <u>EX role</u> &nbsp; / &nbsp; Tap a portrait to edit.</p></div>'
   board.insertAdjacentHTML('beforeend','<div class="transfer"><button id="download">Save backup</button> <button id="restore">Restore backup</button><input type="file" accept=".json" hidden id="planFile"><p>Teams and rotation only. Your roster stays in this browser.</p></div>')
   $('#download').onclick=()=>download('json',JSON.stringify({version:1,teams:state.teams,rotation:state.rotation}))
   $('#restore').onclick=()=>$('#planFile').click()
@@ -597,16 +616,18 @@ function picker(t,j){
 }
 function editMember(t,j){
   const k=t.keys[j],x=byKey.get(k),v=state.roster?.[k],m=t.members[k]||{}
-  openEditor('<h2>'+esc(x.name)+'</h2><p>'+esc(x.role+' · '+(investment(x)||x.type||x.species))+'</p>'+
-    '<label>Planned move level <select id="level">'+options(['Use roster',...Array.from({length:10},(_,i)=>String(i+1))],m.level)+'</select></label>'+
-    '<label><input id="ex" type="checkbox" '+((m.ex??(v?.stars===6))?'checked':'')+'> EX or 20/20</label>'+
+  openEditor(portrait(x,m.level||v?.level)+'<h2>'+esc(x.name)+'</h2><p>'+esc(x.role+' · '+(investment(x)||x.type||x.species))+'</p>'+
+    '<label>Planned move level <select id="level">'+options(['Use roster',...Array.from({length:10},(_,i)=>levelLabel(i+1))],m.level?levelLabel(m.level):'Use roster')+'</select></label>'+
     '<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> EX role</label>'+
     '<label>Target <select id="target">'+options(targets,targets[j])+'</select></label>'+
     '<button class="primary">Save</button> <button id="replace">Replace</button> <button id="remove">Remove</button>')
+  $('#level').onchange=e=>{
+    $('article .face').outerHTML=portrait(x,e.target.selectedIndex||v?.level)
+  }
   $('#remove').onclick=()=>{t.keys[j]=null;delete t.members[k];finish()}
   $('#replace').onclick=()=>picker(t,j)
   $('article .primary').onclick=()=>{
-    t.members[k]={level:$('#level').selectedIndex?$('#level').value:'',ex:$('#ex').checked,exr:$('#exr').checked}
+    t.members[k]={level:$('#level').selectedIndex?String($('#level').selectedIndex):'',ex:m.ex??(v?.stars===6),exr:$('#exr').checked}
     const dest=$('#target').selectedIndex
     while(t.keys.length<3)t.keys.push(null)
     ;[t.keys[j],t.keys[dest]]=[t.keys[dest],t.keys[j]]
@@ -633,7 +654,7 @@ function exportPlan(){
     const key=t.keys[j], x=byKey.get(key)
     if(!isOwned(x))return ''
     const m=t.members[key]||{}, v=state.roster?.[key],level=m.level||v?.level
-    return x.name+(level?' '+level+'/5':'')+((m.ex??(v?.stars===6))?' EX':'')+((m.exr??v?.role)?' EXR':'')
+    return x.name+(level?' '+levelLabel(level):'')+((m.exr??v?.role)?' EXR':'')
   }),t.Grids||'',t.Reference||'',t.note||''])
   download('csv',rows.map(r=>r.map(quote).join(',')).join('\r\n'))
 }
