@@ -82,7 +82,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .edit{min-height:40px}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .slot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:90px;padding:6px 2px;background:#f5f8f4;border-color:#e1e9e2;font-size:12px;font-weight:450}
-.slot .face{width:58px;height:58px}
+.slot .face{width:min(72px,82%);height:auto;aspect-ratio:1}
 .caption{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .under{text-decoration:underline;text-underline-offset:2px}
 .badge{position:absolute;border-radius:6px;padding:1px 4px;font-size:11px;font-weight:750}
@@ -144,11 +144,10 @@ nav button{font-size:11px}
 #testTracker{padding:9px;font-size:12px;margin:0}
 }
 
-.moveBadge{position:absolute;bottom:-2px;left:-4px;display:flex;align-items:flex-end;width:65%;pointer-events:none;filter:drop-shadow(0 1px 1px #102b3c66)}
+.moveBadge{position:absolute;bottom:4%;left:0;width:31%;min-width:17px;pointer-events:none;filter:drop-shadow(0 1px 1px #102b3c66)}
 .moveBadge>span{position:relative;display:grid;place-items:center;aspect-ratio:1}
-.levelStar{width:47%;z-index:1;color:#ffda52;font-size:15px;text-shadow:0 0 2px #392a00}
-.levelNumber{width:66%;margin-left:-13%;font:bold 12px/1 system-ui;color:white}
-.levelNumber span{background:#163c47;border-radius:50%;padding:3px}
+.levelNumber{width:100%;font:bold 12px/1 system-ui;color:white}
+.levelNumber span{background:#163c47;border-radius:50%;padding:2px}
 .moveBadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .moveBadge .loaded span{visibility:hidden}
 article>.face{width:64px;height:64px}
@@ -482,10 +481,10 @@ function moveBadge(level){
   if(!Number.isInteger(level)||level<1||level>10)return ''
   const number=level>5?level-5:level
   const file=number+(level>5?'_2':'')+'.png'
-  const image=(file,kind,fallback)=>'<span class="'+kind+'"><span>'+fallback+'</span>'+
+  const image='<span class="levelNumber"><span>'+(level>5?'S':'')+number+'</span>'+
     '<img width="24" height="24" referrerpolicy="no-referrer" alt="" src="https://pomasters.github.io/SyncPairsTracker/images/'+file+'"></span>'
   return '<span class="moveBadge" role="img" aria-label="'+levelLabel(level)+'" title="'+levelLabel(level)+'">'+
-    image('star.png','levelStar','★')+image(file,'levelNumber',(level>5?'S':'')+number)+'</span>'
+    image+'</span>'
 }
 function portrait(x,level=state.roster?.[x.key]?.level){
   const icon=catalog.icons[x.data?x.key:x.trainerId]
