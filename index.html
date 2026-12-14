@@ -252,6 +252,12 @@ article>.face{width:64px;height:64px}
 .gActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 10px}
 .gActions button{padding:12px 4px}
 .gActions button:disabled{opacity:.5;cursor:default}
+#gProgress .cost{background:repeating-linear-gradient(135deg,#426981 0 5px,#365772 5px 10px);border-color:#b5ecff}
+#gMove{color:#b5ecff;font-size:17px}
+#gLast{color:#bdd4d3;margin-top:6px}
+#gauge label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:600}
+#gauge input{accent-color:#006d60;width:20px;height:20px;margin:0}
+#gControls{display:flex;gap:4px 16px;flex-wrap:wrap;justify-content:space-between;margin-top:10px}
 #gPlay{background:#ffcf62}
 </style>
 <header><div class="frame top">
@@ -507,37 +513,76 @@ function renderEggs(terms){
 const openGauge=new URLSearchParams(location.search).get('test')==='gauge'
 const buluBars=catalog.bosses.find(b=>b.name==='Tapu Bulu').bars
 const startingGauge=1.5
-const gauge={phase:0,amount:startingGauge,started:null,frame:0}
-// Community 1× single-pair estimate, with neutral Speed and no acceleration.
+// Standard move costs. Arena-specific overrides haven't been verified.
+const buluCosts={'Energy Ball':2,'Brutal Swing':2,'Zen Headbutt':2,'Dazzling Gleam':2,
+  'Seed Bomb':3,'Wood Hammer':3,Facade:2,'Brick Break':2}
+const rotations=buluBars.map(bar=>{
+  const pattern=bar.patterns['Tapu Bulu']
+  return [pattern.moves,pattern.moves_after_half].map(text=>
+    Object.fromEntries(text.split('\n')[1].split(' | ').map(entry=>entry.split(': '))))
+})
+const gauge={phase:0,amount:startingGauge,started:null,frame:0,auto:true,half:false,count:4,last:''}
+function upcoming(){
+  const name=rotations[gauge.phase][Number(gauge.half)][gauge.count]
+  return {name,cost:buluCosts[name]}
+}
 function gaugeRate(){
   return (750+buluBars[gauge.phase].stats.speed)/7500
 }
-function currentGauge(){
-  return Math.min(6,gauge.amount+(gauge.started===null?0:(performance.now()-gauge.started)/1000*gaugeRate()))
+function spendMove(){
+  const {name,cost}=upcoming()
+  gauge.amount-=cost
+  gauge.last=name+' (−'+cost+')'
+  if(--gauge.count===0)gauge.started=null
+}
+// Settle elapsed time before any control changes the rate or rotation.
+function tickGauge(){
+  if(gauge.started===null)return
+  const now=performance.now()
+  const before=gauge.amount
+  gauge.amount+=(now-gauge.started)/1000*gaugeRate()
+  gauge.started=now
+  let remaining=before
+  while(gauge.auto&&gauge.count&&gauge.amount>=upcoming().cost){
+    remaining=Math.max(0,remaining-upcoming().cost)
+    spendMove()
+    // A delayed frame can include time after the sync pause.
+    if(!gauge.count)gauge.amount=remaining
+  }
+  gauge.amount=Math.min(6,gauge.amount)
 }
 function pauseGauge(){
   cancelAnimationFrame(gauge.frame)
-  gauge.amount=currentGauge()
+  tickGauge()
   gauge.started=null
 }
 function updateGauge(){
-  const running=gauge.started!==null
-  $('#gStatus').textContent=running?'Playing · 1×':'Paused · 1×'
-  $('#gPlay').textContent=running?'Pause':'Play'
+  cancelAnimationFrame(gauge.frame)
   paintGauge()
 }
 function paintGauge(){
-  const value=currentGauge(),running=gauge.started!==null
-  const fraction=value-Math.floor(value)
+  tickGauge()
+  const running=gauge.started!==null,value=gauge.amount
+  const {name,cost}=upcoming()
+  const sync=gauge.count===0
+  $('#gStatus').textContent=running?'Playing · 1×':'Paused · 1×'
+  $('#gPlay').textContent=sync?'Resume after sync':running?'Pause':'Play'
+  if(Number($('#gCount').value)!==gauge.count)$('#gCount').value=gauge.count
+  const moveLabel=sync?'Sync move ready':'Next · '+name+' · '+cost+' gauge'
+  if($('#gMove').textContent!==moveLabel)$('#gMove').textContent=moveLabel
+  $('#gLast').textContent=gauge.last?'Last · '+gauge.last:''
+  $('#gQueue').disabled=sync||value<cost
   $('#gAmount').textContent=(Math.floor(value*100)/100).toFixed(2)
   const meter=$('#gProgress')
   meter.setAttribute('aria-valuenow',$('#gAmount').textContent)
   Array.from(meter.children).forEach((segment,i)=>{
+    segment.classList.toggle('cost',i<cost)
     segment.style.setProperty('--fill',Math.min(1,Math.max(0,value-i)))
   })
   $('#gAdd').disabled=value===6
   $('#gSpend').disabled=value===0
-  $('#gTime').textContent=value===6?'Gauge full':((1-fraction)/gaugeRate()).toFixed(2)+' s to next gauge point'
+  $('#gTime').textContent=sync?'Resume when the cutscene ends':value>=cost?'Move ready':
+    ((cost-value)/gaugeRate()).toFixed(2)+' s until affordable'
   if(running&&value<6)gauge.frame=requestAnimationFrame(paintGauge)
 }
 function renderGauge(){
@@ -548,39 +593,63 @@ function renderGauge(){
     <div class="line"><h2>Tapu Bulu</h2><span class="tag" id="gStatus"></span></div>
     <p>HP bar ${bar.number} of ${buluBars.length} · Speed ${bar.stats.speed} · ${gaugeRate().toFixed(4)} gauge/s</p>
     <div class="gMeter">
-      <div>Estimated move gauge</div>
+      <b id="gMove" aria-live="polite"></b>
       <div style="display:flex;align-items:baseline;gap:8px"><b id="gAmount"></b> / 6</div>
       <div id="gProgress" role="meter" aria-label="Move gauge" aria-valuemin="0" aria-valuemax="6">${'<span></span>'.repeat(6)}</div>
-      <div id="gTime"></div>
+      <div id="gTime"></div><div id="gLast"></div>
     </div>
     <div class="gActions"><button class="primary" id="gPlay"></button>
       <button id="gNext" ${gauge.phase===buluBars.length-1?'disabled':''}>Next HP bar</button></div>
+    <div id="gControls">
+      <label><input id="gAuto" type="checkbox">Auto-spend</label>
+      <label><input id="gHalf" type="checkbox">HP ≤ 50%</label>
+      <label>Sync countdown <select id="gCount"><option>4</option><option>3</option><option>2</option><option>1</option><option value="0">Sync</option></select></label>
+      <button id="gQueue">Queue move</button>
+    </div>
     <p>Pause during cutscenes. Advancing an HP bar pauses the timer and keeps the current gauge.</p>
     <div class="gActions"><button id="gSpend">Spend 1 gauge</button><button id="gAdd">Add 1 gauge</button></div>
-    <small>Based on the single-player formula. Enemy refill and capacity are unverified. Adjust for move costs manually.</small>
+    <small>Based on the single-player formula. Enemy refill and capacity are unverified. Striped segments show the cost. Auto-spend assumes standard costs and immediate queueing during playback.</small>
   </section>`
+  function changeGauge(change){
+    cancelAnimationFrame(gauge.frame)
+    tickGauge()
+    change()
+    updateGauge()
+  }
+  $('#gAuto').checked=gauge.auto
+  $('#gHalf').checked=gauge.half
+  $('#gAuto').onchange=e=>changeGauge(()=>gauge.auto=e.target.checked)
+  $('#gHalf').onchange=e=>changeGauge(()=>gauge.half=e.target.checked)
+  $('#gCount').onchange=e=>changeGauge(()=>{
+    gauge.count=Number(e.target.value)
+    if(!gauge.count)gauge.started=null
+  })
+  $('#gQueue').onclick=()=>changeGauge(()=>{
+    if(gauge.amount>=upcoming().cost)spendMove()
+  })
   $('#gPlay').onclick=()=>{
+    if(!gauge.count){
+      gauge.count=4
+      gauge.last='Sync move'
+    }
     if(gauge.started===null)gauge.started=performance.now()
     else pauseGauge()
     updateGauge()
   }
   $('#gNext').onclick=()=>{
     pauseGauge()
+    gauge.half=false
     gauge.phase++
     renderGauge()
   }
   $('#gReset').onclick=()=>{
     pauseGauge()
-    gauge.phase=0
+    Object.assign(gauge,{phase:0,count:4,half:false,last:""})
     gauge.amount=startingGauge
     renderGauge()
   }
   function adjust(delta){
-    const running=gauge.started!==null
-    pauseGauge()
-    gauge.amount=Math.min(6,Math.max(0,gauge.amount+delta))
-    if(running)gauge.started=performance.now()
-    updateGauge()
+    changeGauge(()=>gauge.amount=Math.min(6,Math.max(0,gauge.amount+delta)))
   }
   $('#gSpend').onclick=()=>adjust(-1)
   $('#gAdd').onclick=()=>adjust(1)
