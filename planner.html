@@ -504,7 +504,7 @@ function renderEggs(terms){
   if(!list.childElementCount)list.textContent='No matches. Try a different search.'
 }
 
-const gaugeTest=new URLSearchParams(location.search).get('test')==='gauge'
+const openGauge=new URLSearchParams(location.search).get('test')==='gauge'
 const buluBars=catalog.bosses.find(b=>b.name==='Tapu Bulu').bars
 const gauge={phase:0,amount:1,started:null,frame:0}
 // Community 1× single-pair estimate, with neutral Speed and no acceleration.
@@ -590,7 +590,7 @@ function switchTab(i){
   if(tab===5&&i!==5)pauseGauge()
   $('#libraryFilters')?.remove()
   tab=i
-  $('nav').innerHTML=(gaugeTest?[3,4,0,1,2,5]:[3,4,0,1,2]).map(j=>'<button data-tab="'+j+'" aria-pressed="'+(i===j)+'">'+tabs[j]+'</button>').join('')
+  $('nav').innerHTML=[3,4,0,1,2,5].map(j=>'<button data-tab="'+j+'" aria-pressed="'+(i===j)+'">'+tabs[j]+'</button>').join('')
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(Number(b.dataset.tab)))
   $('#search').value=''
   $('#search').placeholder=['Search trainers, Pokémon, types or tags','Search Eggmons, forms, roles or types','Search bosses, weaknesses or skills','','Search saved teams, bosses or pairs'][i]||''
@@ -1240,6 +1240,6 @@ async function restore(event){
   }catch{notify('Check the backup and import its matching roster first. Current teams were kept.')}
 }
 setup()
-switchTab(gaugeTest?5:3)
+switchTab(openGauge?5:3)
 
 </script></html>
