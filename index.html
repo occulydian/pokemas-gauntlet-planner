@@ -84,7 +84,9 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .slot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:90px;padding:6px 2px;background:#f5f8f4;border-color:#e1e9e2;font-size:12px;font-weight:450}
 .slot .face{width:min(72px,82%);height:auto;aspect-ratio:1}
 .caption{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.under{text-decoration:underline;text-underline-offset:2px}
+.exBadge{position:absolute;left:0;top:46%;width:26%;aspect-ratio:64/46;display:grid;place-items:center;color:#ffcc46;font:12px/1 system-ui;filter:drop-shadow(0 1px 1px #492c1466)}
+.exBadge img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(1px 0 #ffd565) drop-shadow(-1px 0 #ffd565) drop-shadow(0 1px #ffd565) drop-shadow(0 -1px #ffd565)}
+.exBadge.loaded span{visibility:hidden}
 .badge{position:absolute;border-radius:6px;padding:1px 4px;font-size:11px;font-weight:750}
 .badge{top:3px;left:4px;background:white}
 .vacant{border:1px dashed #adc5b8;color:#49675c}.vacant span{font-size:22px}
@@ -401,7 +403,7 @@ $('#role').onchange=$('#search').oninput=render
 const used=()=>new Set(state.teams.flatMap(t=>t.keys.map(k=>byKey.get(k)?.id)))
 function investment(x){
   const v=state.roster?.[x.key]
-  return v?[v.role?'EX role':'',v.energy?'+'+v.energy+'E':''].filter(Boolean).join(' · '):''
+  return v?.energy?'+'+v.energy+'E':''
 }
 function render(){
   const roster=state.roster
@@ -497,14 +499,22 @@ function moveBadge(level){
   return '<span class="moveBadge'+(level>5?' awakened':'')+'" role="img" aria-label="'+levelLabel(level)+'" title="'+levelLabel(level)+'">'+
     image+'</span>'
 }
-function portrait(x,level=state.roster?.[x.key]?.level){
+function exBadge(x,unlocked){
+  const role=x.data?.syncPairRoleEX
+  if(!unlocked||!roleOrder.includes(role))return ''
+  const file=role==='Multi'?'role_multi.png':'role_ex_'+role.toLowerCase()+'_2.png'
+  const label='EX Role unlocked · '+role
+  return '<span class="exBadge" role="img" aria-label="'+label+'" title="'+label+'">'+
+    '<span aria-hidden="true">◆</span><img alt="" referrerpolicy="no-referrer" src="https://pomasters.github.io/SyncPairsTracker/images/'+file+'"></span>'
+}
+function portrait(x,level=state.roster?.[x.key]?.level,unlocked=state.roster?.[x.key]?.role){
   const icon=catalog.icons[x.data?x.key:x.trainerId]
   const label=esc(x.data?x.data.trainerName[0]+x.data.pokemonName[0]:x.species.slice(0,2))
   const selected=Number(state.roster?.[x.key]?.raw?.split('|')[1]||0)
   const path=x.data?.images?.[selected]||x.data?.images?.[0]||x.portrait
   const src=icon?'data:image/webp;base64,'+icon:
     path?.startsWith('icons/')&&!path.includes('..')?'https://pomasters.github.io/SyncPairsTracker/'+path.split('/').map(encodeURIComponent).join('/'):''
-  return '<span class="face initials">'+label+(src?'<img loading="lazy" width="58" height="58" referrerpolicy="no-referrer" alt="" src="'+esc(src)+'">':'')+moveBadge(level)+'</span>'
+  return '<span class="face initials">'+label+(src?'<img loading="lazy" width="58" height="58" referrerpolicy="no-referrer" alt="" src="'+esc(src)+'">':'')+exBadge(x,unlocked)+moveBadge(level)+'</span>'
 }
 document.addEventListener('load',event=>{
   if(event.target.matches?.('.face img'))event.target.parentElement.classList.add('loaded')
@@ -537,10 +547,11 @@ function slot(t,j){
   const m=t.members[key]||{},v=state.roster?.[key]
   if(!isOwned(x))return '<button class="slot vacant">Outside roster<br>Replace</button>'
   const level=m.level||v?.level
-  const title=x.name+' · '+levelLabel(level)
+  const unlocked=(m.exr??v?.role)&&x.data.syncPairRoleEX
+  const title=x.name+' · '+levelLabel(level)+(unlocked?' · EX Role '+unlocked:'')
   return '<button class="slot" title="'+esc(title)+'" aria-label="Target '+targets[j]+': '+esc(title)+'">'+
-    '<span class="badge">'+targets[j]+'</span>'+portrait(x,level)+
-    '<span class="caption '+((m.exr??v?.role)?'under':'')+'">'+esc(x.data?(catalog.icons[x.key]?x.data.trainerName:x.name):x.species)+'</span>'+
+    '<span class="badge">'+targets[j]+'</span>'+portrait(x,level,unlocked)+
+    '<span class="caption">'+esc(x.data?(catalog.icons[x.key]?x.data.trainerName:x.name):x.species)+'</span>'+
     '</button>'
 }
 function battle(t,i,n){
@@ -567,7 +578,7 @@ function teams(){
     }).join('')+
     (hidden.length?'<div class="others">Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' ')+'</div>':'')+
     '<div class="legend">'+
-    '<p>Target order 2 · 1 · 3 &nbsp; / &nbsp; <u>EX role</u> &nbsp; / &nbsp; Tap a portrait to edit.</p></div>'
+    '<p>Target order 2 · 1 · 3 &nbsp; / &nbsp; Tap a portrait to edit.</p></div>'
   board.insertAdjacentHTML('beforeend','<div class="transfer"><button id="download">Save backup</button> <button id="restore">Restore backup</button><input type="file" accept=".json" hidden id="planFile"><p>Teams and rotation only. Your roster stays in this browser.</p></div>')
   $('#download').onclick=()=>download('json',JSON.stringify({version:1,teams:state.teams,rotation:state.rotation}))
   $('#restore').onclick=()=>$('#planFile').click()
@@ -629,18 +640,20 @@ function picker(t,j){
 }
 function editMember(t,j){
   const k=t.keys[j],x=byKey.get(k),v=state.roster?.[k],m=t.members[k]||{}
-  openEditor(portrait(x,m.level||v?.level)+'<h2>'+esc(x.name)+'</h2>'+(investment(x)?'<p>'+esc(investment(x))+'</p>':'')+
+  openEditor(portrait(x,m.level||v?.level,m.exr??v?.role)+'<h2>'+esc(x.name)+'</h2>'+(investment(x)?'<p>'+esc(investment(x))+'</p>':'')+
     '<p>Changes apply only to this team.</p><label>Planned move level <select id="level">'+options(['Use roster',...Array.from({length:10},(_,i)=>levelLabel(i+1))],m.level?levelLabel(m.level):'Use roster')+'</select></label>'+
-    '<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> EX role</label>'+
+    (x.data.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> Plan EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
     '<label>Target <select id="target">'+options(targets,targets[j])+'</select></label>'+
     '<button class="primary">Save</button> <button id="replace">Replace</button> <button id="remove">Remove</button>')
-  $('#level').onchange=e=>{
-    $('article .face').outerHTML=portrait(x,e.target.selectedIndex||v?.level)
+  function preview(){
+    $('article .face').outerHTML=portrait(x,$('#level').selectedIndex||v?.level,$('#exr')?.checked??false)
   }
+  $('#level').onchange=preview
+  if($('#exr'))$('#exr').onchange=preview
   $('#remove').onclick=()=>{t.keys[j]=null;delete t.members[k];finish()}
   $('#replace').onclick=()=>picker(t,j)
   $('article .primary').onclick=()=>{
-    t.members[k]={level:$('#level').selectedIndex?String($('#level').selectedIndex):'',ex:m.ex??(v?.stars===6),exr:$('#exr').checked}
+    t.members[k]={level:$('#level').selectedIndex?String($('#level').selectedIndex):'',ex:m.ex??(v?.stars===6),exr:$('#exr')?.checked??false}
     const dest=$('#target').selectedIndex
     while(t.keys.length<3)t.keys.push(null)
     ;[t.keys[j],t.keys[dest]]=[t.keys[dest],t.keys[j]]
