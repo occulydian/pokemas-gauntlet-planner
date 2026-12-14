@@ -191,6 +191,16 @@ article>.face{width:64px;height:64px}
 .orderSlots button:disabled{background:#d9ede5;opacity:1}
 .orderActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
 #saveOrder:disabled{opacity:.45;cursor:default}
+#heading #settings{margin-left:auto}
+#rotationFields label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#rotationFields select{flex:1;min-width:0}
+#defaultOrder{display:block;margin:6px 0;width:100%}
+#settingsMessage{color:#126356}
+@media(max-width:520px){
+  #heading:has(#settings){display:grid;grid-template-columns:1fr 1fr}
+  #heading #settings{margin:0;font-size:12px;padding:10px}
+  #heading:has(#settings) small{text-align:right}
+}
 
 </style>
 <header><div class="frame top">
@@ -521,7 +531,7 @@ function details(x){
     $('article').innerHTML='<h2>Assign '+esc(x.name)+'</h2>'+state.teams.map((t,i)=>t.keys.filter(Boolean).length<3?'<button data-team="'+i+'">Team '+(i+1)+' · '+esc(t.boss)+'</button>':'').join(' ')+' <button class="primary" data-team="'+state.teams.length+'">New team</button>'
     document.querySelectorAll('[data-team]').forEach(btn=>btn.onclick=()=>{
       const i=+btn.dataset.team
-      if(!state.teams[i])state.teams.push({boss:'Unassigned',keys:[]})
+      if(!state.teams[i])state.teams.push(newTeam('Unassigned'))
       assignPair(i,x.key);modal.close();switchTab(3)
     })
   }
@@ -531,15 +541,17 @@ $('#close').onclick=()=>modal.close()
 // Manual planning only. Saved v1 teams retain their member keys and order.
 const statuses=['Planned','Completed']
 const statusLabel=t=>statuses[t.status===2?1:0]
-const targets=[2,1,3]
+const targets=[1,2,3]
+const legacyTargets=[2,1,3]
 let active=0
 const bosses=catalog.bosses.map(b=>b.name)
 function setup(){
+  state.defaultTargets??=[...targets]
   state.rotation??=['Tornadus','Cresselia','Entei']
   for(const t of state.teams){
     t.status=t.status===2&&t.keys.some(Boolean)?2:1
     t.members??={}
-    t.targets??=[...targets]
+    t.targets??=[...legacyTargets]
   }
 }
 // Tracker stores the five Superawakening levels after the five move levels.
@@ -650,7 +662,7 @@ function editOrder(t){
     ranks[j]=ranks.filter(Boolean).length+1
     draw()
   })
-  $('#resetOrder').onclick=()=>{ranks=[...targets];draw()}
+  $('#resetOrder').onclick=()=>{ranks=[...state.defaultTargets];draw()}
   $('#saveOrder').onclick=()=>{t.targets=ranks;finish()}
   draw()
 }
@@ -662,11 +674,72 @@ function battle(t,i,n){
     (t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
     '<div class="links"><label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(t.keys.some(Boolean)?'':'disabled')+'> Used</label>'+['Grids','Reference'].map(k=>t[k]?'<a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+k+' ↗</a>':'<button>+ '+k+'</button>').join('')+'</div></section>'
 }
+function validOrder(order){
+  return Array.isArray(order)&&order.length===3&&targets.every(n=>order.includes(n))
+}
+function validRotation(rotation){
+  return Array.isArray(rotation)&&rotation.length===3&&new Set(rotation).size===3&&
+    rotation.every(b=>bosses.includes(b)||b==='Unassigned')
+}
+function newTeam(boss){
+  return {boss,keys:[],targets:[...(state.defaultTargets??targets)]}
+}
+function settings(){
+  const orders=['123','132','213','231','312','321']
+  openEditor('<h2>Planner settings</h2><label>Default target order<select id="defaultOrder">'+
+    orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
+    '</select></label><p>Ranks from left to right. Applies to new teams and resets. Existing orders stay unchanged.</p>'+
+    '<h3>Boss rotation</h3><div id="rotationFields">'+state.rotation.map((b,i)=>
+      '<label>Boss '+(i+1)+'<select>'+options([...bosses,'Unassigned'],b)+'</select></label>').join('')+'</div>'+
+    '<p id="settingsMessage" role="status"></p><button class="primary" id="applySettings">Save settings</button>'+
+    '<h3>Transfer settings</h3><p>Export the order and rotation shown here. Teams and roster are excluded.</p>'+
+    '<div class="orderActions"><button id="exportSettings">Export settings</button><button id="importSettings">Import settings</button></div>'+
+    '<input id="settingsFile" type="file" accept=".json" hidden>')
+  const order=$('#defaultOrder'),lanes=[...document.querySelectorAll('#rotationFields select')]
+  const message=$('#settingsMessage')
+  order.value=state.defaultTargets.join('')
+  function read(){
+    const rotation=lanes.map(el=>el.value)
+    if(!validRotation(rotation)){
+      message.textContent='Choose three different bosses.'
+      return
+    }
+    return {version:1,kind:'gauntlet-settings',rotation,defaultTargets:Array.from(order.value,Number)}
+  }
+  $('#applySettings').onclick=()=>{
+    const config=read()
+    if(!config)return
+    state.rotation=config.rotation
+    state.defaultTargets=config.defaultTargets
+    active=0
+    finish()
+  }
+  $('#exportSettings').onclick=()=>{
+    const config=read()
+    if(config)download('json',JSON.stringify(config,null,2),'gauntlet-settings')
+  }
+  $('#importSettings').onclick=()=>$('#settingsFile').click()
+  $('#settingsFile').onchange=async e=>{
+    const file=e.target.files[0]
+    e.target.value=''
+    if(!file)return
+    try{
+      if(file.size>16384)throw Error()
+      const config=JSON.parse(await file.text())
+      if(config.kind!=='gauntlet-settings'||config.version!==1||
+        !validOrder(config.defaultTargets)||!validRotation(config.rotation))throw Error()
+      order.value=config.defaultTargets.join('')
+      lanes.forEach((el,i)=>el.value=config.rotation[i])
+      message.textContent='Review the imported settings, then save to apply.'
+    }catch{message.textContent='Invalid settings file. Your settings were kept.'}
+  }
+}
 function teams(){
   setup()
   const done=state.teams.filter(t=>t.status===2).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
-  $('#heading').innerHTML='<h2>Teams</h2><small>'+done+' cleared · '+state.teams.length+' total</small><button id="backup">Export CSV</button>'
+  $('#heading').innerHTML='<h2>Teams</h2><small>'+done+' cleared · '+state.teams.length+' total</small><button id="settings">Settings</button><button id="backup">Export CSV</button>'
+  $('#settings').onclick=settings
   $('#backup').onclick=exportPlan
   const board=$('#list')
   board.innerHTML='<div class="laneTabs">'+state.rotation.map((b,i)=>'<button aria-pressed="'+(active===i)+'">'+esc(b)+'</button>').join('')+'</div>'+
@@ -678,7 +751,7 @@ function teams(){
     }).join('')+
     (hidden.length?'<div class="others">Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' ')+'</div>':'')+
     '<div class="legend">'+
-    '<p>Default target order 2 · 1 · 3 &nbsp; / &nbsp; Tap a portrait to edit.</p></div>'
+    '<p>Default target order '+state.defaultTargets.join(' · ')+' &nbsp; / &nbsp; Tap a portrait to edit.</p></div>'
   board.insertAdjacentHTML('beforeend','<div class="transfer"><button id="download">Save backup</button> <button id="restore">Restore backup</button><input type="file" accept=".json" hidden id="planFile"><p>Teams and rotation only. Your roster stays in this browser.</p></div>')
   $('#download').onclick=()=>download('json',JSON.stringify({version:1,teams:state.teams,rotation:state.rotation}))
   $('#restore').onclick=()=>$('#planFile').click()
@@ -693,7 +766,7 @@ function teams(){
     }
     el.querySelector('.new').onclick=()=>{
       active=i
-      state.teams.push({boss:state.rotation[i],keys:[]})
+      state.teams.push(newTeam(state.rotation[i]))
       save();teams()
       board.querySelector('[data-row="'+(state.teams.length-1)+'"]').scrollIntoView({block:'nearest'})
     }
@@ -784,7 +857,7 @@ function editRun(i){
 }
 function exportPlan(){
   const quote=value=>'"'+String(value).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"'
-  const rows=[['Boss','Status','Target 2','Target 1','Target 3','Grids','Reference','Notes']]
+  const rows=[['Boss','Status','Target 1','Target 2','Target 3','Grids','Reference','Notes']]
   for(const t of state.teams)rows.push([t.boss,statusLabel(t),...targets.map(rank=>{
     const key=t.keys[t.targets.indexOf(rank)], x=byKey.get(key)
     if(!isOwned(x))return ''
@@ -793,10 +866,10 @@ function exportPlan(){
   }),t.Grids||'',t.Reference||'',t.note||''])
   download('csv',rows.map(r=>r.map(quote).join(',')).join('\r\n'))
 }
-function download(ext,data){
+function download(ext,data,name='gauntlet-plan'){
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([data],{type:ext==='csv'?'text/csv;charset=utf-8':'application/json'}))
-  link.download='gauntlet-plan.'+ext;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  link.download=name+'.'+ext;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 
 async function restore(event){
@@ -813,8 +886,8 @@ async function restore(event){
     const taken=new Set()
     const teams=plan.teams.map(t=>{
       check(validBoss(t.boss)&&Array.isArray(t.keys)&&t.keys.length<=3&&Number.isInteger(t.status)&&t.status>=0&&t.status<=7)
-      const order=t.targets===undefined?[...targets]:t.targets
-      check(Array.isArray(order)&&order.length===3&&targets.every(n=>order.includes(n)))
+      const order=t.targets===undefined?[...legacyTargets]:t.targets
+      check(validOrder(order))
       const row={boss:t.boss,keys:t.keys,status:t.status,members:{},targets:order}
       for(const key of t.keys){
         if(key===null)continue
