@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Gauntlet Planner · Pokémon Masters EX</title>
+<title>Legendary Gauntlet Companion · Pokémon Masters EX</title>
 <style>*{box-sizing:border-box}
 body{margin:0;background:#f4f5ee;color:#183634;font:16px/1.5 system-ui,sans-serif}
 .frame{max-width:1160px;margin:auto;padding:0 24px}
@@ -261,20 +261,20 @@ article>.face{width:64px;height:64px}
 #gPlay{background:#ffcf62}
 </style>
 <header><div class="frame top">
-<strong>Gauntlet Planner</strong>
+<strong>Pokémon Masters EX</strong>
 <button id="importBtn">Import from Sync Pairs Tracker</button><input hidden id="file" type="file" accept=".txt,.json"></div></header>
 <main class="frame">
 <section id="hero">
 
-<div><small>POKÉMON MASTERS EX</small><h1>Legendary Gauntlet</h1>
+<div><h1>Legendary Gauntlet Companion</h1>
 </div></section>
-<nav aria-label="Planner sections"></nav>
+<nav aria-label="Companion sections"></nav>
 <div id="trackerIntro"><span>Manage your collection in <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, then import your export here.</span></div>
 <button id="testTracker" hidden>Load test tracker</button>
 <div id="notice" role="status"></div>
 <div id="tools"><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select></div>
 <div id="heading"></div><div id="list"></div>
-<footer>Unofficial planner · <a href="https://github.com/pomasters/SyncPairsTracker">Sync Pairs Tracker</a> · <a href="https://scipocketex.com/en/">PokéMas Lab</a> · <a href="https://github.com/pomasters/SyncPairsTracker/blob/main/js/eggs.json">Tracker Egg data</a> · <a href="https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit">Arena data</a>
+<footer>Unofficial companion · <a href="https://github.com/pomasters/SyncPairsTracker">Sync Pairs Tracker</a> · <a href="https://scipocketex.com/en/">PokéMas Lab</a> · <a href="https://github.com/pomasters/SyncPairsTracker/blob/main/js/eggs.json">Tracker Egg data</a> · <a href="https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit">Arena data</a>
 <p>Tracker and team selections stay in this browser. <button id="forget">Clear local data</button></p></footer>
 </main>
 <dialog><button id="close" aria-label="Close">×</button><article></article></dialog>
@@ -533,22 +533,15 @@ function spendMove(){
   const {name,cost}=upcoming()
   gauge.amount-=cost
   gauge.last=name+' (−'+cost+')'
-  if(--gauge.count===0)gauge.started=null
+  gauge.count--
 }
 // Settle elapsed time before any control changes the rate or rotation.
 function tickGauge(){
   if(gauge.started===null)return
   const now=performance.now()
-  const before=gauge.amount
   gauge.amount+=(now-gauge.started)/1000*gaugeRate()
   gauge.started=now
-  let remaining=before
-  while(gauge.auto&&gauge.count&&gauge.amount>=upcoming().cost){
-    remaining=Math.max(0,remaining-upcoming().cost)
-    spendMove()
-    // A delayed frame can include time after the sync pause.
-    if(!gauge.count)gauge.amount=remaining
-  }
+  while(gauge.auto&&gauge.count&&gauge.amount>=upcoming().cost)spendMove()
   gauge.amount=Math.min(6,gauge.amount)
 }
 function pauseGauge(){
@@ -566,12 +559,15 @@ function paintGauge(){
   const {name,cost}=upcoming()
   const sync=gauge.count===0
   $('#gStatus').textContent=running?'Playing · 1×':'Paused · 1×'
-  $('#gPlay').textContent=sync?'Resume after sync':running?'Pause':'Play'
+  $('#gPlay').textContent=running?'Pause':'Play'
   if(Number($('#gCount').value)!==gauge.count)$('#gCount').value=gauge.count
   const moveLabel=sync?'Sync move ready':'Next · '+name+' · '+cost+' gauge'
   if($('#gMove').textContent!==moveLabel)$('#gMove').textContent=moveLabel
   $('#gLast').textContent=gauge.last?'Last · '+gauge.last:''
-  $('#gQueue').disabled=sync||value<cost
+  const queue=$('#gQueue')
+  const label=sync?'Queue sync':'Queue move'
+  if(queue.textContent!==label)queue.textContent=label
+  queue.disabled=!sync&&value<cost
   $('#gAmount').textContent=(Math.floor(value*100)/100).toFixed(2)
   const meter=$('#gProgress')
   meter.setAttribute('aria-valuenow',$('#gAmount').textContent)
@@ -581,7 +577,7 @@ function paintGauge(){
   })
   $('#gAdd').disabled=value===6
   $('#gSpend').disabled=value===0
-  $('#gTime').textContent=sync?'Resume when the cutscene ends':value>=cost?'Move ready':
+  $('#gTime').textContent=sync?'Tap Queue sync when Bulu queues it.':value>=cost?'Move ready':
     ((cost-value)/gaugeRate()).toFixed(2)+' s until affordable'
   if(running&&value<6)gauge.frame=requestAnimationFrame(paintGauge)
 }
@@ -622,16 +618,17 @@ function renderGauge(){
   $('#gHalf').onchange=e=>changeGauge(()=>gauge.half=e.target.checked)
   $('#gCount').onchange=e=>changeGauge(()=>{
     gauge.count=Number(e.target.value)
-    if(!gauge.count)gauge.started=null
   })
-  $('#gQueue').onclick=()=>changeGauge(()=>{
-    if(gauge.amount>=upcoming().cost)spendMove()
-  })
+  $('#gQueue').onclick=()=>{
+    const sync=gauge.count===0
+    changeGauge(()=>{
+      if(sync){
+        gauge.count=4
+        gauge.last='Sync move'
+      }else if(gauge.amount>=upcoming().cost)spendMove()
+    })
+  }
   $('#gPlay').onclick=()=>{
-    if(!gauge.count){
-      gauge.count=4
-      gauge.last='Sync move'
-    }
     if(gauge.started===null)gauge.started=performance.now()
     else pauseGauge()
     updateGauge()
@@ -1061,7 +1058,7 @@ function newTeam(boss){
 }
 function settings(){
   const orders=['123','132','213','231','312','321']
-  openEditor('<h2>Planner settings</h2><label>Target order<select id="defaultOrder">'+
+  openEditor('<h2>Companion settings</h2><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right. Applies to new teams and resets. Existing orders stay unchanged.</p>'+
     (state.teams.length?'<label>Team target order<select id="orderTeam"><option value="">Choose a team</option>'+
