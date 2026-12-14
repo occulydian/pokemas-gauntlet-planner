@@ -238,6 +238,19 @@ article>.face{width:64px;height:64px}
 #confirmation p{margin-top:0}
 #orderTeam{width:100%;min-width:0}
 
+@media(max-width:800px){
+  nav:has([data-tab="5"]){display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+  nav:has([data-tab="5"]) button{max-width:none;min-height:46px;padding:7px 2px;font-size:13px}
+}
+#gauge{grid-column:1/-1;width:min(100%,660px);justify-self:center;background:white;border:1px solid #dde4dc;border-radius:16px;padding:clamp(14px,3vw,26px);font-variant-numeric:tabular-nums}
+#gauge p{font-size:14px;color:#526c66}
+.gMeter{background:#103735;color:#e1f6ef;border-radius:12px;padding:18px;margin-top:18px;font-size:14px}
+#gAmount{display:block;font-size:48px;line-height:1.3;color:white}
+#gProgress{width:100%;height:18px;margin:10px 0;accent-color:#ffcf62;color-scheme:dark}
+.gActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 10px}
+.gActions button{padding:12px 4px}
+.gActions button:disabled{opacity:.5;cursor:default}
+#gPlay{background:#ffcf62}
 </style>
 <header><div class="frame top">
 <strong>Gauntlet Planner</strong>
@@ -266,7 +279,7 @@ const $ = s => document.querySelector(s)
 const esc = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const tag = (s,alt=false) => '<span class="tag'+(alt?' alt':'')+'">'+esc(s)+'</span>'
 const notify = s => $('#notice').textContent=s
-const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arena','Teams','Saved Teams']
+const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arena','Teams','Saved Teams','Gauge Viewer']
 const simpleRole=role=>/strike/i.test(role)?'Strike':role
 function simplify(x){
   x.role=simpleRole(x.role)
@@ -489,15 +502,92 @@ function renderEggs(terms){
   if(!list.childElementCount)list.textContent='No matches. Try a different search.'
 }
 
+const gaugeTest=new URLSearchParams(location.search).get('test')==='gauge'
+const buluBars=catalog.bosses.find(b=>b.name==='Tapu Bulu').bars
+const gauge={phase:0,amount:1,started:null,frame:0}
+// Community 1× single-pair estimate, with neutral Speed and no acceleration.
+function gaugeRate(){
+  return (750+buluBars[gauge.phase].stats.speed)/7500
+}
+function currentGauge(){
+  return gauge.amount+(gauge.started===null?0:(performance.now()-gauge.started)/1000*gaugeRate())
+}
+function pauseGauge(){
+  cancelAnimationFrame(gauge.frame)
+  gauge.amount=currentGauge()
+  gauge.started=null
+}
+function updateGauge(){
+  const running=gauge.started!==null
+  $('#gStatus').textContent=running?'Playing · 1×':'Paused · 1×'
+  $('#gPlay').textContent=running?'Pause':'Play'
+  paintGauge()
+}
+function paintGauge(){
+  const value=currentGauge(),running=gauge.started!==null
+  const fraction=value-Math.floor(value)
+  $('#gAmount').textContent=(Math.floor(value*100)/100).toFixed(2)
+  $('#gProgress').value=fraction
+  $('#gTime').textContent=((1-fraction)/gaugeRate()).toFixed(2)+' s to next gauge point'
+  if(running)gauge.frame=requestAnimationFrame(paintGauge)
+}
+function renderGauge(){
+  cancelAnimationFrame(gauge.frame)
+  const bar=buluBars[gauge.phase]
+  $('#heading').innerHTML='<h2>Gauge Viewer</h2><button id="gReset">Reset battle</button>'
+  $('#list').innerHTML=`<section id="gauge">
+    <div class="line"><h2>Tapu Bulu</h2><span class="tag" id="gStatus"></span></div>
+    <p>HP bar ${bar.number} of ${buluBars.length} · Speed ${bar.stats.speed} · ${gaugeRate().toFixed(4)} gauge/s</p>
+    <div class="gMeter">
+      <div>Estimated move gauge</div>
+      <b id="gAmount"></b>
+      <progress id="gProgress" aria-label="Progress toward next gauge point" max="1"></progress>
+      <div id="gTime"></div>
+    </div>
+    <div class="gActions"><button class="primary" id="gPlay"></button>
+      <button id="gNext" ${gauge.phase===buluBars.length-1?'disabled':''}>Next HP bar</button></div>
+    <p>Pause during cutscenes. Advancing an HP bar pauses the timer and keeps the current gauge.</p>
+    <div class="gActions"><button id="gSpend">Spend 1 gauge</button><button id="gAdd">Add 1 gauge</button></div>
+    <small>Based on the single-player formula. Enemy refill and capacity are unverified. Adjust for move costs manually. No cap is applied.</small>
+  </section>`
+  $('#gPlay').onclick=()=>{
+    if(gauge.started===null)gauge.started=performance.now()
+    else pauseGauge()
+    updateGauge()
+  }
+  $('#gNext').onclick=()=>{
+    pauseGauge()
+    gauge.phase++
+    renderGauge()
+  }
+  $('#gReset').onclick=()=>{
+    pauseGauge()
+    gauge.phase=0
+    gauge.amount=1
+    renderGauge()
+  }
+  function adjust(delta){
+    const running=gauge.started!==null
+    pauseGauge()
+    gauge.amount=Math.max(0,gauge.amount+delta)
+    if(running)gauge.started=performance.now()
+    updateGauge()
+  }
+  $('#gSpend').onclick=()=>adjust(-1)
+  $('#gAdd').onclick=()=>adjust(1)
+  updateGauge()
+}
+
 function switchTab(i){
+  if(tab===5&&i!==5)pauseGauge()
   $('#libraryFilters')?.remove()
   tab=i
-  $('nav').innerHTML=[3,4,0,1,2].map(j=>'<button data-tab="'+j+'" aria-pressed="'+(i===j)+'">'+tabs[j]+'</button>').join('')
+  $('nav').innerHTML=(gaugeTest?[3,4,0,1,2,5]:[3,4,0,1,2]).map(j=>'<button data-tab="'+j+'" aria-pressed="'+(i===j)+'">'+tabs[j]+'</button>').join('')
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(Number(b.dataset.tab)))
   $('#search').value=''
   $('#search').placeholder=['Search trainers, Pokémon, types or tags','Search Eggmons, forms, roles or types','Search bosses, weaknesses or skills','','Search saved teams, bosses or pairs'][i]||''
-  $('#tools').hidden=i===3
-  $('#tools').style.display=i===3?'none':'flex'
+  $('#tools').hidden=i===3||i===5
+  $('#tools').style.display=i===3||i===5?'none':'flex'
   $('#role').hidden=i>=2
   const roles=i===1?roleOrder.slice(0,3):roleOrder
   $('#usage').hidden=$('#pairType').hidden=i!==0
@@ -528,8 +618,9 @@ function investment(x){
 }
 function render(){
   const roster=state.roster
-  $('#trackerIntro').hidden=Boolean(roster)&&tab!==0
+  $('#trackerIntro').hidden=tab===5||(Boolean(roster)&&tab!==0)
   $('#list').classList.toggle('board',tab===3)
+  if(tab===5)return renderGauge()
   if(tab===3)return teams()
   if(tab===4)return savedTeams()
   const terms=$('#search').value.toLowerCase().trim().split(/\s+/)
@@ -1141,6 +1232,6 @@ async function restore(event){
   }catch{notify('Check the backup and import its matching roster first. Current teams were kept.')}
 }
 setup()
-switchTab(3)
+switchTab(gaugeTest?5:3)
 
 </script></html>
