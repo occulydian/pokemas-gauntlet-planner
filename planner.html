@@ -246,7 +246,9 @@ article>.face{width:64px;height:64px}
 #gauge p{font-size:14px;color:#526c66}
 .gMeter{background:#103735;color:#e1f6ef;border-radius:12px;padding:18px;margin-top:18px;font-size:14px}
 #gAmount{display:block;font-size:48px;line-height:1.3;color:white}
-#gProgress{width:100%;height:18px;margin:10px 0;accent-color:#ffcf62;color-scheme:dark}
+#gProgress{display:flex;gap:4px;height:24px;margin:10px 0}
+#gProgress span{flex:1;background:#244d59;border:1px solid #60909b;border-radius:5px;overflow:hidden}
+#gProgress span::before{content:"";display:block;height:100%;background:linear-gradient(#b5ecff,#65caff);transform-origin:left;transform:scaleX(var(--fill,0))}
 .gActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 10px}
 .gActions button{padding:12px 4px}
 .gActions button:disabled{opacity:.5;cursor:default}
@@ -510,7 +512,7 @@ function gaugeRate(){
   return (750+buluBars[gauge.phase].stats.speed)/7500
 }
 function currentGauge(){
-  return gauge.amount+(gauge.started===null?0:(performance.now()-gauge.started)/1000*gaugeRate())
+  return Math.min(6,gauge.amount+(gauge.started===null?0:(performance.now()-gauge.started)/1000*gaugeRate()))
 }
 function pauseGauge(){
   cancelAnimationFrame(gauge.frame)
@@ -527,9 +529,15 @@ function paintGauge(){
   const value=currentGauge(),running=gauge.started!==null
   const fraction=value-Math.floor(value)
   $('#gAmount').textContent=(Math.floor(value*100)/100).toFixed(2)
-  $('#gProgress').value=fraction
-  $('#gTime').textContent=((1-fraction)/gaugeRate()).toFixed(2)+' s to next gauge point'
-  if(running)gauge.frame=requestAnimationFrame(paintGauge)
+  const meter=$('#gProgress')
+  meter.setAttribute('aria-valuenow',$('#gAmount').textContent)
+  Array.from(meter.children).forEach((segment,i)=>{
+    segment.style.setProperty('--fill',Math.min(1,Math.max(0,value-i)))
+  })
+  $('#gAdd').disabled=value===6
+  $('#gSpend').disabled=value===0
+  $('#gTime').textContent=value===6?'Gauge full':((1-fraction)/gaugeRate()).toFixed(2)+' s to next gauge point'
+  if(running&&value<6)gauge.frame=requestAnimationFrame(paintGauge)
 }
 function renderGauge(){
   cancelAnimationFrame(gauge.frame)
@@ -540,15 +548,15 @@ function renderGauge(){
     <p>HP bar ${bar.number} of ${buluBars.length} · Speed ${bar.stats.speed} · ${gaugeRate().toFixed(4)} gauge/s</p>
     <div class="gMeter">
       <div>Estimated move gauge</div>
-      <b id="gAmount"></b>
-      <progress id="gProgress" aria-label="Progress toward next gauge point" max="1"></progress>
+      <div style="display:flex;align-items:baseline;gap:8px"><b id="gAmount"></b> / 6</div>
+      <div id="gProgress" role="meter" aria-label="Move gauge" aria-valuemin="0" aria-valuemax="6">${'<span></span>'.repeat(6)}</div>
       <div id="gTime"></div>
     </div>
     <div class="gActions"><button class="primary" id="gPlay"></button>
       <button id="gNext" ${gauge.phase===buluBars.length-1?'disabled':''}>Next HP bar</button></div>
     <p>Pause during cutscenes. Advancing an HP bar pauses the timer and keeps the current gauge.</p>
     <div class="gActions"><button id="gSpend">Spend 1 gauge</button><button id="gAdd">Add 1 gauge</button></div>
-    <small>Based on the single-player formula. Enemy refill and capacity are unverified. Adjust for move costs manually. No cap is applied.</small>
+    <small>Based on the single-player formula. Enemy refill and capacity are unverified. Adjust for move costs manually.</small>
   </section>`
   $('#gPlay').onclick=()=>{
     if(gauge.started===null)gauge.started=performance.now()
@@ -569,7 +577,7 @@ function renderGauge(){
   function adjust(delta){
     const running=gauge.started!==null
     pauseGauge()
-    gauge.amount=Math.max(0,gauge.amount+delta)
+    gauge.amount=Math.min(6,Math.max(0,gauge.amount+delta))
     if(running)gauge.started=performance.now()
     updateGauge()
   }
