@@ -133,12 +133,6 @@ nav button{font-size:11px}
 .face.loaded{color:transparent;background:transparent}
 .face.loaded>img{visibility:visible}
 
-.battle.complete{background:#e2e7ed;border-color:#b0bdcb;color:#243e5b}
-.complete .run{background:#203e60;color:white;margin:0 -10px 5px;padding:0 10px;border-radius:7px}
-.complete .run b,.complete .edit{color:white;background:transparent}
-.complete .slot,.complete .links button{background:#edf0f3;color:#475c72;border-color:#c5cfd9}
-.complete .face{filter:grayscale(.85);opacity:.72}
-.complete .links a{color:#243e5b}
 #testTracker{display:block;margin:12px 0 0;width:100%;background:#e2f4ef;color:#103735;border-color:#a6c9bf}
 #testTracker[hidden]{display:none}
 .moveBadge{position:absolute;bottom:4%;left:0;width:31%;min-width:17px;pointer-events:none;filter:drop-shadow(0 1px 1px #102b3c66)}
@@ -175,15 +169,28 @@ article>.face{width:64px;height:64px}
 .links button{padding-inline:2px}
 .markUsed{display:flex;align-items:center;gap:5px;cursor:pointer;min-height:44px;font-weight:650}
 .markUsed input{margin:0;width:19px;height:19px;accent-color:#203e60}
-.usedPair,#choices .usedPair{background:#e6eaee;color:#53616f;border-color:#ccd4dc}
-.usedPair .face{filter:grayscale(1);opacity:.65}
 #choices button:disabled{cursor:default}
-#choices button:disabled:not(.usedPair){background:#f5f6f4;border-color:#dce5dd}
 @media(max-width:650px){
   #tools #usage{flex-basis:100%}
   .pairFilters{flex-wrap:wrap}
   .pairFilters #pickUsage{flex-basis:100%}
 }
+
+.battle.complete,.usedPair,#choices .usedPair{background:#dff5df;border-color:#97cda1;color:#195533}
+.complete .run{background:#bfe9c8;color:#174c2d;margin:0 -10px 5px;padding:0 10px;border-radius:7px}
+.complete .run b,.complete .edit,.complete .links button,.complete .links a{color:#195533;background:transparent}
+.complete .slot{background:#edfbed;border-color:#abd8b3}
+.markUsed input{accent-color:#257346}
+.plannedPair,#choices .plannedPair{background:#fff2b9;border-color:#e7c95b;color:#654500}
+#choices button:disabled{opacity:1;-webkit-text-fill-color:currentColor}
+.plannedPair small,.usedPair small{color:inherit}
+.orderBtn{background:transparent;border:none;font-size:13px;color:#126356;padding:10px 4px}
+.orderSlots .slot{gap:6px;padding:8px 3px;min-width:0}
+.orderSlots .rank{display:grid;place-items:center;background:#155651;color:white;width:24px;height:24px;border-radius:50%;font-weight:750}
+.orderSlots .placeholder{height:58px;display:grid;place-items:center}
+.orderSlots button:disabled{background:#d9ede5;opacity:1}
+.orderActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+#saveOrder:disabled{opacity:.45;cursor:default}
 
 </style>
 <header><div class="frame top">
@@ -477,7 +484,7 @@ function render(){
   $('#list').innerHTML=rows.map(x=>{
     if(x.bars)return '<button class="card"><small>Weakness by bar</small><b>'+esc(x.name)+'</b><span class="line"><span>'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span>↗</span></button>'
     const meta=[assigned.get(x.id),investment(x)].filter(Boolean).join(' · ')
-    return '<button class="card'+(assigned.get(x.id)==='Used'?' usedPair':'')+'">'+portrait(x)+'<span><b>'+esc(x.name)+'</b>'+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
+    return '<button class="card'+(assigned.get(x.id)==='Used'?' usedPair':assigned.has(x.id)?' plannedPair':'')+'">'+portrait(x)+'<span><b>'+esc(x.name)+'</b>'+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
   }).join('')||'<p>No matches. Try a different search.</p>'
   document.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>details(rows[i]))
 }
@@ -532,6 +539,7 @@ function setup(){
   for(const t of state.teams){
     t.status=t.status===2&&t.keys.some(Boolean)?2:1
     t.members??={}
+    t.targets??=[...targets]
   }
 }
 // Tracker stores the five Superawakening levels after the five move levels.
@@ -592,14 +600,14 @@ function assignPair(i,key){
 const options=(items,value)=>items.map(n=>'<option '+(n===value?'selected':'')+'>'+esc(n)+'</option>').join('')
 function slot(t,j){
   const key=t.keys[j],x=byKey.get(key)
-  if(!x)return '<button class="slot vacant" aria-label="Add target '+targets[j]+'"><span>＋</span>Target '+targets[j]+'</button>'
+  if(!x)return '<button class="slot vacant" aria-label="Add target '+t.targets[j]+'"><span>＋</span>Target '+t.targets[j]+'</button>'
   const m=t.members[key]||{},v=state.roster?.[key]
   if(!isOwned(x))return '<button class="slot vacant">Outside roster<br>Replace</button>'
   const level=m.level||v?.level
   const unlocked=(m.exr??v?.role)&&x.data.syncPairRoleEX
   const title=x.name+' · '+levelLabel(level)+(unlocked?' · EX Role '+unlocked:'')
-  return '<button class="slot" title="'+esc(title)+'" aria-label="Target '+targets[j]+': '+esc(title)+'">'+
-    '<span class="badge">'+targets[j]+'</span>'+portrait(x,level,unlocked)+
+  return '<button class="slot" title="'+esc(title)+'" aria-label="Target '+t.targets[j]+': '+esc(title)+'">'+
+    '<span class="badge">'+t.targets[j]+'</span>'+portrait(x,level,unlocked)+
     '<span class="caption">'+esc(x.data?(catalog.icons[x.key]?x.data.trainerName:x.name):x.species)+'</span>'+
     '</button>'
 }
@@ -612,13 +620,44 @@ function removePair(t,j){
 function slotBox(t,j){
   const key=t.keys[j]
   if(!key)return slot(t,j)
-  const label=byKey.get(key)?.name||'target '+targets[j]
+  const label=byKey.get(key)?.name||'target '+t.targets[j]
   return '<div class="slotBox">'+slot(t,j)+'<button class="dropPair" data-slot="'+j+'" aria-label="Remove '+esc(label)+'">×</button></div>'
+}
+function editOrder(t){
+  const positions=['Left','Center','Right']
+  let ranks=[...t.targets]
+  openEditor('<h2>Target order</h2><p>Tap the three slots in the order the opponent should target them. Pairs stay in place.</p>'+
+    '<div class="slots orderSlots">'+positions.map((position,j)=>{
+      const x=byKey.get(t.keys[j]),owned=isOwned(x),m=t.members[t.keys[j]]
+      return '<button class="slot"><span class="rank"></span>'+
+        (owned?portrait(x,m?.level||state.roster[x.key].level,m?.exr??state.roster[x.key].role):'<span class="placeholder">—</span>')+
+        '<span class="caption">'+esc(owned?x.name:position)+'</span></button>'
+    }).join('')+'</div><p id="orderHint" role="status"></p>'+
+    '<div class="orderActions"><button id="resetOrder">Reset target order</button><button id="saveOrder" class="primary">Save order</button></div>')
+  const buttons=[...document.querySelectorAll('.orderSlots button')]
+  function draw(){
+    const count=ranks.filter(Boolean).length
+    buttons.forEach((button,j)=>{
+      button.querySelector('.rank').textContent=ranks[j]||'–'
+      button.disabled=count<3 && Boolean(ranks[j])
+      button.setAttribute('aria-label',positions[j]+(ranks[j]?' · Target '+ranks[j]:' · Choose target '+(count+1)))
+    })
+    $('#orderHint').textContent=count===3?'First to last · '+[1,2,3].map(n=>positions[ranks.indexOf(n)]).join(' → '):'Choose target '+(count+1)+' of 3'
+    $('#saveOrder').disabled=count!==3
+  }
+  buttons.forEach((button,j)=>button.onclick=()=>{
+    if(ranks.every(Boolean))ranks=[0,0,0]
+    ranks[j]=ranks.filter(Boolean).length+1
+    draw()
+  })
+  $('#resetOrder').onclick=()=>{ranks=[...targets];draw()}
+  $('#saveOrder').onclick=()=>{t.targets=ranks;finish()}
+  draw()
 }
 function battle(t,i,n){
   return '<section class="battle '+(t.status===2?'complete':'')+'" data-row="'+i+'">'+
     '<div class="run"><b>#'+String(n).padStart(2,'0')+'</b><strong>'+statusLabel(t)+'</strong>'+
-    '<button class="edit" aria-label="Edit battle '+n+'">•••</button></div>'+
+    '<button class="orderBtn">Target order</button><button class="edit" aria-label="Edit battle '+n+'">•••</button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
     (t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
     '<div class="links"><label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(t.keys.some(Boolean)?'':'disabled')+'> Used</label>'+['Grids','Reference'].map(k=>t[k]?'<a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+k+' ↗</a>':'<button>+ '+k+'</button>').join('')+'</div></section>'
@@ -639,7 +678,7 @@ function teams(){
     }).join('')+
     (hidden.length?'<div class="others">Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' ')+'</div>':'')+
     '<div class="legend">'+
-    '<p>Target order 2 · 1 · 3 &nbsp; / &nbsp; Tap a portrait to edit.</p></div>'
+    '<p>Default target order 2 · 1 · 3 &nbsp; / &nbsp; Tap a portrait to edit.</p></div>'
   board.insertAdjacentHTML('beforeend','<div class="transfer"><button id="download">Save backup</button> <button id="restore">Restore backup</button><input type="file" accept=".json" hidden id="planFile"><p>Teams and rotation only. Your roster stays in this browser.</p></div>')
   $('#download').onclick=()=>download('json',JSON.stringify({version:1,teams:state.teams,rotation:state.rotation}))
   $('#restore').onclick=()=>$('#planFile').click()
@@ -661,6 +700,7 @@ function teams(){
   })
   board.querySelectorAll('.battle').forEach(el=>{
     const i=Number(el.dataset.row),t=state.teams[i]
+    el.querySelector('.orderBtn').onclick=()=>editOrder(t)
     el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
     el.querySelectorAll('.edit,.links button').forEach(b=>b.onclick=()=>editRun(i))
@@ -679,7 +719,7 @@ function picker(t,j){
     $('#loadRoster').onclick=()=>{modal.close();$('#file').click()}
     return
   }
-  openEditor('<h2>'+esc(t.boss)+' · Target '+targets[j]+'</h2><input type="search" id="find" placeholder="Search owned pairs" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><div id="choices"></div>')
+  openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2><input type="search" id="find" placeholder="Search owned pairs" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><div id="choices"></div>')
   if(t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
     $('article').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
@@ -696,7 +736,7 @@ function picker(t,j){
     $('#choices').innerHTML=matches.map(x=>{
       const status=taken.get(x.id)
       const meta=[status,investment(x)].filter(Boolean).join(' · ')
-      return '<button'+(status?' disabled':'')+(status==='Used'?' class="usedPair"':'')+'>'+portrait(x)+'<span>'+esc(x.name)+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
+      return '<button'+(status?' disabled':'')+(status==='Used'?' class="usedPair"':status?' class="plannedPair"':'')+'>'+portrait(x)+'<span>'+esc(x.name)+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
     }).join('')||'<p>No matching pairs.</p>'
     document.querySelectorAll('#choices button').forEach((b,k)=>b.onclick=()=>{
       while(t.keys.length<=j)t.keys.push(null)
@@ -713,7 +753,7 @@ function editMember(t,j){
   openEditor(portrait(x,m.level||v?.level,m.exr??v?.role)+'<h2>'+esc(x.name)+'</h2>'+(investment(x)?'<p>'+esc(investment(x))+'</p>':'')+
     '<p>Changes apply only to this team.</p><label>Planned move level <select id="level">'+options(['Use roster',...Array.from({length:10},(_,i)=>levelLabel(i+1))],m.level?levelLabel(m.level):'Use roster')+'</select></label>'+
     (x.data.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> Plan EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
-    '<label>Target <select id="target">'+options(targets,targets[j])+'</select></label>'+
+    '<label>Target <select id="target">'+options([1,2,3],t.targets[j])+'</select></label>'+
     '<button class="primary">Save</button> <button id="replace">Replace</button> <button id="remove">Remove</button>')
   function preview(){
     $('article .face').outerHTML=portrait(x,$('#level').selectedIndex||v?.level,$('#exr')?.checked??false)
@@ -724,9 +764,8 @@ function editMember(t,j){
   $('#replace').onclick=()=>picker(t,j)
   $('article .primary').onclick=()=>{
     t.members[k]={level:$('#level').selectedIndex?String($('#level').selectedIndex):'',ex:m.ex??(v?.stars===6),exr:$('#exr')?.checked??false}
-    const dest=$('#target').selectedIndex
-    while(t.keys.length<3)t.keys.push(null)
-    ;[t.keys[j],t.keys[dest]]=[t.keys[dest],t.keys[j]]
+    const dest=t.targets.indexOf(Number($('#target').value))
+    ;[t.targets[j],t.targets[dest]]=[t.targets[dest],t.targets[j]]
     finish()
   }
 }
@@ -746,8 +785,8 @@ function editRun(i){
 function exportPlan(){
   const quote=value=>'"'+String(value).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"'
   const rows=[['Boss','Status','Target 2','Target 1','Target 3','Grids','Reference','Notes']]
-  for(const t of state.teams)rows.push([t.boss,statusLabel(t),...targets.map((_,j)=>{
-    const key=t.keys[j], x=byKey.get(key)
+  for(const t of state.teams)rows.push([t.boss,statusLabel(t),...targets.map(rank=>{
+    const key=t.keys[t.targets.indexOf(rank)], x=byKey.get(key)
     if(!isOwned(x))return ''
     const m=t.members[key]||{}, v=state.roster?.[key],level=m.level||v?.level
     return x.name+(level?' '+levelLabel(level):'')+((m.exr??v?.role)?' EXR':'')
@@ -774,7 +813,9 @@ async function restore(event){
     const taken=new Set()
     const teams=plan.teams.map(t=>{
       check(validBoss(t.boss)&&Array.isArray(t.keys)&&t.keys.length<=3&&Number.isInteger(t.status)&&t.status>=0&&t.status<=7)
-      const row={boss:t.boss,keys:t.keys,status:t.status,members:{}}
+      const order=t.targets===undefined?[...targets]:t.targets
+      check(Array.isArray(order)&&order.length===3&&targets.every(n=>order.includes(n)))
+      const row={boss:t.boss,keys:t.keys,status:t.status,members:{},targets:order}
       for(const key of t.keys){
         if(key===null)continue
         const x=byKey.get(key)
