@@ -149,16 +149,24 @@ nav button{font-size:11px}
 article>.face{width:64px;height:64px}
 #level{max-width:100%;margin-left:0}
 
+#trackerIntro{margin-top:14px;padding:10px 14px;background:#e5efe9;border-radius:10px;font-size:14px}
+#trackerIntro a{font-weight:700}
+@media(max-width:540px){
+.top{height:auto;flex-wrap:wrap;gap:8px;padding-block:10px}
+#importBtn{width:100%;font-size:14px}
+}
+
 </style>
 <header><div class="frame top">
 <strong>Gauntlet Planner</strong>
-<button id="importBtn">↑ &nbsp; Import tracker</button><input hidden id="file" type="file" accept=".txt,.json"></div></header>
+<button id="importBtn">Import from Sync Pairs Tracker</button><input hidden id="file" type="file" accept=".txt,.json"></div></header>
 <main class="frame">
 <section id="hero">
 
 <div><small>POKÉMON MASTERS EX</small><h1>Legendary Gauntlet</h1>
 </div></section>
 <nav aria-label="Planner sections"></nav>
+<div id="trackerIntro"><span>Manage your collection in <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, then import your export here.</span></div>
 <button id="testTracker" hidden>Load test tracker</button>
 <div id="notice" role="status"></div>
 <div id="tools"><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select></div>
@@ -322,7 +330,11 @@ $('#forget').onclick=()=>{
 const eggGroups=new Map()
 const eggChoice=new Map()
 const roleName=x=>x.role
-const roleOrder=['Support','Tech','Strike']
+const roleOrder=['Strike','Tech','Support','Sprint','Field','Multi']
+function byRole(a,b){
+  const rank=x=>roleOrder.includes(x.role)?roleOrder.indexOf(x.role):roleOrder.length
+  return rank(a)-rank(b)
+}
 for(const egg of catalog.eggs){
   if(!eggGroups.has(egg.family))eggGroups.set(egg.family,[])
   eggGroups.get(egg.family).push(egg)
@@ -358,7 +370,7 @@ function renderEggs(terms){
   const assigned=used(), list=$('#list')
   list.replaceChildren()
   for(const [family,variants] of [...eggGroups].sort(([a],[b])=>a.localeCompare(b))){
-    variants.sort((a,b)=>roleOrder.indexOf(roleName(a))-roleOrder.indexOf(roleName(b)))
+    variants.sort(byRole)
     const matches=variants.filter(x=>{
       const hay=[x.name,x.type,x.weakness,x.role,...x.forms].join(' ').toLowerCase()
       return (!$('#role').value||roleName(x)===$('#role').value)&&terms.every(t=>hay.includes(t))
@@ -381,8 +393,8 @@ function switchTab(i){
   $('#tools').hidden=i===3
   $('#tools').style.display=i===3?'none':'flex'
   $('#role').hidden=i>=2
-  const roles=i===1?roleOrder:new Set(catalog.pairs.filter(isOwned).map(x=>x.role))
-  $('#role').innerHTML='<option value="">All roles</option>'+(i===1?roles:[...roles].sort()).map(r=>'<option>'+esc(r)+'</option>').join('')
+  const roles=i===1?roleOrder.slice(0,3):roleOrder
+  $('#role').innerHTML='<option value="">All roles</option>'+roles.map(r=>'<option>'+esc(r)+'</option>').join('')
   render()
 }
 $('#role').onchange=$('#search').oninput=render
@@ -393,13 +405,14 @@ function investment(x){
 }
 function render(){
   const roster=state.roster
+  $('#trackerIntro').hidden=Boolean(roster)&&tab!==0
   $('#list').classList.toggle('board',tab===3)
   if(tab===3)return teams()
   const terms=$('#search').value.toLowerCase().trim().split(/\s+/)
   if(tab===1)return renderEggs(terms)
   if(tab===0&&!roster){
     $('#heading').innerHTML='<h2>My roster</h2>'
-    $('#list').innerHTML='<p>Import your Tracker file to see your owned pairs.</p>'
+    $('#list').innerHTML='<p>Choose “Import from Sync Pairs Tracker” above to load your TXT or JSON export.</p>'
     return
   }
   const rows=(tab===0?catalog.pairs:catalog.bosses).filter(x=>{
@@ -407,6 +420,7 @@ function render(){
     const hay=(x.data?[x.name,x.type,x.role,...x.searchTerms,...(x.data.tags||[]),...(x.data.themes||[])].join(' '):JSON.stringify(x)).toLowerCase()
     return (!$('#role').value||x.role===$('#role').value)&&terms.every(t=>hay.includes(t))
   })
+  if(tab===0)rows.sort(byRole)
   $('#heading').innerHTML='<h2>'+['My roster','Egg Pokémon','Legendary Arena'][tab]+'</h2><small>'+rows.length+' results</small>'
   const assigned=used()
   $('#list').innerHTML=rows.map(x=>{
@@ -588,7 +602,7 @@ function openEditor(html){
 function finish(){save();modal.close();teams()}
 function picker(t,j){
   if(!state.roster){
-    openEditor('<h2>Import your roster</h2><p>Select your Sync Tracker text file to plan with your owned pairs. It stays in this browser.</p><button class="primary" id="loadRoster">Import Tracker</button>')
+    openEditor('<h2>Import your roster</h2><p>Manage your roster in <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>. Select its TXT or JSON export to plan with your owned pairs.</p><button class="primary" id="loadRoster">Import from Sync Pairs Tracker</button>')
     $('#loadRoster').onclick=()=>{modal.close();$('#file').click()}
     return
   }
@@ -601,7 +615,7 @@ function picker(t,j){
   function filter(){
     const terms=$('#find').value.toLowerCase().trim().split(/\s+/)
     const matches=catalog.pairs.filter(x=>isOwned(x)&&!taken.has(x.id)&&
-      terms.every(s=>[x.name,x.type,x.role].join(' ').toLowerCase().includes(s)))
+      terms.every(s=>[x.name,x.type,x.role].join(' ').toLowerCase().includes(s))).sort(byRole)
     $('#choices').innerHTML=matches.map(x=>'<button>'+portrait(x)+'<span>'+esc(x.name)+(investment(x)?'<br><small>'+esc(investment(x))+'</small>':'')+'</span></button>').join('')||'<p>No available matches.</p>'
     document.querySelectorAll('#choices button').forEach((b,k)=>b.onclick=()=>{
       while(t.keys.length<=j)t.keys.push(null)
@@ -616,7 +630,7 @@ function picker(t,j){
 function editMember(t,j){
   const k=t.keys[j],x=byKey.get(k),v=state.roster?.[k],m=t.members[k]||{}
   openEditor(portrait(x,m.level||v?.level)+'<h2>'+esc(x.name)+'</h2>'+(investment(x)?'<p>'+esc(investment(x))+'</p>':'')+
-    '<label>Planned move level <select id="level">'+options(['Use roster',...Array.from({length:10},(_,i)=>levelLabel(i+1))],m.level?levelLabel(m.level):'Use roster')+'</select></label>'+
+    '<p>Changes apply only to this team.</p><label>Planned move level <select id="level">'+options(['Use roster',...Array.from({length:10},(_,i)=>levelLabel(i+1))],m.level?levelLabel(m.level):'Use roster')+'</select></label>'+
     '<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> EX role</label>'+
     '<label>Target <select id="target">'+options(targets,targets[j])+'</select></label>'+
     '<button class="primary">Save</button> <button id="replace">Replace</button> <button id="remove">Remove</button>')
