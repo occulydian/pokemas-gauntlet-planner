@@ -84,7 +84,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .slot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:90px;padding:6px 2px;background:#f5f8f4;border-color:#e1e9e2;font-size:12px;font-weight:450}
 .slot .face{width:min(72px,82%);height:auto;aspect-ratio:1}
 .caption{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.exBadge{position:absolute;left:0;top:46%;width:26%;aspect-ratio:64/46;display:grid;place-items:center;color:#ffcc46;font:12px/1 system-ui;filter:drop-shadow(0 1px 1px #492c1466)}
+.exBadge{position:absolute;left:3.25%;top:48.3%;width:19.5%;height:14%;display:grid;place-items:center;grid-template-rows:minmax(0,1fr);color:#ffcc46;font:9px/1 system-ui;filter:drop-shadow(0 1px 1px #492c1466)}
 .exBadge img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(1px 0 #ffd565) drop-shadow(-1px 0 #ffd565) drop-shadow(0 1px #ffd565) drop-shadow(0 -1px #ffd565)}
 .exBadge.loaded span{visibility:hidden}
 .badge{position:absolute;border-radius:6px;padding:1px 4px;font-size:11px;font-weight:750}
@@ -158,6 +158,12 @@ article>.face{width:64px;height:64px}
 #importBtn{width:100%;font-size:14px}
 }
 
+.pairFilters{display:flex;gap:8px;margin-bottom:10px}
+.pairFilters select{flex:1;min-width:0;margin:0;padding-inline:8px}
+@media(max-width:650px){
+  #tools select{flex:1;min-width:0;padding-inline:8px}
+}
+
 </style>
 <header><div class="frame top">
 <strong>Gauntlet Planner</strong>
@@ -171,7 +177,7 @@ article>.face{width:64px;height:64px}
 <div id="trackerIntro"><span>Manage your collection in <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, then import your export here.</span></div>
 <button id="testTracker" hidden>Load test tracker</button>
 <div id="notice" role="status"></div>
-<div id="tools"><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select></div>
+<div id="tools"><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select></div>
 <div id="heading"></div><div id="list"></div>
 <footer>Unofficial planner · <a href="https://github.com/pomasters/SyncPairsTracker">Sync Pairs Tracker</a> · <a href="https://scipocketex.com/en/">PokéMas Lab</a> · <a href="https://github.com/pomasters/SyncPairsTracker/blob/main/js/eggs.json">Tracker Egg data</a> · <a href="https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit">Arena data</a>
 <p>Tracker and team selections stay in this browser. <button id="forget">Clear local data</button></p></footer>
@@ -333,6 +339,14 @@ const eggGroups=new Map()
 const eggChoice=new Map()
 const roleName=x=>x.role
 const roleOrder=['Strike','Tech','Support','Sprint','Field','Multi']
+function pairFilters(roleSelect,typeSelect,pairs,roles=roleOrder){
+  const types=[...new Set(pairs.map(x=>x.type).filter(Boolean))].sort()
+  roleSelect.innerHTML='<option value="">All roles</option>'+options(roles,'')
+  typeSelect.innerHTML='<option value="">All types</option>'+options(types,'')
+}
+function matchesFilters(x,role,type){
+  return (!role||x.role===role)&&(!type||x.type===type)
+}
 function byRole(a,b){
   const rank=x=>roleOrder.includes(x.role)?roleOrder.indexOf(x.role):roleOrder.length
   return rank(a)-rank(b)
@@ -396,10 +410,11 @@ function switchTab(i){
   $('#tools').style.display=i===3?'none':'flex'
   $('#role').hidden=i>=2
   const roles=i===1?roleOrder.slice(0,3):roleOrder
-  $('#role').innerHTML='<option value="">All roles</option>'+roles.map(r=>'<option>'+esc(r)+'</option>').join('')
+  $('#pairType').hidden=i!==0
+  pairFilters($('#role'),$('#pairType'),i===0?catalog.pairs.filter(isOwned):[],roles)
   render()
 }
-$('#role').onchange=$('#search').oninput=render
+$('#pairType').onchange=$('#role').onchange=$('#search').oninput=render
 const used=()=>new Set(state.teams.flatMap(t=>t.keys.map(k=>byKey.get(k)?.id)))
 function investment(x){
   const v=state.roster?.[x.key]
@@ -417,10 +432,11 @@ function render(){
     $('#list').innerHTML='<p>Choose “Import from Sync Pairs Tracker” above to load your TXT or JSON export.</p>'
     return
   }
+  const role=$('#role').value,type=$('#pairType').value
   const rows=(tab===0?catalog.pairs:catalog.bosses).filter(x=>{
     if(tab===0&&!isOwned(x))return false
     const hay=(x.data?[x.name,x.type,x.role,...x.searchTerms,...(x.data.tags||[]),...(x.data.themes||[])].join(' '):JSON.stringify(x)).toLowerCase()
-    return (!$('#role').value||x.role===$('#role').value)&&terms.every(t=>hay.includes(t))
+    return matchesFilters(x,role,type)&&terms.every(t=>hay.includes(t))
   })
   if(tab===0)rows.sort(byRole)
   $('#heading').innerHTML='<h2>'+['My roster','Egg Pokémon','Legendary Arena'][tab]+'</h2><small>'+rows.length+' results</small>'
@@ -617,16 +633,19 @@ function picker(t,j){
     $('#loadRoster').onclick=()=>{modal.close();$('#file').click()}
     return
   }
-  openEditor('<h2>'+esc(t.boss)+' · Target '+targets[j]+'</h2><input type="search" id="find" placeholder="Search owned pairs" aria-label="Find a pair"><div id="choices"></div>')
+  openEditor('<h2>'+esc(t.boss)+' · Target '+targets[j]+'</h2><input type="search" id="find" placeholder="Search owned pairs" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select></div><div id="choices"></div>')
   if(t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
     $('article').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>{delete t.members[t.keys[j]];t.keys[j]=null;finish()}
   }
   const taken=used()
+  const available=catalog.pairs.filter(x=>isOwned(x)&&!taken.has(x.id)).sort(byRole)
+  pairFilters($('#pickRole'),$('#pickType'),available)
   function filter(){
     const terms=$('#find').value.toLowerCase().trim().split(/\s+/)
-    const matches=catalog.pairs.filter(x=>isOwned(x)&&!taken.has(x.id)&&
-      terms.every(s=>[x.name,x.type,x.role].join(' ').toLowerCase().includes(s))).sort(byRole)
+    const role=$('#pickRole').value,type=$('#pickType').value
+    const matches=available.filter(x=>matchesFilters(x,role,type)&&
+      terms.every(s=>[x.name,x.type,x.role].join(' ').toLowerCase().includes(s)))
     $('#choices').innerHTML=matches.map(x=>'<button>'+portrait(x)+'<span>'+esc(x.name)+(investment(x)?'<br><small>'+esc(investment(x))+'</small>':'')+'</span></button>').join('')||'<p>No available matches.</p>'
     document.querySelectorAll('#choices button').forEach((b,k)=>b.onclick=()=>{
       while(t.keys.length<=j)t.keys.push(null)
@@ -635,7 +654,7 @@ function picker(t,j){
       finish()
     })
   }
-  $('#find').oninput=filter
+  $('#pickRole').onchange=$('#pickType').onchange=$('#find').oninput=filter
   filter();$('#find').focus()
 }
 function editMember(t,j){
