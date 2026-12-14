@@ -539,13 +539,13 @@ const rotations=buluBars.map(bar=>{
   return [pattern.moves,pattern.moves_after_half].map(text=>
     Object.fromEntries(text.split('\n')[1].split(' | ').map(entry=>entry.split(': '))))
 })
-const gauge={phase:0,amount:startingGauge,started:null,frame:0,auto:true,half:false,count:4,last:''}
+const gauge={phase:0,pace:1,amount:startingGauge,started:null,frame:0,auto:true,half:false,count:4,last:''}
 function upcoming(){
   const name=rotations[gauge.phase][Number(gauge.half)][gauge.count]
   return {name,cost:buluCosts[name]}
 }
 function gaugeRate(){
-  return (750+buluBars[gauge.phase].stats.speed)/7500
+  return (750+buluBars[gauge.phase].stats.speed)/7500*gauge.pace
 }
 function spendMove(){
   const {name,cost}=upcoming()
@@ -576,7 +576,7 @@ function paintGauge(){
   const running=gauge.started!==null,value=gauge.amount
   const {name,cost}=upcoming()
   const sync=gauge.count===0
-  $('#gStatus').textContent=running?'Playing · 1×':'Paused · 1×'
+  $('#gStatus').textContent=(running?'Playing':'Paused')+' · '+gauge.pace+'×'
   $('#gPlay').textContent=running?'Pause':'Play'
   if(Number($('#gCount').value)!==gauge.count)$('#gCount').value=gauge.count
   const moveLabel=sync?'Sync move ready':'Next · '+name+' · '+cost+' gauge'
@@ -605,7 +605,7 @@ function renderGauge(){
   $('#heading').innerHTML='<h2>Gauge Viewer</h2><button id="gReset">Reset battle</button>'
   $('#list').innerHTML=`<section id="gauge">
     <div class="line"><h2>Tapu Bulu</h2><span class="tag" id="gStatus"></span></div>
-    <p>HP bar ${bar.number} of ${buluBars.length} · Speed ${bar.stats.speed} · ${gaugeRate().toFixed(4)} gauge/s</p>
+    <p>HP bar ${bar.number} of ${buluBars.length} · Speed ${bar.stats.speed} · <span id="gRate">${gaugeRate().toFixed(4)}</span> gauge/s</p>
     <div class="gMeter">
       <b id="gMove" aria-live="polite"></b>
       <div style="display:flex;align-items:baseline;gap:8px"><b id="gAmount"></b> / 6</div>
@@ -615,6 +615,7 @@ function renderGauge(){
     <div class="gActions"><button class="primary" id="gPlay"></button>
       <button id="gNext" ${gauge.phase===buluBars.length-1?'disabled':''}>Next HP bar</button></div>
     <div id="gControls">
+      <label>Battle speed <select id="gPace"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></label>
       <label><input id="gAuto" type="checkbox">Auto-spend</label>
       <label><input id="gHalf" type="checkbox">HP ≤ 50%</label>
       <label>Sync countdown <select id="gCount"><option>4</option><option>3</option><option>2</option><option>1</option><option value="0">Sync</option></select></label>
@@ -630,6 +631,11 @@ function renderGauge(){
     change()
     updateGauge()
   }
+  $('#gPace').value=gauge.pace
+  $('#gPace').onchange=e=>changeGauge(()=>{
+    gauge.pace=Number(e.target.value)
+    $('#gRate').textContent=gaugeRate().toFixed(4)
+  })
   $('#gAuto').checked=gauge.auto
   $('#gHalf').checked=gauge.half
   $('#gAuto').onchange=e=>changeGauge(()=>gauge.auto=e.target.checked)
