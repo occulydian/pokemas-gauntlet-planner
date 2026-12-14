@@ -506,7 +506,8 @@ function renderEggs(terms){
 
 const openGauge=new URLSearchParams(location.search).get('test')==='gauge'
 const buluBars=catalog.bosses.find(b=>b.name==='Tapu Bulu').bars
-const gauge={phase:0,amount:1,started:null,frame:0}
+const startingGauge=1.5
+const gauge={phase:0,amount:startingGauge,started:null,frame:0}
 // Community 1× single-pair estimate, with neutral Speed and no acceleration.
 function gaugeRate(){
   return (750+buluBars[gauge.phase].stats.speed)/7500
@@ -571,7 +572,7 @@ function renderGauge(){
   $('#gReset').onclick=()=>{
     pauseGauge()
     gauge.phase=0
-    gauge.amount=1
+    gauge.amount=startingGauge
     renderGauge()
   }
   function adjust(delta){
