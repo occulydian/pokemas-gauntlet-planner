@@ -478,7 +478,7 @@ function switchTab(i){
   render()
 }
 $('#usage').onchange=$('#pairType').onchange=$('#role').onchange=$('#search').oninput=render
-const usageOptions='<option value="">All pairs</option><option value="used">Used</option><option value="unused">Unused</option>'
+const usageOptions='<option value="">All pairs</option><option value="used">Used</option><option value="unused">Unused</option><option value="allocated">Allocated</option><option value="unallocated">Unallocated</option>'
 function assignments(){
   const result=new Map()
   for(const team of state.teams)for(const key of team.keys){
@@ -488,7 +488,11 @@ function assignments(){
   return result
 }
 function matchesUsage(status,filter){
-  return !filter||(filter==='used')===(status==='Used')
+  if(filter==='allocated')return Boolean(status)
+  if(filter==='unallocated')return !status
+  if(filter==='used')return status==='Used'
+  if(filter==='unused')return status!=='Used'
+  return true
 }
 function investment(x){
   const v=state.roster?.[x.key]
