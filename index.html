@@ -137,13 +137,8 @@ nav button{font-size:11px}
 .complete .slot,.complete .links button{background:#edf0f3;color:#475c72;border-color:#c5cfd9}
 .complete .face{filter:grayscale(.85);opacity:.72}
 .complete .links a{color:#243e5b}
-#testTracker{margin-left:auto;background:#e2f4ef;color:#103735}
-@media(max-width:650px){
-.top:has(#testTracker:not([hidden])){height:auto;padding-block:10px;flex-wrap:wrap;gap:8px}
-.top:has(#testTracker:not([hidden])) strong{width:100%}
-#testTracker{padding:9px;font-size:12px;margin:0}
-}
-
+#testTracker{display:block;margin:12px 0 0;width:100%;background:#e2f4ef;color:#103735;border-color:#a6c9bf}
+#testTracker[hidden]{display:none}
 .moveBadge{position:absolute;bottom:4%;left:0;width:31%;min-width:17px;pointer-events:none;filter:drop-shadow(0 1px 1px #102b3c66)}
 .moveBadge>span{position:relative;display:grid;place-items:center;aspect-ratio:1}
 .levelNumber{width:100%;font:bold 12px/1 system-ui;color:white}
@@ -156,13 +151,14 @@ article>.face{width:64px;height:64px}
 </style>
 <header><div class="frame top">
 <strong>Gauntlet Planner</strong>
-<button id="testTracker" hidden>Load test tracker</button><button id="importBtn">↑ &nbsp; Import tracker</button><input hidden id="file" type="file" accept=".txt,.json"></div></header>
+<button id="importBtn">↑ &nbsp; Import tracker</button><input hidden id="file" type="file" accept=".txt,.json"></div></header>
 <main class="frame">
 <section id="hero">
 
 <div><small>POKÉMON MASTERS EX</small><h1>Legendary Gauntlet</h1>
 </div></section>
 <nav aria-label="Planner sections"></nav>
+<button id="testTracker" hidden>Load test tracker</button>
 <div id="notice" role="status"></div>
 <div id="tools"><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select></div>
 <div id="heading"></div><div id="list"></div>
