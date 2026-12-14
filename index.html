@@ -231,6 +231,10 @@ article>.face{width:64px;height:64px}
 .sourceTeam .face{width:min(60px,90%)}
 .sourceTeam .badge{top:0;left:0;z-index:1}
 .sourceTeam small{grid-column:1/-1;overflow-wrap:anywhere}
+.arenaFilters{display:flex;flex-wrap:wrap;gap:6px;flex:1 0 100%}
+.arenaFilters>*{flex:1 1 auto;padding:9px 6px;min-height:42px}
+.arenaFilters button[aria-pressed=true]{background:#155651;color:white}
+@media(max-width:500px){.arenaFilters select{flex-basis:100%;font-size:16px}}
 
 </style>
 <header><div class="frame top">
@@ -469,6 +473,7 @@ function renderEggs(terms){
 }
 
 function switchTab(i){
+  $('#libraryFilters')?.remove()
   tab=i
   $('nav').innerHTML=[3,4,0,1,2].map(j=>'<button data-tab="'+j+'" aria-pressed="'+(i===j)+'">'+tabs[j]+'</button>').join('')
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(Number(b.dataset.tab)))
@@ -563,10 +568,10 @@ function details(x){
   }
   $('article').innerHTML=html
   if($('#add'))$('#add').onclick=()=>{
-    $('article').innerHTML='<h2>Assign '+esc(x.name)+'</h2>'+state.teams.map((t,i)=>t.keys.filter(Boolean).length<3?'<button data-team="'+i+'">Team '+(i+1)+' · '+esc(t.boss)+'</button>':'').join(' ')+' <button class="primary" data-team="'+state.teams.length+'">New team</button>'
+    $('article').innerHTML='<h2>Assign '+esc(x.name)+'</h2>'+state.teams.map((t,i)=>state.rotation.includes(t.boss)&&t.keys.filter(Boolean).length<3?'<button data-team="'+i+'">Team '+(i+1)+' · '+esc(t.boss)+'</button>':'').join(' ')+' <button class="primary" data-team="'+state.teams.length+'">New team</button>'
     document.querySelectorAll('[data-team]').forEach(btn=>btn.onclick=()=>{
       const i=+btn.dataset.team
-      if(!state.teams[i])state.teams.push(newTeam('Unassigned'))
+      if(!state.teams[i])state.teams.push(newTeam(state.rotation[active]))
       assignPair(i,x.key);modal.close();switchTab(3)
     })
   }
@@ -574,6 +579,9 @@ function details(x){
 }
 $('#close').onclick=()=>modal.close()
 // Library entries are independent snapshots. Only active teams reserve pairs.
+function teamIdentity(t){
+  return JSON.stringify([t.boss,t.keys.filter(Boolean).map(k=>byKey.get(k)?.id??k).sort()])
+}
 function savedSummary(t){
   return t.keys.filter(Boolean).map(k=>byKey.get(k)?.name||'Unavailable pair').join(' · ')
 }
@@ -592,7 +600,10 @@ function saveToLibrary(t,existing=false){
     copy.status=1
     copy.note=$('#savedNote').value
     for(const k of ['Grids','Reference'])copy[k]=$('#saved'+k).value
+    const index=state.library.findIndex(row=>teamIdentity(row)===teamIdentity(copy))
+    if(!existing&&index>=0&&!confirm('This team is already saved for '+copy.boss+'. Replace “'+state.library[index].title+'” including its links and notes?'))return
     if(existing)state.library[state.library.indexOf(t)]=copy
+    else if(index>=0)state.library[index]=copy
     else state.library.push(copy)
     modal.close()
     notify('Saved “'+copy.title+'” in Saved Teams.')
@@ -600,6 +611,7 @@ function saveToLibrary(t,existing=false){
   }
 }
 function loadBlocker(t,except){
+  if(!except&&!state.rotation.includes(t.boss))return "Outside current rotation. Change the rotation in Settings to add this battle."
   const taken=new Set(state.teams.filter(team=>team!==except).flatMap(team=>team.keys.map(key=>byKey.get(key)?.id)))
   for(const key of t.keys.filter(Boolean)){
     const x=byKey.get(key)
@@ -610,8 +622,6 @@ function loadBlocker(t,except){
 }
 function loadTeam(t,into){
   if(loadBlocker(t,into))return
-  if(!into&&!state.rotation.includes(t.boss)&&
-    !confirm('Show '+t.boss+' in place of '+state.rotation[active]+' in this rotation? Existing battles will be kept.'))return
   if(into&&(into.keys.some(Boolean)||into.note||into.Grids||into.Reference||into.status===2)&&
     !confirm('Replace this battle, links and notes with the saved team? It will be marked Planned.'))return
   const copy=structuredClone(t)
@@ -645,9 +655,29 @@ function savedCard(t,into){
     '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'+
     (into?'':'<button class="editSaved">Edit</button><button class="deleteSaved">Delete</button>')+'</div></section>'
 }
+function arenaFilters(host,refresh){
+  host.innerHTML='<button type="button" aria-pressed="true">All arenas</button>'+
+    '<button type="button" aria-pressed="false">Current rotation</button>'+
+    '<select aria-label="Specific arena"></select>'
+  const [all,current]=host.querySelectorAll('button'),select=host.querySelector('select')
+  function scope(rotation){
+    all.setAttribute('aria-pressed',String(!rotation))
+    current.setAttribute('aria-pressed',String(rotation))
+    select.innerHTML='<option value="">Any arena</option>'+options(rotation?state.rotation:[...bosses,'Unassigned'])
+    refresh()
+  }
+  all.onclick=()=>scope(false)
+  current.onclick=()=>scope(true)
+  select.onchange=refresh
+  scope(false)
+}
 function displaySaved(container,search,into){
+  const host=$(into?'#loadFilters':'#libraryFilters')
+  const arena=host.querySelector('select').value
+  const rotation=host.querySelectorAll('button')[1].getAttribute('aria-pressed')==='true'
   const terms=search.value.trim().toLowerCase().split(/\s+/)
-  const rows=state.library.filter(t=>terms.every(q=>[t.title,t.boss,t.note,savedSummary(t)].join(' ').toLowerCase().includes(q)))
+  const rows=state.library.filter(t=>(!rotation||state.rotation.includes(t.boss))&&
+    (!arena||arena===t.boss)&&terms.every(q=>[t.title,t.boss,t.note,savedSummary(t)].join(' ').toLowerCase().includes(q)))
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
   container.innerHTML=rows.map(t=>savedCard(t,into)).join('')||
     (state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
@@ -666,6 +696,9 @@ function displaySaved(container,search,into){
 function savedTeams(){
   setup()
   $('#heading').innerHTML='<h2>Saved Teams</h2><button id="chooseBattle">Save from plan</button>'
+  if(new Set(state.library.map(teamIdentity)).size<state.library.length){
+    $('#heading').insertAdjacentHTML('beforeend','<small>Older duplicate teams found. Keep the version you want and delete the others before backing up.</small>')
+  }
   $('#chooseBattle').onclick=()=>{
     const rows=state.teams.filter(t=>t.keys.some(Boolean))
     const groups=new Map()
@@ -679,13 +712,17 @@ function savedTeams(){
     openEditor('<h2>Save from plan</h2>'+(sections.join('')||'<p>Add pairs to a team first.</p>'))
     document.querySelectorAll('.sourceTeam').forEach(btn=>btn.onclick=()=>saveToLibrary(rows[btn.dataset.index]))
   }
-  displaySaved($('#list'),$('#search'))
+  const refresh=()=>displaySaved($('#list'),$('#search'))
+  if(!$('#libraryFilters')){
+    $('#tools').insertAdjacentHTML('beforeend','<div class="arenaFilters" id="libraryFilters"></div>')
+    arenaFilters($('#libraryFilters'),refresh)
+  }else refresh()
 }
 function chooseSaved(t){
-  openEditor('<h2>Load saved team</h2><p>Loading into '+esc(t.boss)+' keeps this opponent.</p><input type="search" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><div id="savedChoices"></div>')
+  openEditor('<h2>Load saved team</h2><p>Loading into '+esc(t.boss)+' keeps this opponent.</p><input type="search" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><div class="arenaFilters" id="loadFilters"></div><div id="savedChoices"></div>')
   const search=$('#savedSearch')
   search.oninput=()=>displaySaved($('#savedChoices'),search,t)
-  search.oninput()
+  arenaFilters($('#loadFilters'),search.oninput)
 }
 
 // Manual planning only. Saved v1 teams retain their member keys and order.
@@ -997,7 +1034,7 @@ function editMember(t,j){
 }
 function editRun(i){
   const t=state.teams[i]
-  openEditor('<h2>Edit battle</h2><form><label>Opponent<select id="opponent">'+options([...bosses,'Unassigned'],t.boss)+'</select></label>'+
+  openEditor('<h2>Edit battle</h2><form><label>Opponent<select id="opponent">'+options(state.rotation,t.boss)+'</select></label>'+
     ['Grids','Reference'].map(k=>'<label>'+k+'<input type="url" pattern="https?://.+" placeholder="https://" id="'+k+'" value="'+esc(t[k]||'')+'"></label>').join('')+
     '<label>Notes<textarea id="note">'+esc(t.note||'')+'</textarea></label>'+
     '<button class="primary">Save</button> <button type="button" id="delete">Delete team</button></form>')
@@ -1067,6 +1104,10 @@ async function restore(event){
     }
     const teams=plan.teams.map(t=>readTeam(t,taken))
     const library=plan.library===undefined?state.library:plan.library.map(t=>readTeam(t,new Set(),true))
+    if(plan.library && new Set(library.map(teamIdentity)).size!==library.length){
+      notify('Backup contains duplicate saved teams for the same arena. Current teams were kept.')
+      return
+    }
     if(!confirm('Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'))return
     state.teams=teams;state.library=library;state.rotation=plan.rotation;active=0
     notify('Plan restored.');save();render()
