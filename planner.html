@@ -134,7 +134,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .badge{top:3px;left:4px;background:var(--surface)}
 .vacant{border:1px dashed #adc5b8;color:var(--muted)}.vacant span{font-size:22px}
 .new{width:100%;border:1px dashed #8ab4a3;color:var(--link);background:var(--soft);margin-top:5px}
-.links{padding:2px 2px 2px 0}
+.links{padding:2px}
 .links>*{font-size:12px;min-width:0;text-align:center;min-height:36px;line-height:24px}
 .note{overflow-wrap:anywhere;margin:6px;font-size:13px;white-space:pre-wrap}
 .legend,.others{grid-column:1/-1;flex-wrap:wrap;gap:10px 18px;padding:14px;background:var(--surface);border-radius:12px;font-size:13px}
@@ -207,8 +207,9 @@ article>.face{width:64px;height:64px}
 .dropPair:hover{background:transparent}
 .dropPair:hover::before{background:#991c2c}
 .run strong{flex:1;font-size:13px}
-.links{display:grid;grid-template-columns:minmax(0,1fr) 25%;gap:0}
-.battleTools{display:flex;align-items:center;justify-content:space-evenly}
+.links{display:flex;justify-content:space-between;gap:0}
+.links .loadSaved{width:25%}
+.battleTools{display:contents}
 .links button{padding-inline:0;line-height:1.2}
 .markUsed{display:flex;justify-content:center;align-items:center;gap:5px;cursor:pointer;min-height:44px;font-weight:650}
 .markUsed input{margin:0;width:19px;height:19px;accent-color:#203e60}
