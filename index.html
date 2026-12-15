@@ -325,6 +325,12 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 .clearCounts,.recovery{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 5px}
 .arenaHeading{margin:14px 0 0;font-size:14px;font-weight:700}
 .clearCounts{margin-top:5px}
+.assignmentCounts{width:100%;max-width:520px;margin:14px 0;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.assignmentCounts th,.assignmentCounts td{text-align:right;padding:5px 2px}
+.assignmentCounts th[scope=row]{text-align:left}
+.assignmentCounts thead,.assignmentCounts small{color:var(--muted);font-size:12px}
+.assignmentCounts tbody tr{border-top:1px solid var(--line)}
+.assignmentCounts td{font-weight:700;color:var(--link)}
 .recovery button{font-size:13px;padding:8px}
 .missing{color:var(--danger)}
 @media(max-width:520px){#runStats{padding:10px}.metrics small{font-size:11px}.metrics b{font-size:18px}}
@@ -477,9 +483,12 @@ function dashboard(){
   const cleared=runs.filter(t=>t.status===2).length
   const sizes=[1,2,3].map(n=>runs.filter(t=>t.keys.filter(Boolean).length===n).length)
   const taken=assignments()
-  const imported=new Set(catalog.pairs.filter(isOwned).map(x=>x.id))
-  const allocated=[...imported].filter(id=>taken.has(id)).length
-  const eggCount=catalog.eggs.filter(x=>taken.has(x.id)).length
+  function assignmentRow(label,pairs){
+    const ids=new Set(pairs.map(x=>x.id))
+    const assigned=[...ids].filter(id=>taken.has(id)).length
+    const percent=ids.size?' <small>('+Number((100*assigned/ids.size).toFixed(1))+'%)</small>':''
+    return '<tr><th scope="row">'+label+'</th><td>'+(ids.size-assigned)+'</td><td>'+assigned+percent+'</td></tr>'
+  }
   const missing=missingFrom(state.roster||{})
   const counts=[...new Set([...state.rotation,...runs.map(t=>t.boss)])].map(name=>{
     const rows=runs.filter(t=>t.boss===name)
@@ -488,8 +497,9 @@ function dashboard(){
   const metrics=[['Planned',runs.length-cleared],['Cleared',cleared],['Solos',sizes[0]],['Duos',sizes[1]],['Trios',sizes[2]]]
   $('#runStats').innerHTML='<div class="metrics">'+metrics.map(([k,n])=>'<div><b>'+n+'</b><small>'+k+'</small></div>').join('')+'</div>'+
     '<h3 class="arenaHeading">Cleared / total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
-    '<p>'+(imported.size?allocated+' of '+imported.size+' roster pairs assigned ('+Number((100*allocated/imported.size).toFixed(1))+'%) · '+(imported.size-allocated)+' available':'No tracker imported')+
-    ' · '+eggCount+' Eggmons assigned</p>'+
+    '<table class="assignmentCounts" aria-label="Team assignments"><thead><tr><th></th><th scope="col">Available</th><th scope="col">Assigned</th></tr></thead><tbody>'+
+    assignmentRow('Sync pairs',catalog.pairs.filter(isOwned))+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table>'+
+    (state.roster?'':'<small>No tracker imported</small>')+
     (missing.length?'<details class="missing"><summary>'+missing.length+' unavailable in plan or Saved Teams</summary>'+esc(missing.map(k=>byKey.get(k)?.name||k).join(', '))+'</details>':'')
 }
 function recoveryControls(){
