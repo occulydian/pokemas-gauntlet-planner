@@ -1022,7 +1022,7 @@ function switchTab(i){
     if(next!==tab)switchTab(next)
   })
   $('#search').value=''
-  $('#search').placeholder=['Search trainers or Pokemon','Search Eggmons, moves or passives','','','Search for pairs'][i]||''
+  $('#search').placeholder=['Search trainers or Pokemon','Search Eggmons','','','Search for pairs'][i]||''
   const hideTools=[3,5,6].includes(i)
   $('#tools').hidden=hideTools
   $('#tools').style.display=hideTools?'none':'flex'
@@ -1281,7 +1281,7 @@ function savedCard(t,into){
 }
 function arenaFilters(select,refresh){
   select.innerHTML='<option value="">All arenas</option><option value="rotation">Current rotation</option>'+
-    options([...bosses].sort().concat('Unassigned'))
+    options([...bosses].sort())
   select.onchange=refresh
   refresh()
 }
@@ -1698,13 +1698,28 @@ function teams(){
   dashboard();recoveryControls()
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
-  $('#heading').innerHTML='<h2>Teams</h2><small>'+done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total</small><button id="settings">Settings</button>'
+  $('#heading').innerHTML='<h2>Teams</h2><small>'+done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total</small><button id="settings">Settings</button>'+
+    '<label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>'
+  const completedLast=$('#completedLast')
+  completedLast.checked=!!state.completedLast
+  completedLast.onchange=()=>{
+    state.completedLast=completedLast.checked
+    save()
+    teams()
+    $('#completedLast').focus({preventScroll:true})
+  }
   $('#settings').onclick=settings
   const board=$('#list')
   board.innerHTML='<div class="laneTabs">'+state.rotation.map((b,i)=>'<button aria-pressed="'+(active===i)+'">'+esc(b)+'</button>').join('')+'</div>'+
     state.rotation.map((boss,lane)=>{
       let n=0
-      const rows=state.teams.map((t,i)=>t.boss===boss?battle(t,i,++n):'').join('')
+      const regular=[],completed=[]
+      state.teams.forEach((t,i)=>{
+        if(t.boss!==boss)return
+        const group=state.completedLast&&t.status===2?completed:regular
+        group.push(battle(t,i,++n))
+      })
+      const rows=regular.concat(completed).join('')
       return '<div class="lane '+(lane===active?'current':'')+'"><div class="boss"><select aria-label="Arena '+(lane+1)+'">'+options([...bosses,'Unassigned'],boss)+'</select><span>'+n+'</span></div>'+
         rows+'<button class="new">＋ Add team</button></div>'
     }).join('')+
