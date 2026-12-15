@@ -450,17 +450,17 @@ function ratingFor(x){
   if(!x?.data)return
   return state.roster?state.roster[x.key]:{level:1,stars:Number(x.data.syncPairRarity),role:0,energy:0}
 }
-function addMissing(rows){
+function addMissing(rows,index=byKey){
   for(const data of rows){
     const key=data.dexNumber+'|'+data.pokemonNumber
-    if(byKey.has(key)||!Array.isArray(data.images)||!data.images.every(path=>typeof path==='string')||
+    if(index.has(key)||!Array.isArray(data.images)||!data.images.every(path=>typeof path==='string')||
        ![data.trainerName,data.pokemonName,data.trainerId,data.syncPairRole].every(v=>typeof v==='string'&&v))continue
     const alt=data.trainerAlt?' ('+data.trainerAlt+')':''
     const x={key,id:data.trainerId,name:data.trainerName+alt+' & '+data.pokemonName,
       data,type:data.pokemonType,role:data.syncPairRole,searchTerms:[]}
     simplify(x)
-    catalog.pairs.push(x)
-    byKey.set(key,x)
+    if(index===byKey)catalog.pairs.push(x)
+    index.set(key,x)
   }
 }
 const originalKeys=new Set(catalog.pairs.map(x=>x.key))
@@ -543,11 +543,11 @@ function dashboard(){
 function recoveryControls(){
   const panel=$('#runStats')
   if(tab===4)panel.replaceChildren()
-  panel.insertAdjacentHTML('beforeend','<div class="recovery"><button id="download">Save backup</button><button id="restore">Restore backup</button>'+
+  panel.insertAdjacentHTML('beforeend','<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+
     (recovery('undo')?'<button id="undo">Undo deletion</button>':'')+
-    '<input type="file" accept=".json" hidden id="planFile"></div><small>Files include battles, rotation and Saved Teams. Import your tracker separately.</small>')
+    '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>One CSV backs up both rosters, battles and Saved Teams. Keep the original CSV for restore. Export rotation and target defaults separately in Settings.</small>')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
-  $('#download').onclick=()=>download('json',JSON.stringify({version:1,teams:state.teams,rotation:state.rotation,library:state.library}))
+  $('#backup').onclick=exportPlan
   $('#restore').onclick=()=>$('#planFile').click()
   $('#planFile').onchange=restore
 }
@@ -1303,7 +1303,7 @@ function savedTeams(){
   setup();recoveryControls()
   $('#heading').innerHTML='<h2>Saved Teams</h2><button id="chooseBattle">Save from plan</button>'
   if(new Set(state.library.map(teamIdentity)).size<state.library.length){
-    $('#heading').insertAdjacentHTML('beforeend','<small>Older duplicate teams found. Keep the version you want and delete the others before backing up.</small>')
+    $('#heading').insertAdjacentHTML('beforeend','<small>Older duplicate teams found. Both versions will be included in the CSV.</small>')
   }
   $('#chooseBattle').onclick=()=>{
     const rows=state.teams.filter(t=>t.keys.some(Boolean))
@@ -1570,9 +1570,8 @@ function teams(){
   dashboard();recoveryControls()
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
-  $('#heading').innerHTML='<h2>Teams</h2><small>'+done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total</small><button id="settings">Settings</button><button id="backup">Export CSV</button>'
+  $('#heading').innerHTML='<h2>Teams</h2><small>'+done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total</small><button id="settings">Settings</button>'
   $('#settings').onclick=settings
-  $('#backup').onclick=exportPlan
   const board=$('#list')
   board.innerHTML='<div class="laneTabs">'+state.rotation.map((b,i)=>'<button aria-pressed="'+(active===i)+'">'+esc(b)+'</button>').join('')+'</div>'+
     state.rotation.map((boss,lane)=>{
@@ -1738,16 +1737,38 @@ function editRun(i){
     t.boss=$('#opponent').value;focusBoss(t.boss);finish()
   }
 }
+// Human-readable columns stay usable in spreadsheets. Each row also carries
+// the exact IDs and values that display names and formatted levels cannot convey.
+const backupHeader=['Boss','Status','Target 1','Target 2','Target 3','Grids','Reference','Notes','Record','Name','Investment','Restore data']
 function exportPlan(){
-  const quote=value=>'"'+String(value).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"'
-  const rows=[['Boss','Status','Target 1','Target 2','Target 3','Grids','Reference','Notes']]
-  for(const t of state.teams)rows.push([t.boss,statusLabel(t),...targets.map(rank=>{
-    const key=t.keys[t.targets.indexOf(rank)], x=byKey.get(key)
-    if(!isOwned(x))return ''
-    const m=t.members[key]||{}, v=ratingFor(x),level=x.species?null:m.level||v?.level
-    return x.name+(level?' '+levelLabel(level):'')+((m.ex??(v?.stars===6))?' EX':'')+((m.exr??v?.role)?' EXR':'')
-  }),t.Grids||'',t.Reference||'',t.note||''])
-  download('csv',rows.map(r=>r.map(quote).join(',')).join('\r\n'))
+  setup()
+  const rows=[backupHeader]
+  function addTeam(t,kind){
+    const names=targets.map(rank=>{
+      const key=t.keys[t.targets.indexOf(rank)],x=byKey.get(key)
+      if(!x)return key||''
+      const m=t.members[key]||{},v=ratingFor(x),level=x.species?null:m.level||v?.level
+      return x.name+(level?' '+levelLabel(level):'')+((m.ex??(v?.stars===6))?' EX':'')+((m.exr??v?.role)?' EXR':'')
+    })
+    rows.push([t.boss,statusLabel(t),...names,t.Grids||'',t.Reference||'',t.note||'',kind,t.title||'','',JSON.stringify(t)])
+  }
+  for(const team of state.teams)addTeam(team,'Battle')
+  for(const team of state.library)addTeam(team,'Saved team')
+  function add(kind,name,summary,data){
+    rows.push([...Array(8).fill(''),kind,name,summary,JSON.stringify(data)])
+  }
+  for(const [key,v] of Object.entries(state.roster||{})){
+    const x=byKey.get(key)
+    add('Sync pair',x?.name||key,[levelLabel(v.level),v.stars===6?'EX':v.stars+'★',v.role?'EX Role':'',v.energy?'+'+v.energy+'E':''].filter(Boolean).join(' · '),{key,...v})
+  }
+  for(const key of Object.keys(state.eggRoster||{}))add('Eggmon',byKey.get(key)?.name||key,'',{key})
+  for(const card of state.extraCards||[])add('Catalog pair',card.trainerName,card.pokemonName,card)
+  add('Backup','Gauntlet Companion','',{
+    version:2,roster:state.roster!=null,eggRoster:state.eggRoster!=null,records:rows.length-1
+  })
+  const quote=value=>'"'+String(value).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
+  const data=rows.map(row=>row.map(quote).join(',')).join('\r\n')
+  download('csv','\uFEFF'+data)
 }
 function download(ext,data,name='gauntlet-plan'){
   const link=document.createElement('a')
@@ -1755,17 +1776,73 @@ function download(ext,data,name='gauntlet-plan'){
   link.download=name+'.'+ext;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 
+// Parse the planner's quoted CSV, including commas, escaped quotes and multiline notes.
+function readBackupCSV(text,check){
+  const rows=[]
+  const field=/"((?:[^"]|"")*)"(,|\r?\n|$)/y
+  let row=[]
+  while(field.lastIndex<text.length){
+    const match=field.exec(text)
+    check(match)
+    row.push(match[1].replaceAll('""','"'))
+    if(match[2]!==','){
+      check(row.length===backupHeader.length)
+      rows.push(row)
+      row=[]
+    }
+  }
+  check(!row.length&&rows.length>=2&&backupHeader.every((name,i)=>rows[0][i]===name))
+  const last=rows.pop()
+  check(last[8]==='Backup')
+  const config=JSON.parse(last[11])
+  check(config.version===2&&config.records===rows.length-1&&
+    typeof config.roster==='boolean'&&typeof config.eggRoster==='boolean')
+  const plan={version:2,teams:[],library:[],extraCards:[],roster:config.roster?{}:null,eggRoster:config.eggRoster?{}:null}
+  for(const cells of rows.slice(1)){
+    const value=JSON.parse(cells[11])
+    const {key,level,stars,role,energy,raw}=value
+    switch(cells[8]){
+      case 'Battle':plan.teams.push(value);break
+      case 'Saved team':plan.library.push(value);break
+      case 'Sync pair':
+        check(plan.roster&&typeof key==='string'&&/^\d{3}\|\d{4}(\|\d+)?$/.test(key)&&!Object.hasOwn(plan.roster,key))
+        check(Number.isInteger(level)&&level>=1&&level<=10&&Number.isInteger(stars)&&stars>=1&&stars<=6&&
+          [0,1].includes(role)&&[0,2,4,6,8,10].includes(energy))
+        check(raw===undefined||(typeof raw==='string'&&/^\d\|\d+\|\d+\|[0-9a-f]{1,3}\|[01]\|[0-5]$/i.test(raw)))
+        plan.roster[key]={level,stars,role,energy,raw}
+        break
+      case 'Eggmon':
+        check(plan.eggRoster&&byKey.get(key)?.species&&!Object.hasOwn(plan.eggRoster,key))
+        plan.eggRoster[key]=true
+        break
+      case 'Catalog pair':
+        check([value.dexNumber,value.pokemonNumber,value.trainerName,value.trainerId,value.pokemonName,value.syncPairRole].every(s=>typeof s==='string'&&s)&&
+          /^\d{3}\|\d{4}(\|\d+)?$/.test(value.dexNumber+'|'+value.pokemonNumber)&&
+          [value.images,value.tags||[],value.themes||[]].every(a=>Array.isArray(a)&&a.every(s=>typeof s==='string')))
+        plan.extraCards.push(value)
+        break
+      default:check(false)
+    }
+  }
+  return plan
+}
 async function restore(event){
   const file=event.target.files[0]
   if(!file)return
   event.target.value=''
   const check=ok=>{if(!ok)throw Error('Invalid plan')}
   try{
-    check(file.size<5000000)
-    const plan=JSON.parse(await file.text())
+    const text=(await file.text()).trim()
+    const full=!text.startsWith('{')
+    await catalogReady
+    const plan=full?readBackupCSV(text,check):JSON.parse(text)
+    check(plan.version===(full?2:1)&&(full||validRotation(plan.rotation))&&Array.isArray(plan.teams))
     const validBoss=b=>bosses.includes(b)||b==='Unassigned'
-    check(plan.version===1 && Array.isArray(plan.rotation) && plan.rotation.length===3 &&
-      new Set(plan.rotation).size===3 && plan.rotation.every(validBoss) && Array.isArray(plan.teams))
+    const index=new Map(byKey)
+    if(full){
+      addMissing(plan.extraCards,index)
+      for(const key of Object.keys(plan.roster||{}))check(index.get(key)?.data)
+    }
     const taken=new Set()
     function readTeam(t,taken,library=false){
       check(validBoss(t.boss)&&Array.isArray(t.keys)&&t.keys.length<=3&&Number.isInteger(t.status)&&t.status>=0&&t.status<=7)
@@ -1774,8 +1851,8 @@ async function restore(event){
       const row={boss:t.boss,keys:t.keys,status:t.status,members:{},targets:order}
       for(const key of t.keys){
         if(key===null)continue
-        const x=byKey.get(key)
-        check(x&&(library||isOwned(x))&&!taken.has(x.id))
+        const x=index.get(key)
+        check(x&&(full||library||isOwned(x))&&!taken.has(x.id))
         taken.add(x.id)
         const m=t.members?.[key]
         if(m){
@@ -1797,15 +1874,27 @@ async function restore(event){
     }
     const teams=plan.teams.map(t=>readTeam(t,taken))
     const library=plan.library===undefined?state.library:plan.library.map(t=>readTeam(t,new Set(),true))
-    if(plan.library && new Set(library.map(teamIdentity)).size!==library.length){
+    if(!full && plan.library && new Set(library.map(teamIdentity)).size!==library.length){
       notify('Backup contains duplicate saved teams for the same arena. Current teams were kept.')
       return
     }
-    if(!await ask('Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.','Restore'))return
+    const message=full?
+      'Replace both rosters, battles and Saved Teams? Settings will stay unchanged. This CSV contains '+teams.length+' battles and '+library.length+' saved teams.':
+      'Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
+    if(!await ask(message,'Restore'))return
+    const next={...state,teams,library}
+    if(full)Object.assign(next,{roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
+    else next.rotation=plan.rotation
     if(!checkpoint('plan restore'))return
-    state.teams=teams;state.library=library;state.rotation=plan.rotation;active=0
-    notify('Plan restored.');save();render()
-  }catch{notify('Check the backup and import its matching roster first. Current teams were kept.')}
+    try{localStorage.setItem(storageKey,JSON.stringify(next))}
+    catch{notify('Not enough browser storage to restore. Current data was kept.');return}
+    state=next
+    active=0
+    localStorage.removeItem(recoveryKey('undo'))
+    if(full)addMissing(state.extraCards)
+    setup();switchTab(tab)
+    notify(full?'CSV restored. Both rosters, battles and Saved Teams were loaded. Settings were kept.':'Plan restored.')
+  }catch{notify('Could not restore. Choose an original full CSV backup or a legacy plan JSON with its matching roster. Older CSV reports cannot be restored.')}
 }
 setup()
 switchTab(openGauge?5:3)
