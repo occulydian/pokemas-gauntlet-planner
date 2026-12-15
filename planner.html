@@ -175,7 +175,9 @@ nav button{font-size:11px}
 .face>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
 .face.loaded{color:transparent;background:transparent}
 .face.loaded>img{visibility:visible}
-.eggStars{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* Tracker's 75 x 50 star strip sits on a 128 x 128 portrait. */
+.eggStars{position:absolute;top:0;left:0;width:58.59375%;pointer-events:none}
+.eggStars img{display:block;width:100%;height:auto}
 .face:not(.loaded)>.eggStars{visibility:hidden}
 
 .moveBadge{position:absolute;bottom:4%;left:0;width:31%;min-width:17px;pointer-events:none;filter:drop-shadow(0 1px 1px #102b3c66)}
@@ -1238,7 +1240,7 @@ function portraitSlots(t){
   return t.targets.map((rank,j)=>{
     const key=t.keys[j],x=byKey.get(key),m=t.members[key]
     return '<span class="slot"><span class="badge">'+rank+'</span>'+
-      (x?portrait(x,m?.level||state.roster?.[key]?.level,m?.exr??state.roster?.[key]?.role):'—')+'</span>'
+      (x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'—')+'</span>'
   }).join('')
 }
 function savedCard(t,into){
@@ -1351,12 +1353,8 @@ function exBadge(x,unlocked){
   return '<span class="exBadge" role="img" aria-label="'+label+'" title="'+label+'">'+
     '<span aria-hidden="true">◆</span><img alt="" referrerpolicy="no-referrer" src="https://pomasters.github.io/SyncPairsTracker/images/'+file+'"></span>'
 }
-// Egg portraits include a one-star badge. Fill the same five positions at every icon size.
-const eggStars='<svg class="eggStars" viewBox="0 0 128 128" role="img" aria-label="5 stars" fill="#ffdf52" stroke="#543c13" stroke-width="2" stroke-linejoin="round">'+
-  [[13,17],[27,17],[41,17],[20,33],[34,33]].map(([x,y])=>
-    '<path transform="translate('+x+' '+y+')" d="M0 -8 L2.5 -3 8 -2 4 2 5 8 0 5 -5 8 -4 2 -8 -2 -2.5 -3 Z"/>'
-  ).join('')+'</svg>'
-function portrait(x,level=ratingFor(x)?.level,unlocked=ratingFor(x)?.role){
+const eggStars='<span class="eggStars"><img alt="5 stars" loading="lazy" referrerpolicy="no-referrer" src="https://pomasters.github.io/SyncPairsTracker/images/star/5.png"></span>'
+function portrait(x,level=ratingFor(x)?.level,unlocked=ratingFor(x)?.role,ex){
   const icon=catalog.icons[x.data?x.key:x.trainerId]
   const label=esc(x.data?x.data.trainerName[0]+x.data.pokemonName[0]:x.species.slice(0,2))
   const rating=ratingFor(x)
@@ -1364,8 +1362,14 @@ function portrait(x,level=ratingFor(x)?.level,unlocked=ratingFor(x)?.role){
   const suffix=rating?.stars===6?'_EX.png':'_'+rating?.stars+'.png'
   const selected=rating?.raw?Number(rating.raw.split('|')[1]):
     rating?.stars?x.data?.images?.findIndex(path=>path.endsWith(suffix)):0
-  const path=x.data?.images?.[selected]||x.data?.images?.[0]||x.portrait
-  const src=icon?'data:image/webp;base64,'+icon:
+  const original=x.data?.images?.[selected]||x.data?.images?.[0]||x.portrait
+  let path=original
+  if(x.data&&ex!==undefined&&ex!==original?.endsWith('_EX.png')){
+    // Preserve the chosen Player avatar when changing rarity.
+    const target=original?.replace(/_(?:[1-5]|EX)\.png$/,ex?'_EX.png':'_5.png')
+    if(x.data.images.includes(target))path=target
+  }
+  const src=icon&&path===original?'data:image/webp;base64,'+icon:
     path?.startsWith('icons/')&&!path.includes('..')?'https://pomasters.github.io/SyncPairsTracker/'+path.split('/').map(encodeURIComponent).join('/'):''
   return '<span class="face initials">'+label+(src?'<img loading="lazy" width="58" height="58" referrerpolicy="no-referrer" alt="" src="'+esc(src)+'">':'')+(x.species?eggStars:'')+exBadge(x,unlocked)+(x.species?'':moveBadge(level))+'</span>'
 }
@@ -1401,9 +1405,9 @@ function slot(t,j){
   if(!isOwned(x))return '<button class="slot vacant">Outside roster<br>Replace</button>'
   const level=x.species?null:m.level||v?.level
   const unlocked=(m.exr??v?.role)&&x.data?.syncPairRoleEX
-  const title=x.name+(level?' · '+levelLabel(level):'')+(unlocked?' · EX Role '+unlocked:'')
+  const title=x.name+(level?' · '+levelLabel(level):'')+((m.ex??(v?.stars===6))?' · EX':'')+(unlocked?' · EX Role '+unlocked:'')
   return '<button class="slot" title="'+esc(title)+'" aria-label="Target '+t.targets[j]+': '+esc(title)+'">'+
-    '<span class="badge">'+t.targets[j]+'</span>'+portrait(x,level,unlocked)+
+    '<span class="badge">'+t.targets[j]+'</span>'+portrait(x,level,unlocked,m.ex)+
     '<span class="caption">'+esc(x.data?(catalog.icons[x.key]?x.data.trainerName:x.name):x.species+' · '+x.role)+'</span>'+
     '</button>'
 }
@@ -1427,7 +1431,7 @@ function editOrder(t,drafts){
     '<div class="slots orderSlots">'+positions.map((position,j)=>{
       const x=byKey.get(t.keys[j]),owned=isOwned(x),m=t.members[t.keys[j]]
       return '<button class="slot"><span class="rank"></span>'+
-        (owned?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role):'<span class="placeholder">—</span>')+
+        (owned?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'<span class="placeholder">—</span>')+
         '<span class="caption">'+esc(owned?x.name:position)+'</span></button>'
     }).join('')+'</div><p id="orderHint" role="status"></p>'+
     '<div class="orderActions"><button id="resetOrder">Reset target order</button></div>'
@@ -1631,21 +1635,25 @@ function picker(t,j){
 }
 function editMember(t,j){
   const k=t.keys[j],x=byKey.get(k),v=ratingFor(x),m=t.members[k]||{}
-  openEditor(portrait(x,m.level||v?.level,m.exr??v?.role)+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x)?'<p>'+esc(investment(x))+'</p>':'')+
+  const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))
+  const plannedEX=m.ex??(v?.stars===6)
+  openEditor(portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
     (x.species?'':'<p>Changes apply only to this team.</p><label>Planned move level <select id="level">'+options(['Use roster',...Array.from({length:10},(_,i)=>levelLabel(i+1))],m.level?levelLabel(m.level):'Use roster')+'</select></label>')+
+    (canEX?'<label><input id="ex" type="checkbox" '+(plannedEX?'checked':'')+'> Plan EX</label>':'')+
     (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> Plan EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
     '<label>Target <select id="target">'+options([1,2,3],t.targets[j])+'</select></label>'+
     '<button class="primary">Save</button> <button id="replace">Replace</button> <button id="remove">Remove</button>')
-  const level=$('#level')
+  const level=$('#level'),ex=$('#ex'),exr=$('#exr')
   function preview(){
-    $('article .face').outerHTML=portrait(x,level?.selectedIndex||v?.level,$('#exr')?.checked??false)
+    $('article .face').outerHTML=portrait(x,level?.selectedIndex||v?.level,exr?.checked??false,ex?.checked)
   }
   if(level)level.onchange=preview
-  if($('#exr'))$('#exr').onchange=preview
+  if(ex)ex.onchange=preview
+  if(exr)exr.onchange=preview
   $('#remove').onclick=()=>removePair(t,j)
   $('#replace').onclick=()=>picker(t,j)
   $('article .primary').onclick=()=>{
-    if(level)t.members[k]={level:level.selectedIndex?String(level.selectedIndex):'',ex:m.ex??(v?.stars===6),exr:$('#exr')?.checked??false}
+    if(level)t.members[k]={level:level.selectedIndex?String(level.selectedIndex):'',ex:ex?.checked??false,exr:exr?.checked??false}
     const dest=t.targets.indexOf(Number($('#target').value))
     ;[t.targets[j],t.targets[dest]]=[t.targets[dest],t.targets[j]]
     finish()
@@ -1672,7 +1680,7 @@ function exportPlan(){
     const key=t.keys[t.targets.indexOf(rank)], x=byKey.get(key)
     if(!isOwned(x))return ''
     const m=t.members[key]||{}, v=ratingFor(x),level=x.species?null:m.level||v?.level
-    return x.name+(level?' '+levelLabel(level):'')+((m.exr??v?.role)?' EXR':'')
+    return x.name+(level?' '+levelLabel(level):'')+((m.ex??(v?.stars===6))?' EX':'')+((m.exr??v?.role)?' EXR':'')
   }),t.Grids||'',t.Reference||'',t.note||''])
   download('csv',rows.map(r=>r.map(quote).join(',')).join('\r\n'))
 }
