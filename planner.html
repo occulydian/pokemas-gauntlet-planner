@@ -369,7 +369,12 @@ dialog,textarea{background:var(--surface)}
 .assignmentCounts td{font-weight:700;color:var(--link)}
 
 .soloControls,.solo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.soloControls{grid-column:1/-1}
+.soloControls,.soloUpgrades{grid-column:1/-1}
+.soloUpgrades summary{cursor:pointer;padding:12px 0;font-weight:bold}
+.soloUpgrades>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:12px}
+.solo small{display:block}
+.clearLinks{display:flex;gap:16px}
+.clearLinks a{color:var(--link);font-weight:600;padding:6px 0}
 .solo{padding:8px;border:1px solid var(--line);border-radius:12px}
 .solo>span:nth-child(2){flex:1;min-width:90px}
 </style>
@@ -1525,7 +1530,7 @@ function settings(){
   }
 }
 const soloSheet='https://docs.google.com/spreadsheets/d/1iDfxrZ9AMQCrSaZDuT0yripAln8QH1QQP9r0g56ANhI'
-let soloIndex, retrieving=false, soloError=''
+const soloIndex=new Map(),pendingSolos=new Set(),soloErrors=new Set()
 const soloSources={
   'Trainer Lodge Exchange':'Lodge','Battle Points Exchange':'BP',
   'Training Ticket Exchange':'DC','Mix Scout':'Mix','Variety Scout':'Variety',
@@ -1556,59 +1561,95 @@ function soloLabel(x){
     .replace(/ 20\d\d\)/,')')
 }
 function soloRequirement(cell){
-  const match=cell.trim().match(/^(10|[1-9])(?: (EX|20\/20|4\*))?( R)?(?: \+(2|4|6|8|10)E)?$/)
-  if(!match)return null
-  // Ignore 20/20 because Tracker does not record power-up counts.
-  const stars=match[2]==='4*'?4:match[2]==='EX'?6:0
-  return {level:Number(match[1]),stars,role:Number(Boolean(match[3])),energy:Number(match[4]||0)}
+  // Power-up counts are assumed. Keep explicit rarity, EX, role and energy.
+  const text=cell.trim().replace(/\s+(?:[1-9]|1\d|20)[/.]20(?=\s|$)/g,'').replace(/\s+/g,' ')
+  const m=text.match(/^(10|[1-9])(?: (EX|[345][★*]))?( R)?(?: \+(2|4|6|8|10)E)?$/i)
+  if(!m)return null
+  return {level:+m[1],stars:m[2]?.toUpperCase()==='EX'?6:Number(m[2]?.[0]||0),
+    role:Number(Boolean(m[3])),energy:Number(m[4]||0)}
 }
-function meetsSoloInvestment(rating,requirements){
-  return Boolean(rating)&&requirements.some(req=>req&&rating.level>=req.level&&
-    rating.stars>=req.stars&&(rating.role||0)>=req.role&&(rating.energy||0)>=req.energy)
-}
-function parseSolos(text){
-  const rows=quotedRows(text,ok=>{if(!ok)throw Error('Invalid sheet')})
-  const headers=rows[1].map(cell=>cell.split('\n')[0].trim())
-  const index=new Map()
-  for(const boss of bosses){
-    const column=headers.indexOf(boss)
-    if(column<0)continue
-    const names=new Map()
-    for(const row of rows.slice(3)){
-      const label=row[1]?.trim()
-      if(!label||!row[column]?.trim())continue
-      if(!names.has(label))names.set(label,[])
-      names.get(label).push(soloRequirement(row[column]))
-    }
-    index.set(boss,names)
+function clearLinks(row){
+  const links={}
+  for(const value of [row[10],row[11]]){
+    if(!value)continue
+    try{
+      const url=new URL(value.trim())
+      if(url.protocol!=='https:'||url.username||url.password)continue
+      const host=url.hostname.replace(/^www\./,'')
+      if(['pomatools.github.io','pomatools.site','pokemon.brybry.ch','stdk12.github.io','ng-pomatools.web.app'].includes(host))links.grid=url.href
+      if(['youtu.be','youtube.com','x.com','twitter.com','nicovideo.jp','reddit.com','bilibili.com','vxx.com','fixvx.com','fxx.com'].includes(host))links.video=url.href
+    }catch{ /* Ignore malformed sheet links. */ }
   }
-  if(!index.size)throw Error('Missing arena columns')
-  return index
+  return links
+}
+function parseSolos(text,boss){
+  const rows=quotedRows(text,ok=>{if(!ok)throw Error('Invalid sheet')})
+  if(!rows[1]?.[1]?.startsWith(boss+' ')||rows[2]?.[1]!=='Sync Pair'||rows[2][3]!=='Move level & Upgrades')throw Error('Unexpected arena sheet')
+  const names=new Map()
+  for(const row of rows.slice(3)){
+    const label=row[1]?.trim()
+    const req=soloRequirement(row[3]||'')
+    if(!label||!req)continue
+    if(!names.has(label))names.set(label,[])
+    names.get(label).push({...req,...clearLinks(row),investment:row[3].trim()})
+  }
+  if(!names.size)throw Error('No clears')
+  return names
+}
+function chooseClear(rating,clears){
+  let best
+  for(const clear of clears){
+    const exact=rating.level===clear.level&&rating.stars===(clear.stars||5)&&
+      (rating.role||0)===clear.role&&(rating.energy||0)===clear.energy
+    const ready=rating.level>=clear.level&&rating.stars>=clear.stars&&
+      (rating.role||0)>=clear.role&&(rating.energy||0)>=clear.energy
+    // Sort by match, then move level, rarity, EX Role and energy. Prefer complete links on ties.
+    const rank=[exact?0:ready?1:2,clear.level,clear.stars,clear.role,clear.energy,
+      Number(!clear.grid)+Number(!clear.video),Number(!clear.video)]
+    const diff=best&&rank.findIndex((v,i)=>v!==best.rank[i])
+    if(!best||(diff>=0&&rank[diff]<best.rank[diff]))best={clear,ready,rank}
+  }
+  return best
 }
 async function retrieveSolos(){
-  retrieving=true
-  soloError=''
+  const boss=state.rotation[active]
+  if(!bosses.includes(boss)||pendingSolos.has(boss))return
+  pendingSolos.add(boss)
+  soloErrors.delete(boss)
   showSolos()
   try{
-    const response=await fetch(soloSheet+'/gviz/tq?tqx=out:csv',{cache:'no-store',signal:AbortSignal.timeout(20000)})
+    const response=await fetch(soloSheet+'/gviz/tq?tqx=out:csv&sheet='+encodeURIComponent(boss),{cache:'no-store',signal:AbortSignal.timeout(20000)})
     if(!response.ok)throw Error('Sheet unavailable')
-    soloIndex=parseSolos(await response.text())
+    soloIndex.set(boss,parseSolos(await response.text(),boss))
   }catch{
-    soloError='Could not retrieve solos. Try again.'+(soloIndex?' Showing previous results.':'')
+    soloErrors.add(boss)
   }finally{
-    retrieving=false
-    if(tab===6)showSolos()
+    pendingSolos.delete(boss)
+    if(tab===6&&state.rotation[active]===boss)showSolos()
   }
+}
+function soloCard({pair,clear,ready}){
+  const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
+  return '<div class="solo">'+portrait(pair)+'<span>'+esc(pair.name)+
+    '<small>'+esc(clear.investment)+'</small><span class="clearLinks">'+
+    (link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span></span>'+
+    (ready?'<button aria-label="Add '+esc(pair.name)+'">Add</button>':'')+'</div>'
 }
 function showSolos(){
   setup()
   $('#heading').innerHTML='<h2>Solos</h2>'
   const board=$('#list')
   const boss=state.rotation[active]
-  const names=soloIndex?.get(boss)
+  const names=soloIndex.get(boss)
+  const retrieving=pendingSolos.has(boss)
+  const soloError=soloErrors.has(boss)?'Could not retrieve solos. Try again.'+(names?' Showing previous results.':''):''
   const taken=assignments()
   const matches=new Map()
-  const eligible=(pair,label)=>!taken.has(pair.id)&&meetsSoloInvestment(state.roster?.[pair.key],names.get(label))
+  function candidate(pair,label){
+    const rating=state.roster?.[pair.key]
+    if(!rating||taken.has(pair.id))return null
+    return {pair,...chooseClear(rating,names.get(label))}
+  }
   for(const pair of catalog.pairs){
     let label=soloLabel(pair)
     const base=pair.data.trainerName
@@ -1617,26 +1658,36 @@ function showSolos(){
     if(!names?.has(label))continue
     const previous=matches.get(label)
     if(previous&&copyNumbers.has(previous.key)&&copyNumbers.has(pair.key)){
-      if(!eligible(previous,label)&&eligible(pair,label))matches.set(label,pair)
+      const first=candidate(previous,label),second=candidate(pair,label)
+      if(second&&(!first||second.rank[0]<first.rank[0]))matches.set(label,pair)
     }else matches.set(label,matches.has(label)?null:pair)
   }
   const known=[...matches].filter(([,pair])=>pair)
-  const available=known.filter(([label,pair])=>eligible(pair,label)).map(([,pair])=>pair).sort((a,b)=>a.name.localeCompare(b.name))
+  const results=known.map(([label,pair])=>candidate(pair,label)).filter(Boolean).sort((a,b)=>a.pair.name.localeCompare(b.pair.name))
+  const available=results.filter(x=>x.ready)
+  const upgrades=results.filter(x=>!x.ready)
   const missed=names?.size-known.length
   const summary=!state.roster?'Import your sync pair roster to check solo investment.':
     names?available.length+' available at recorded investment'+(missed?' · '+missed+' unmatched':''):
-    soloIndex?'No sheet column for this arena.':'Retrieve documented clears from the solo index.'
+    retrieving?'Loading clears…':'Retrieve clears for this arena.'
   board.innerHTML='<div class="soloControls"><label>Arena <select id="soloArena">'+
     state.rotation.map((b,i)=>'<option value="'+i+'" '+(active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
     '</select></label><button id="retrieve" '+(retrieving||!state.roster||boss==='Unassigned'?'disabled':'')+'>'+
     (retrieving?'Retrieving…':'Retrieve')+'</button><small role="status">'+esc(soloError)+' '+
     (boss==='Unassigned'?'Select an arena.':summary)+'</small>'+
-    (names&&state.roster?'<small>Checks move level, rarity, EX Role and extra grid energy. 20/20 power-ups are assumed.</small>':'')+'</div>'+
-    available.map(x=>'<div class="solo">'+portrait(x)+'<span>'+esc(x.name)+'</span><button aria-label="Add '+esc(x.name)+'">Add</button></div>').join('')
-  $('#soloArena').onchange=e=>{active=Number(e.target.value);showSolos()}
+    (names&&state.roster?'<small>Checks move level, rarity, EX Role and extra grid energy. Power-ups are assumed. Exact match first, then lowest move level, rarity, EX Role and energy.</small>':'')+'</div>'+
+    available.map(soloCard).join('')+
+    (upgrades.length?'<details class="soloUpgrades"><summary>Needs upgrades ('+upgrades.length+')</summary><div>'+
+      upgrades.map(soloCard).join('')+'</div></details>':'')
+  $('#soloArena').onchange=e=>{
+    active=Number(e.target.value)
+    const next=state.rotation[active]
+    if(state.roster&&(soloIndex.size||pendingSolos.size)&&bosses.includes(next)&&!soloIndex.has(next)&&!pendingSolos.has(next))retrieveSolos()
+    else showSolos()
+  }
   $('#retrieve').onclick=retrieveSolos
   board.querySelectorAll('.solo button').forEach((button,i)=>button.onclick=()=>{
-    const x=available[i]
+    const x=available[i].pair
     if(assignments().has(x.id)||!isOwned(x))return
     state.teams.push(newTeam(boss))
     assignPair(state.teams.length-1,x.key)
