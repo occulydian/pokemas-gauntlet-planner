@@ -280,6 +280,8 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 .metrics b{display:block;color:#155651;font-size:21px}
 .metrics div+div{border-left:1px solid #dae6df}
 .clearCounts,.recovery{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 5px}
+.arenaHeading{margin:14px 0 0;font-size:14px;font-weight:700}
+.clearCounts{margin-top:5px}
 .recovery button{font-size:13px;padding:8px}
 .missing{color:#923f15}
 @media(max-width:520px){#runStats{padding:10px}.metrics small{font-size:11px}.metrics b{font-size:18px}}
@@ -433,7 +435,7 @@ function dashboard(){
   })
   const metrics=[['Planned',runs.length-cleared],['Cleared',cleared],['Solos',sizes[0]],['Duos',sizes[1]],['Trios',sizes[2]]]
   $('#runStats').innerHTML='<div class="metrics">'+metrics.map(([k,n])=>'<div><b>'+n+'</b><small>'+k+'</small></div>').join('')+'</div>'+
-    '<div class="clearCounts"><small>Cleared / total</small> '+counts.join(' ')+'</div>'+
+    '<h3 class="arenaHeading">Cleared / total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
     '<p>'+(imported.size?allocated+' of '+imported.size+' roster pairs assigned ('+Number((100*allocated/imported.size).toFixed(1))+'%) · '+(imported.size-allocated)+' available':'No tracker imported')+
     ' · '+eggCount+' Eggmons assigned</p>'+
     (missing.length?'<details class="missing"><summary>'+missing.length+' unavailable in plan or Saved Teams</summary>'+esc(missing.map(k=>byKey.get(k)?.name||k).join(', '))+'</details>':'')
