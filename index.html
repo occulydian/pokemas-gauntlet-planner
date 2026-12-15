@@ -413,6 +413,16 @@ function simplify(x){
   if(x.data)x.data.syncPairRoleEX=simpleRole(x.data.syncPairRoleEX)
   else x.name=x.species+' ('+x.role+')'
 }
+// Abra shares the corresponding Alakazam role's ownership and allocation.
+function includeAbra(eggs){
+  const keys=new Set(eggs.map(x=>x.key))
+  for(const x of eggs.filter(x=>x.species==='Alakazam')){
+    const key=x.key.replace('egg-alakazam-','egg-abra-')
+    if(!keys.has(key))eggs.push({...x,key,species:'Abra'})
+  }
+  return eggs
+}
+includeAbra(catalog.eggs)
 catalog.pairs.forEach(simplify)
 catalog.eggs.forEach(simplify)
 const all=[...catalog.pairs,...catalog.eggs]
@@ -424,7 +434,7 @@ try {
   if(saved) state=saved
 } catch { notify('Browser storage unavailable. Changes may last only until reload.') }
 function isOwned(x){
-  if(x?.species)return !state.eggRoster||Boolean(state.eggRoster[x.key])
+  if(x?.species)return !state.eggRoster||Boolean(state.eggRoster[x.id]||state.eggRoster[x.key])
   return Boolean(x?.data&&(!state.roster||state.roster[x.key]))
 }
 function ratingFor(x){
@@ -493,7 +503,7 @@ async function recover(kind){
 }
 function missingFrom(roster,eggs=state.eggRoster){
   return [...new Set([...state.teams,...(state.library||[])].flatMap(t=>t.keys.filter(Boolean))
-    .filter(key=>byKey.get(key)?.species?eggs&&!eggs[key]:roster&&!roster[key]))]
+    .filter(key=>byKey.get(key)?.species?eggs&&!eggs[byKey.get(key).id]&&!eggs[key]:roster&&!roster[key]))]
 }
 function dashboard(){
   const runs=state.teams.filter(t=>t.keys.some(Boolean))
@@ -651,7 +661,7 @@ function readEggRoster(text){
     const code=variants[0].imageRoles[Number(raw.split('|')[1])]
     const matches=variants.filter(x=>x.role===({A:'Strike',B:'Tech',C:'Support'})[code])
     if(!matches.length)throw Error('Unknown Eggmon role. Previous selections kept.')
-    for(const x of matches)roster[x.key]=true
+    for(const x of matches)roster[x.id]=true
   }
   if(!entries.length)throw Error('No Eggmons found. Previous selections kept.')
   return {roster,skipped:[],count:entries.length}
@@ -1830,7 +1840,7 @@ function validateCatalog(raw){
     return pair
   })
   const source=new Map(raw.eggs.map(x=>[x.trainerId,x]))
-  const eggs=trackerEggs(raw.eggs)
+  const eggs=includeAbra(trackerEggs(raw.eggs))
   for(const egg of eggs){
     simplify(egg)
     const role={Strike:'A',Tech:'B',Support:'C'}[egg.role]
