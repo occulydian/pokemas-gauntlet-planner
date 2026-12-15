@@ -1854,10 +1854,7 @@ function teams(){
       const direction=state.reverseTeams?-1:1
       entries.sort((a,b)=>{
         if(state.completedLast&&a.t.status!==b.t.status)return a.t.status-b.t.status
-        if(state.teamSort==='size'&&a.size!==b.size){
-          if(!a.size||!b.size)return a.size?-1:1
-          return direction*(a.size-b.size)
-        }
+        if(state.teamSort==='size'&&a.size!==b.size)return direction*(a.size-b.size)
         return direction*(a.i-b.i)
       })
       const rows=entries.map(({t,i,number})=>battle(t,i,number)).join('')
@@ -1875,7 +1872,14 @@ function teams(){
       if(j>=0)state.rotation[j]=state.rotation[i]
       state.rotation[i]=e.target.value;active=i;save();teams()
     }
-    el.querySelector('.new').onclick=()=>{
+    const empty=state.teams.findIndex(t=>t.boss===state.rotation[i]&&!t.keys.some(Boolean))
+    const add=el.querySelector('.new')
+    if(empty!==-1)add.textContent='Go to empty team'
+    add.onclick=()=>{
+      if(empty!==-1){
+        el.querySelector('[data-row="'+empty+'"] .slot').focus()
+        return
+      }
       active=i
       state.teams.push(newTeam(state.rotation[i]))
       save();teams()
