@@ -1631,12 +1631,13 @@ function soloLabel(x){
     .replace(/ 20\d\d\)/,')')
 }
 function soloRequirement(cell){
-  // Power-ups and grid energy are shown on the card but do not affect matching.
+  // No bonus means base energy. Unreadable bonuses rank after known values.
   const text=cell.trim().replace(/\s+(?:[1-9]|1\d|20)[/.]20(?=\s|$)/g,'').replace(/\s+/g,' ')
-  const m=text.match(/^(10|[1-9])(?: (EX|[345][★*]))?( R)?(?: [+_](?:\d+E?|\*?E))?$/i)
+  const m=text.match(/^(10|[1-9])(?: (EX|[345][★*]))?( R)?(?: [+_](\d+E?|\*?E))?$/i)
   if(!m)return null
+  const energy=m[4]?parseInt(m[4],10):0
   return {level:+m[1],stars:m[2]?.toUpperCase()==='EX'?6:Number(m[2]?.[0]||0),
-    role:Number(Boolean(m[3]))}
+    role:Number(Boolean(m[3])),energy:Number.isNaN(energy)?Infinity:energy}
 }
 function clearLinks(row){
   const links={}
@@ -1673,8 +1674,8 @@ function chooseClear(rating,clears){
       (rating.role||0)===clear.role
     const ready=rating.level>=clear.level&&rating.stars>=clear.stars&&
       (rating.role||0)>=clear.role
-    // Lower ranks win. Prefer the highest eligible investment, then complete links on ties.
-    const rank=[exact?0:ready?1:2,-clear.level,-clear.stars,-clear.role,
+    // Lower ranks win. Break investment ties by lowest energy before link completeness.
+    const rank=[exact?0:ready?1:2,-clear.level,-clear.stars,-clear.role,clear.energy,
       Number(!clear.grid)+Number(!clear.video),Number(!clear.video)]
     const diff=best&&rank.findIndex((v,i)=>v!==best.rank[i])
     if(!best||(diff>=0&&rank[diff]<best.rank[diff]))best={clear,ready,rank}
@@ -1789,7 +1790,7 @@ function showSolos(){
   board.innerHTML='<div class="soloControls"><label>Arena <select id="soloArena">'+
     '<option value="rotation" '+(wholeRotation?'selected':'')+'>Current rotation</option>'+
     state.rotation.map((b,i)=>'<option value="'+i+'" '+(!wholeRotation&&active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
-    '</select></label><small>'+(summary||'Matches move level, rarity and EX Role. Power-ups and grid energy are ignored.')+'</small></div>'+sections
+    '</select></label><small>'+(summary||'Matches move level, rarity and EX Role. Power-ups are assumed. Lower grid energy breaks ties.')+'</small></div>'+sections
   $('#soloArena').onchange=e=>{
     wholeRotation=e.target.value==='rotation'
     if(!wholeRotation)active=Number(e.target.value)
