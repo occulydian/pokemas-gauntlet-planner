@@ -657,7 +657,7 @@ function renderGauge(){
     </div>
     <div id="gOrder"></div>
     <p>Pause during cutscenes. Advancing an HP bar pauses the timer and keeps the current gauge.</p>
-    <div class="gActions"><button id="gSpend">Spend 1 gauge</button><button id="gAdd">Add 1 gauge</button></div>
+    <div class="gActions"><button id="gSpend">Spend 0.5 gauge</button><button id="gAdd">Add 0.5 gauge</button></div>
     <small>Based on the single-player formula. Enemy refill and capacity are unverified. ${manual?'Spend gauge manually. Conditional moves and Speed changes are not simulated.':'Striped segments show the cost. Auto-spend assumes standard costs and immediate queueing during playback.'}</small>
   </section>`
   function changeGauge(change){
@@ -724,8 +724,8 @@ function renderGauge(){
   function adjust(delta){
     changeGauge(()=>gauge.amount=Math.min(6,Math.max(0,gauge.amount+delta)))
   }
-  $('#gSpend').onclick=()=>adjust(-1)
-  $('#gAdd').onclick=()=>adjust(1)
+  $('#gSpend').onclick=()=>adjust(-0.5)
+  $('#gAdd').onclick=()=>adjust(0.5)
   updateGauge()
 }
 
