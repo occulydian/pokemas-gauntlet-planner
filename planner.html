@@ -375,14 +375,32 @@ dialog,textarea{background:var(--surface)}
 
 .soloControls,.solo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .soloControls{grid-column:1/-1}
-.soloGroup{min-width:0}
-.soloGroup summary{background:#155651;color:white;padding:11px 14px;border-radius:10px;cursor:pointer;position:sticky;top:0;z-index:2}
-.soloGroup summary span{float:right;font-size:13px;font-weight:500}
-.soloGroup .solo{margin-top:8px;background:var(--surface)}
-.soloGroup>small{display:block;padding:10px}
 .solo small{display:block}
 .clearLinks{display:flex;gap:16px}
 .clearLinks a{color:var(--link);font-weight:600;padding:6px 0}
+.matrix{grid-column:1/-1}
+.mRow{display:grid;grid-template-columns:1.25fr repeat(var(--n),minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.mHead{position:sticky;top:0;z-index:2;background:#155651;color:white;font-weight:700}
+.mHead>div{padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.mHead span{text-align:right;font-size:13px;font-weight:400}
+.mUnit,.mCell{padding:12px 16px;display:flex;gap:12px;align-items:center}
+.mCell{border-left:1px solid var(--line);justify-content:space-between;font-size:14px}
+.mCell button{padding:8px 13px;color:var(--link);border:1px solid var(--line)}
+.mCell b{display:block;line-height:1.6}
+.mCell .clearLinks{gap:12px;font-size:13px}
+.mCell .clearLinks a{padding:3px 0}
+.mCell em{margin:auto;color:var(--muted);font-size:18px}
+.mCell .arenaName{display:none}
+@media(max-width:900px){
+.mRow{grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-bottom:12px}
+.mHead{display:none}
+.mUnit b{flex:1;text-align:center;min-width:0;overflow-wrap:anywhere}
+.mUnit{grid-column:1/-1;padding:8px 12px;background:var(--soft)}
+.mCell{flex-direction:column;gap:5px;text-align:center;padding:10px 2px;font-size:13px}
+.mCell .arenaName{display:block;font-weight:bold;color:var(--link)}
+.mCell .clearLinks{justify-content:center;gap:8px;flex-wrap:wrap}
+.mCell button{width:82%;padding:6px}
+}
 .solo{padding:8px;border:1px solid var(--line);border-radius:12px}
 .solo>span:nth-child(2){flex:1;min-width:90px}
 </style>
@@ -1681,11 +1699,13 @@ async function retrieveSolos(boss){
     if(tab===6&&soloArenas().includes(boss))showSolos()
   }
 }
-function soloCard({pair,clear,ready}){
+function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
+  return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
+}
+function soloCard({pair,clear,ready}){
   return '<div class="solo">'+portrait(pair)+'<span>'+esc(pair.name)+
-    '<small>'+esc(clear.investment)+'</small><span class="clearLinks">'+
-    (link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span></span>'+
+    '<small>'+esc(clear.investment)+'</small>'+clearLinksHTML(clear)+'</span>'+
     (ready?'<button aria-label="Add '+esc(pair.name)+'">Add</button>':'')+'</div>'
 }
 function arenaSolos(names,taken){
@@ -1717,7 +1737,6 @@ function arenaSolos(names,taken){
 function showSolos(){
   setup()
   const board=$('#list')
-  const collapsed=new Set([...board.querySelectorAll('.soloGroup:not([open])')].map(el=>el.dataset.boss))
   const arenas=soloArenas()
   const retrieving=arenas.some(b=>pendingSolos.has(b))
   $('#heading').innerHTML='<h2>Solos</h2><button id="retrieve" '+(retrieving||!state.roster||!arenas.length?'disabled':'')+'>'+
@@ -1727,22 +1746,46 @@ function showSolos(){
   const summary=!state.roster?'Import your sync pair roster to check solo investment.':
     !arenas.length?'Select an arena.':!arenas.some(b=>soloIndex.has(b)||pendingSolos.has(b)||soloErrors.has(b))?
     'Retrieve clears for this '+(wholeRotation?'rotation.':'arena.'):''
-  const sections=summary?'':arenas.map(boss=>{
+  const groups=summary?[]:arenas.map(boss=>{
     const names=soloIndex.get(boss)
     const {available,missed}=arenaSolos(names,taken)
     const status=pendingSolos.has(boss)?'Loading clears…':soloErrors.has(boss)?
       'Could not retrieve solos. Try again.'+(names?' Showing previous results.':''):
       !names?'Select Retrieve to load clears.':!available.length?'No available solos.':''
     const count=names?available.length+' available'+(missed?' · '+missed+' unmatched':''):''
-    const html=available.map(item=>{
+    return {boss,available,status,count}
+  })
+  let sections=''
+  if(groups.length&&wholeRotation){
+    const rows=new Map()
+    for(const {boss,available} of groups){
+      for(const {pair,clear} of available){
+        if(!rows.has(pair.key))rows.set(pair.key,{pair,byBoss:new Map()})
+        rows.get(pair.key).byBoss.set(boss,clear)
+      }
+    }
+    const messages=groups.filter(g=>g.status).map(g=>esc(g.boss)+' · '+g.status).join(' · ')
+    const headers=groups.map(g=>'<div>'+esc(g.boss)+'<span>'+g.count+'</span></div>').join('')
+    sections='<div class="matrix" style="--n:'+groups.length+'">'+
+      (messages?'<p role="status">'+messages+'</p>':'')+
+      '<div class="mRow mHead"><div>Sync pair</div>'+headers+'</div>'+
+      [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
+        '<div class="mRow"><div class="mUnit">'+portrait(pair)+'<b>'+esc(pair.name)+'</b></div>'+
+        arenas.map(boss=>{
+          const clear=byBoss.get(boss)
+          const start='<div class="mCell"><span class="arenaName">'+esc(boss)+'</span>'
+          if(!clear)return start+'<em>—</em></div>'
+          cards.push({boss,pair})
+          return start+'<div><b>'+esc(clear.investment)+'</b>'+clearLinksHTML(clear)+'</div>'+
+            '<button aria-label="Add '+esc(pair.name)+' to '+esc(boss)+'">Add</button></div>'
+        }).join('')+'</div>').join('')+'</div>'
+  }else if(groups.length){
+    const {boss,available,count,status}=groups[0]
+    sections='<small class="soloControls" role="status">'+count+' '+status+'</small>'+available.map(item=>{
       cards.push({boss,pair:item.pair})
       return soloCard(item)
     }).join('')
-    if(!wholeRotation)return '<small class="soloControls" role="status">'+count+' '+status+'</small>'+html
-    return '<details class="soloGroup" data-boss="'+esc(boss)+'" '+(collapsed.has(boss)?'':'open')+'>'+
-      '<summary>'+esc(boss)+'<span>'+count+'</span></summary>'+
-      (status?'<small role="status">'+status+'</small>':'')+html+'</details>'
-  }).join('')
+  }
   board.innerHTML='<div class="soloControls"><label>Arena <select id="soloArena">'+
     '<option value="rotation" '+(wholeRotation?'selected':'')+'>Current rotation</option>'+
     state.rotation.map((b,i)=>'<option value="'+i+'" '+(!wholeRotation&&active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
@@ -1755,7 +1798,7 @@ function showSolos(){
     else showSolos()
   }
   $('#retrieve').onclick=()=>arenas.forEach(retrieveSolos)
-  board.querySelectorAll('.solo button').forEach((button,i)=>button.onclick=()=>{
+  board.querySelectorAll('.solo button,.mCell button').forEach((button,i)=>button.onclick=()=>{
     const {boss,pair:x}=cards[i]
     if(assignments().has(x.id)||!isOwned(x))return
     state.teams.push(newTeam(boss))
