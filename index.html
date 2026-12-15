@@ -97,7 +97,9 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 #tools{gap:6px}#search{flex-basis:100%}#role{flex:1}
 }
 .egg{align-items:flex-start;gap:14px}
-.egg .line{margin:0;min-height:34px}
+.egg .line{margin:0;min-height:34px;display:grid;grid-template-columns:minmax(46px,1fr) minmax(0,max-content) minmax(46px,1fr);gap:6px}
+.egg .line b{text-align:center}
+.egg .swap{justify-self:end;min-width:0;overflow-wrap:anywhere}
 .egg .swap,.egg .inspect{color:var(--link);padding:6px 10px;font-size:13px}
 .egg .inspect{border:none;padding:6px 0;background:none;margin-top:auto}
 .roles{display:flex;background:var(--inset);border-radius:9px;padding:3px;width:100%}
