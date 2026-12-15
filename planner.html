@@ -189,7 +189,7 @@ nav button{font-size:11px}
 .moveBadge .loaded span{visibility:hidden}
 article>.face{width:64px;height:64px}
 .levelPicker{margin:16px 0;max-width:310px}
-.levelRow{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.levelRow{display:flex;align-items:center;gap:8px}
 #level{display:flex;align-items:center;justify-content:center;gap:10px;min-width:76px;min-height:46px;padding:6px 10px}
 #level::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
 #level[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
@@ -1655,7 +1655,7 @@ function picker(t,j){
 function levelPicker(rosterLevel,planned){
   const choice=n=>'<button type="button" value="'+n+'" aria-pressed="'+(planned===String(n))+'">'+
     moveBadge(n||rosterLevel)+(n?'':'Use roster')+'</button>'
-  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">Planned move level</span>'+
+  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">Planned move level:</span>'+
     '<button type="button" id="level" aria-expanded="false" aria-controls="levelOptions"></button></div>'+
     '<div id="levelOptions" role="group" aria-labelledby="levelLabel" hidden>'+
     Array.from({length:10},(_,i)=>choice(i+1)).join('')+choice('')+'</div></div>'
