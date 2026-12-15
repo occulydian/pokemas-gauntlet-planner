@@ -589,7 +589,7 @@ function eggCard(family,variants,selected,assigned){
       '<button aria-pressed="'+(v===x)+'">'+roleName(v)+'</button>').join('')+'</div>'
     card.innerHTML='<div class="line">'+portrait(x)+'<b>'+esc(x.species)+'</b>'+toggle+'</div>'+controls+
       (x.weakness?'<div class="skills">'+tag('Weak to '+x.weakness)+'</div>':'')+
-      '<button class="inspect">'+(assigned.has(x.id)?'In team · ':'')+'View '+esc(x.role)+' ↗</button>'
+      '<button class="inspect">'+(assigned.has(x.id)?'In team · ':'')+'View</button>'
     function choose(next,focus){
       eggChoice.set(family,next)
       show(next)
