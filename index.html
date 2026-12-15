@@ -335,11 +335,9 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 .quickLink{display:grid;gap:3px;min-width:0;text-align:center}
 .quickLink a,.quickLink button{font-size:12px;min-height:32px;line-height:1.25;padding:3px 0}
 .quickLink a{display:grid;place-items:center}
-.quickLink .quickClip,.complete .links .quickClip{color:var(--link);background:var(--soft);border:0;border-radius:7px}
 .savedLinks .quickLink{flex:1}
 @media(max-width:420px){.quickLink a,.quickLink button{font-size:11px}}
 
-.battleTools .quickClip{padding-inline:5px}
 .themeControl{display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:14px}
 .themeControl input{width:20px;height:20px;margin:0;accent-color:#168471}
 dialog,textarea{background:var(--surface)}
@@ -1064,31 +1062,16 @@ function attachFields(){
 function quickLinks(t){
   return linkNames.map(k=>{
     if(!t[k])return '<div class="quickLink"><button class="editLink">'+k+'</button></div>'
-    return '<div class="quickLink"><a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+k+' ↗</a>'+
-      '<button class="quickClip" aria-label="Copy '+k+'">Copy</button></div>'
+    return '<div class="quickLink"><a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+k+' ↗</a></div>'
   }).join('')
 }
-function attachQuickLinks(el,t,edit){
+function attachQuickLinks(el,edit){
   el.querySelectorAll('.quickLink').forEach((group,i)=>{
-    const k=linkNames[i],button=group.querySelector('.quickClip')
-    const open=()=>{
+    const button=group.querySelector('.editLink')
+    if(button)button.onclick=()=>{
       edit()
-      const input=$('article .linkField input[id$="'+k+'"]')
+      const input=$('article .linkField input[id$="'+linkNames[i]+'"]')
       input.focus();input.select()
-      return input
-    }
-    if(!button){
-      group.querySelector('.editLink').onclick=open
-      return
-    }
-    button.onclick=async()=>{
-      try{
-        await navigator.clipboard.writeText(t[k])
-        button.textContent='Copied'
-        setTimeout(()=>button.textContent='Copy',1600)
-      }catch{
-        if(button.isConnected)open().parentElement.querySelector('small').textContent='Clipboard blocked. Use your device’s copy or paste command.'
-      }
     }
   })
 }
@@ -1182,7 +1165,7 @@ function displaySaved(container,search,into){
     const t=rows[i]
     el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
     if(into)return
-    attachQuickLinks(el,t,()=>saveToLibrary(t,true))
+    attachQuickLinks(el,()=>saveToLibrary(t,true))
     el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
     el.querySelector('.deleteSaved').onclick=async()=>{
       if(!await ask('Delete “'+t.title+'” from Saved Teams? Active battles will stay unchanged.','Delete'))return
@@ -1486,7 +1469,7 @@ function teams(){
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
     el.querySelector('.saveTeam').onclick=()=>saveToLibrary(t)
     el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
-    attachQuickLinks(el,t,()=>editRun(i))
+    attachQuickLinks(el,()=>editRun(i))
     el.querySelector('.edit').onclick=()=>editRun(i)
     el.querySelectorAll('.slot').forEach((btn,j)=>btn.onclick=()=>isOwned(byKey.get(t.keys[j]))?editMember(t,j):picker(t,j))
   })
