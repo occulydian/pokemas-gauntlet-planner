@@ -285,6 +285,17 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 .recovery button{font-size:13px;padding:8px}
 .missing{color:#923f15}
 @media(max-width:520px){#runStats{padding:10px}.metrics small{font-size:11px}.metrics b{font-size:18px}}
+.linkField{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:5px;margin:14px 0}
+.linkField label{margin:0}
+.linkField input,.linkField small{grid-column:1/-1;min-width:0;box-sizing:border-box}
+.linkField button{padding:7px 12px}
+.linkField button:disabled{opacity:.45;cursor:default}
+.quickLink{display:grid;gap:3px;min-width:0;text-align:center}
+.quickLink a,.quickLink button{font-size:12px;min-height:32px;line-height:1.25;padding:3px 0}
+.quickLink a{display:grid;place-items:center}
+.quickLink .quickClip,.complete .links .quickClip{color:#18594f;background:#e6f3ed;border:0;border-radius:7px}
+.savedLinks .quickLink{flex:1}
+@media(max-width:420px){.quickLink a,.quickLink button{font-size:11px}}
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
@@ -962,14 +973,97 @@ function teamIdentity(t){
 function savedSummary(t){
   return t.keys.filter(Boolean).map(k=>byKey.get(k)?.name||'Unavailable pair').join(' · ')
 }
+const linkNames=['Grids','Reference']
+function linkFields(team,prefix=''){
+  return linkNames.map(k=>'<div class="linkField"><label for="'+prefix+k+'">'+k+'</label>'+
+    '<button type="button" data-clip="copy" aria-label="Copy '+k+'">Copy</button>'+
+    '<button type="button" data-clip="paste" aria-label="Paste '+k+'">Paste</button>'+
+    '<input type="url" pattern="https?://.+" placeholder="https://" id="'+prefix+k+'" value="'+esc(team[k]||'')+'">'+
+    '<small role="status"></small></div>').join('')
+}
+async function readLink(){
+  const text=(await navigator.clipboard.readText()).trim()
+  if(!/^https?:\/\/[^\s]+$/i.test(text))return null
+  try{new URL(text)}catch{return null}
+  return text.replace(/^https?:/i,scheme=>scheme.toLowerCase())
+}
+function attachFields(){
+  document.querySelectorAll('article .linkField').forEach(field=>{
+    const input=field.querySelector('input'),message=field.querySelector('small')
+    const copy=field.querySelector('[data-clip=copy]')
+    input.oninput=()=>{copy.disabled=!input.value;message.textContent=''}
+    input.oninput()
+    field.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
+      const before=input.value
+      try{
+        if(button===copy){
+          await navigator.clipboard.writeText(before)
+          message.textContent='Copied'
+        }else{
+          const text=await readLink()
+          if(!field.isConnected||input.value!==before)return
+          if(!text){message.textContent='Copy one HTTP or HTTPS link first.';return}
+          input.value=text
+          input.oninput()
+          message.textContent='Pasted. Save to keep changes.'
+        }
+      }catch{
+        input.focus();input.select()
+        message.textContent='Clipboard blocked. Use your device’s '+(button===copy?'Copy':'Paste')+' command.'
+      }
+    })
+  })
+}
+function quickLinks(t){
+  return linkNames.map(k=>{
+    const action=t[k]?'Copy':'Paste'
+    return '<div class="quickLink">'+(t[k]?'<a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+k+' ↗</a>':'<button class="editLink">'+k+'</button>')+
+      '<button class="quickClip" aria-label="'+action+' '+k+'">'+action+'</button></div>'
+  }).join('')
+}
+function attachQuickLinks(el,t,edit){
+  el.querySelectorAll('.quickLink').forEach((group,i)=>{
+    const k=linkNames[i],button=group.querySelector('.quickClip')
+    const open=()=>{
+      edit()
+      const input=$('article .linkField input[id$="'+k+'"]')
+      input.focus();input.select()
+      return input
+    }
+    const empty=group.querySelector('.editLink')
+    if(empty)empty.onclick=open
+    button.onclick=async()=>{
+      try{
+        if(t[k]){
+          await navigator.clipboard.writeText(t[k])
+          button.textContent='Copied'
+          setTimeout(()=>button.textContent='Copy',1600)
+          return
+        }
+        const text=await readLink()
+        if(!button.isConnected||t[k])return
+        if(!text){
+          open().parentElement.querySelector('small').textContent='Copy one HTTP or HTTPS link first.'
+          return
+        }
+        t[k]=text
+        save()
+        render()
+      }catch{
+        if(button.isConnected)open().parentElement.querySelector('small').textContent='Clipboard blocked. Use your device’s copy or paste command.'
+      }
+    }
+  })
+}
 function saveToLibrary(t,existing=false){
   if(!t.keys.some(Boolean))return
   const title=existing?t.title:t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')
   openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2><p>'+esc(savedSummary(t))+'</p>'+
     '<form><label>Team name<input id="savedName" required maxlength="120" pattern=".*\\S.*" value="'+esc(title.slice(0,120))+'"></label>'+
-    ['Grids','Reference'].map(k=>'<label>'+k+'<input id="saved'+k+'" type="url" pattern="https?://.+" placeholder="https://" value="'+esc(t[k]||'')+'"></label>').join('')+
+    linkFields(t,'saved')+
     '<label>Notes<textarea id="savedNote">'+esc(t.note||'')+'</textarea></label>'+
     '<button class="primary">Save team</button></form>')
+  attachFields()
   $('article form').onsubmit=async e=>{
     e.preventDefault()
     const copy=structuredClone(t)
@@ -1026,7 +1120,7 @@ function portraitSlots(t){
 function savedCard(t,into){
   const blocked=loadBlocker(t,into)
   const slots=portraitSlots(t)
-  const links=['Grids','Reference'].filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+k+' ↗</a>').join(' ')
+  const links=into?['Grids','Reference'].filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+k+' ↗</a>').join(' '):quickLinks(t)
   return '<section class="savedCard"><small>'+esc(t.boss)+'</small><h3>'+esc(t.title)+'</h3>'+
     '<div class="slots">'+slots+'</div><p>'+esc(savedSummary(t))+'</p>'+
     (links?'<div class="savedLinks">'+links+'</div>':'')+(t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
@@ -1051,6 +1145,7 @@ function displaySaved(container,search,into){
     const t=rows[i]
     el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
     if(into)return
+    attachQuickLinks(el,t,()=>saveToLibrary(t,true))
     el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
     el.querySelector('.deleteSaved').onclick=async()=>{
       if(!await ask('Delete “'+t.title+'” from Saved Teams? Active battles will stay unchanged.','Delete'))return
@@ -1229,7 +1324,7 @@ function battle(t,i,n){
     '<button class="saveTeam" '+(t.keys.some(Boolean)?'':'disabled')+'>Save team</button><button class="edit" aria-label="Edit battle '+n+'">•••</button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
     (t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
-    '<div class="links"><label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(t.keys.some(Boolean)?'':'disabled')+'> Used</label>'+['Grids','Reference'].map(k=>t[k]?'<a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+k+'</a>':'<button>'+k+'</button>').join('')+'<button class="loadSaved">Load saved</button></div></section>'
+    '<div class="links"><label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(t.keys.some(Boolean)?'':'disabled')+'> Used</label>'+quickLinks(t)+'<button class="loadSaved">Load saved</button></div></section>'
 }
 function validOrder(order){
   return Array.isArray(order)&&order.length===3&&targets.every(n=>order.includes(n))
@@ -1345,7 +1440,8 @@ function teams(){
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
     el.querySelector('.saveTeam').onclick=()=>saveToLibrary(t)
     el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
-    el.querySelectorAll('.edit,.links button:not(.loadSaved)').forEach(b=>b.onclick=()=>editRun(i))
+    attachQuickLinks(el,t,()=>editRun(i))
+    el.querySelector('.edit').onclick=()=>editRun(i)
     el.querySelectorAll('.slot').forEach((btn,j)=>btn.onclick=()=>isOwned(byKey.get(t.keys[j]))?editMember(t,j):picker(t,j))
   })
 }
@@ -1411,9 +1507,10 @@ function editMember(t,j){
 function editRun(i){
   const t=state.teams[i]
   openEditor('<h2>Edit battle</h2><form><label>Opponent<select id="opponent">'+options(state.rotation,t.boss)+'</select></label>'+
-    ['Grids','Reference'].map(k=>'<label>'+k+'<input type="url" pattern="https?://.+" placeholder="https://" id="'+k+'" value="'+esc(t[k]||'')+'"></label>').join('')+
+    linkFields(t)+
     '<label>Notes<textarea id="note">'+esc(t.note||'')+'</textarea></label>'+
     '<button class="primary">Save</button> <button type="button" id="delete">Delete team</button></form>')
+  attachFields()
   $('#delete').onclick=async()=>{if(await ask('Delete this team from the plan for '+t.boss+'? Saved teams will stay unchanged.','Delete')){if(checkpoint('team deletion','undo')){state.teams.splice(i,1);finish()}}}
   $('article form').onsubmit=e=>{
     e.preventDefault()
