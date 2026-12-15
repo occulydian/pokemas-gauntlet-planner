@@ -120,7 +120,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .boss select,.run select{flex:1;min-width:0;background:transparent;border:none;font-weight:700;padding:8px 0}
 .boss select{font-size:18px}.boss option{color:var(--text);background:var(--surface)}
 .boss span{background:#fff2;border-radius:20px;min-width:27px;text-align:center;font-size:13px}
-.battle{background:var(--surface);border:1px solid var(--line);padding:0 10px;margin-bottom:7px;border-radius:0 0 10px 10px}
+.teamCard{background:var(--surface);border:1px solid var(--line);padding:0 10px;margin-bottom:7px;border-radius:0 0 10px 10px}
 .battle+.battle,.newTeam+.battle{border-radius:10px}
 .run b,.badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .run select{font-size:13px}
@@ -129,18 +129,16 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .slot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:90px;padding:6px 2px;background:var(--inset);border-color:var(--line);font-size:12px;font-weight:450}
 .slot .face{width:min(72px,82%);height:auto;aspect-ratio:1}
-.caption{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .exBadge{position:absolute;left:3.25%;top:48.3%;width:19.5%;height:14%;display:grid;place-items:center;grid-template-rows:minmax(0,1fr);color:#ffcc46;font:9px/1 system-ui;filter:drop-shadow(0 1px 1px #492c1466)}
 .exBadge img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(1px 0 #ffd565) drop-shadow(-1px 0 #ffd565) drop-shadow(0 1px #ffd565) drop-shadow(0 -1px #ffd565)}
 .exBadge.loaded span{visibility:hidden}
 .badge{position:absolute;border-radius:6px;padding:1px 4px;font-size:11px;font-weight:750}
 .badge{top:3px;left:4px;background:var(--surface)}
 .vacant{border:1px dashed #adc5b8;color:var(--muted)}.vacant span{font-size:22px}
-.newTeam{background:var(--soft);border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;margin-bottom:14px;padding:8px 10px 12px}
-.newTeamTitle{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:14px}
-.newTeam .loadSaved{padding:7px 10px;color:var(--link);font-size:13px}
-.newTeam .slot{min-height:44px;flex-direction:row;gap:4px;font-size:12px;color:var(--link)}
-.newTeam .slot span{font-size:18px}
+.newTeam{margin-bottom:14px;border-color:var(--link)}
+.teamCard .slots{grid-auto-rows:108px}
+.teamCard .saveTeam{min-width:76px}
+.newTeam .saveTeam:enabled{background:var(--link);color:var(--surface);border-radius:7px}
 .links{padding:2px}
 .links>*{font-size:12px;min-width:0;text-align:center;min-height:36px;line-height:24px}
 .note{overflow-wrap:anywhere;margin:6px;font-size:13px;white-space:pre-wrap}
@@ -1320,12 +1318,17 @@ async function loadTeam(t,into){
   const copy=structuredClone(t)
   delete copy.title
   copy.status=1
+  if(into&&state.drafts[into.boss]===into){
+    copy.boss=into.boss
+    state.drafts[copy.boss]=copy
+    focusBoss(copy.boss)
+    finish()
+    return
+  }
   if(into){
     if((into.keys.some(Boolean)||into.note||into.Grids||into.Reference)&&!checkpoint('battle replacement'))return
     copy.boss=into.boss
-    const index=state.teams.indexOf(into)
-    if(index<0)state.teams.push(copy)
-    else state.teams[index]=copy
+    state.teams[state.teams.indexOf(into)]=copy
   }else state.teams.push(copy)
   focusBoss(copy.boss)
   modal.close()
@@ -1419,13 +1422,14 @@ let active=0
 const bosses=catalog.bosses.map(b=>b.name)
 function setup(){
   state.library??=[]
+  state.drafts??={}
   state.defaultTargets??=[...targets]
   state.rotation??=['Tornadus','Cresselia','Entei']
   for(const t of state.teams){
     t.status=t.status===2&&t.keys.some(Boolean)?2:1
     t.members??={}
   }
-  for(const t of [...state.teams,...state.library]){
+  for(const t of [...state.teams,...state.library,...Object.values(state.drafts)]){
     const previous=t.targets??legacyTargets
     if(t.keys.length===3&&t.targets?.every((rank,i)=>rank===state.defaultTargets[i]))continue
     // Old auto-added solos stored just one key, regardless of the displayed rank.
@@ -1511,7 +1515,6 @@ function slot(t,j){
   const title=x.name+(level?' · '+levelLabel(level):'')+((m.ex??(v?.stars===6))?' · EX':'')+(unlocked?' · EX Role '+unlocked:'')
   return '<button class="slot" title="'+esc(title)+'" aria-label="Target '+t.targets[j]+': '+esc(title)+'">'+
     '<span class="badge">'+t.targets[j]+'</span>'+portrait(x,level,unlocked,m.ex)+
-    '<span class="caption">'+esc(x.data?(catalog.icons[x.key]?x.data.trainerName:x.name):x.species+' · '+x.role)+'</span>'+
     '</button>'
 }
 function removePair(t,j){
@@ -1531,9 +1534,14 @@ function slotBox(t,j){
   return '<div class="slotBox">'+slot(t,j)+'<button class="dropPair" data-slot="'+j+'" aria-label="Remove '+esc(label)+'">×</button></div>'
 }
 function battle(t,i,n){
-  return '<section class="battle '+(t.status===2?'complete':'')+'" data-row="'+i+'">'+
-    '<div class="run">'+(n?'<b>#'+String(n).padStart(2,'0')+'</b><strong>'+statusLabel(t)+'</strong>':'<strong>Draft</strong>')+
-    '<button class="saveTeam" '+(t.keys.some(Boolean)?'':'disabled')+'>Save team</button><button class="edit" aria-label="Edit battle '+n+'">•••</button></div>'+
+  const creating=i===undefined
+  const heading=creating?'<strong>New team</strong>':n?'<b>#'+String(n).padStart(2,'0')+'</b><strong>'+statusLabel(t)+'</strong>':'<strong>Draft</strong>'
+  const kind=creating?'newTeam':'battle'
+  const attrs=creating?'aria-label="New team for '+esc(t.boss)+'"':'data-row="'+i+'"'
+  return '<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'+
+    '<div class="run">'+heading+
+    '<button class="saveTeam" '+(t.keys.some(Boolean)?'':'disabled')+'>'+(creating?'Add team':'Save team')+'</button>'+
+    '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+n)+'">•••</button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
     (t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
     '<div class="links"><div class="battleTools"><label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(t.keys.some(Boolean)?'':'disabled')+'> Used</label>'+quickLinks(t)+'</div><button class="loadSaved">Load saved</button></div></section>'
@@ -1828,7 +1836,7 @@ function teams(){
   setup()
   // Retire blank placeholders from older plans, keeping annotated drafts.
   state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
-  const drafts=state.rotation.map(newTeam)
+  const drafts=state.rotation.map(boss=>state.drafts[boss]??={...newTeam(boss),members:{},status:1})
   dashboard();recoveryControls()
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
@@ -1877,8 +1885,7 @@ function teams(){
       })
       const rows=entries.map(({t,i,number})=>battle(t,i,number)).join('')
       return '<div class="lane '+(lane===active?'current':'')+'"><div class="boss"><select aria-label="Arena '+(lane+1)+'">'+options([...bosses,'Unassigned'],boss)+'</select><span>'+n+'</span></div>'+
-        '<section class="newTeam" aria-label="New team for '+esc(boss)+'"><div class="newTeamTitle"><strong>New team</strong><button class="loadSaved">Load saved</button></div>'+
-        '<div class="slots">'+targets.map((_,j)=>slot(drafts[lane],j)).join('')+'</div></section>'+
+        battle(drafts[lane])+
         notes.join('')+rows+'</div>'
     }).join('')+
     (hidden.length?'<div class="others">Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' ')+'</div>':'')+
@@ -1892,23 +1899,28 @@ function teams(){
       if(j>=0)state.rotation[j]=state.rotation[i]
       state.rotation[i]=e.target.value;active=i;save();teams()
     }
-    const creator=el.querySelector('.newTeam')
-    creator.querySelectorAll('.slot').forEach((btn,j)=>btn.onclick=()=>{
-      active=i
-      picker(drafts[i],j)
-    })
-    creator.querySelector('.loadSaved').onclick=()=>chooseSaved(drafts[i])
+    bindTeam(el.querySelector('.newTeam'),drafts[i],true)
   })
-  board.querySelectorAll('.battle').forEach(el=>{
-    const i=Number(el.dataset.row),t=state.teams[i]
+  board.querySelectorAll('.battle').forEach(el=>bindTeam(el,state.teams[Number(el.dataset.row)],false))
+  function bindTeam(el,t,creating){
     el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
-    el.querySelector('.saveTeam').onclick=()=>saveToLibrary(t)
+    el.querySelector('.saveTeam').onclick=()=>{
+      if(!creating)return saveToLibrary(t)
+      const reason=loadBlocker(t,t)
+      if(reason)return notify(reason)
+      if(!t.keys.some(Boolean))return
+      delete state.drafts[t.boss]
+      state.teams.push(t)
+      focusBoss(t.boss)
+      save();teams()
+      board.querySelector('[data-row="'+state.teams.indexOf(t)+'"]').scrollIntoView({block:'nearest'})
+    }
     el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
-    attachQuickLinks(el,()=>editRun(i))
-    el.querySelector('.edit').onclick=()=>editRun(i)
+    attachQuickLinks(el,()=>editRun(t))
+    el.querySelector('.edit').onclick=()=>editRun(t)
     el.querySelectorAll('.slot').forEach((btn,j)=>btn.onclick=()=>isOwned(byKey.get(t.keys[j]))?editMember(t,j):picker(t,j))
-  })
+  }
 }
 function openEditor(html){
   $('article').innerHTML=html
@@ -1923,6 +1935,10 @@ function picker(t,j){
     $('#clearSlot').onclick=()=>removePair(t,j)
   }
   const taken=assignments()
+  for(const key of t.keys){
+    const x=byKey.get(key)
+    if(x&&!taken.has(x.id))taken.set(x.id,'Planned')
+  }
   const available=[...catalog.pairs.filter(isOwned),...catalog.eggs]
   const pickOrder=pairSorter($('#pickSort'),filter,pickerSort)
   pairFilters($('#pickRole'),$('#pickType'),available)
@@ -1945,10 +1961,7 @@ function picker(t,j){
       if(t.keys[j]&&!checkpoint('pair replacement'))return
       if(t.keys[j])delete t.members[t.keys[j]]
       t.keys[j]=matches[k].key
-      const creating=!state.teams.includes(t)
-      if(creating)state.teams.push(t)
       finish()
-      if(creating)document.querySelector('[data-row="'+state.teams.indexOf(t)+'"]').scrollIntoView({block:'nearest'})
     })
   }
   $('#pickSource').onchange=$('#pickUsage').onchange=$('#pickRole').onchange=$('#pickType').onchange=$('#find').oninput=filter
@@ -2027,18 +2040,29 @@ function editMember(t,j){
     finish()
   }
 }
-function editRun(i){
-  const t=state.teams[i]
-  openEditor('<h2>Edit battle</h2><form><label>Opponent<select id="opponent">'+options(state.rotation,t.boss)+'</select></label>'+
+function editRun(t){
+  const creating=state.drafts[t.boss]===t
+  openEditor('<h2>'+(creating?'Edit new team':'Edit battle')+'</h2><form>'+
+    (creating?'':'<label>Opponent<select id="opponent">'+options(state.rotation,t.boss)+'</select></label>')+
     linkFields(t)+
     '<label>Notes<textarea id="note">'+esc(t.note||'')+'</textarea></label>'+
-    '<button class="primary">Save</button> <button type="button" id="delete">Delete team</button></form>')
+    '<button class="primary">Save</button> <button type="button" id="delete">'+(creating?'Clear draft':'Delete team')+'</button></form>')
   attachFields()
-  $('#delete').onclick=async()=>{if(await ask('Delete this team from the plan for '+t.boss+'? Saved teams will stay unchanged.','Delete')){if(checkpoint('team deletion','undo')){state.teams.splice(i,1);finish()}}}
+  $('#delete').onclick=async()=>{
+    if(creating){
+      if(!await ask('Clear the new team for '+t.boss+'?','Clear'))return
+      delete state.drafts[t.boss]
+    }else{
+      if(!await ask('Delete this team from the plan for '+t.boss+'? Saved teams will stay unchanged.','Delete')||!checkpoint('team deletion','undo'))return
+      state.teams.splice(state.teams.indexOf(t),1)
+    }
+    finish()
+  }
   $('article form').onsubmit=e=>{
     e.preventDefault()
     for(const k of ['Grids','Reference','note'])t[k]=$('#'+k).value
-    t.boss=$('#opponent').value;focusBoss(t.boss);finish()
+    if(!creating)t.boss=$('#opponent').value
+    focusBoss(t.boss);finish()
   }
 }
 // Human-readable columns stay usable in spreadsheets. Each row also carries
