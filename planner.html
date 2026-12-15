@@ -1016,9 +1016,9 @@ function attachFields(){
 }
 function quickLinks(t){
   return linkNames.map(k=>{
-    const action=t[k]?'Copy':'Paste'
-    return '<div class="quickLink">'+(t[k]?'<a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+k+' ↗</a>':'<button class="editLink">'+k+'</button>')+
-      '<button class="quickClip" aria-label="'+action+' '+k+'">'+action+'</button></div>'
+    if(!t[k])return '<div class="quickLink"><button class="editLink">'+k+'</button></div>'
+    return '<div class="quickLink"><a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+k+' ↗</a>'+
+      '<button class="quickClip" aria-label="Copy '+k+'">Copy</button></div>'
   }).join('')
 }
 function attachQuickLinks(el,t,edit){
@@ -1030,25 +1030,15 @@ function attachQuickLinks(el,t,edit){
       input.focus();input.select()
       return input
     }
-    const empty=group.querySelector('.editLink')
-    if(empty)empty.onclick=open
+    if(!button){
+      group.querySelector('.editLink').onclick=open
+      return
+    }
     button.onclick=async()=>{
       try{
-        if(t[k]){
-          await navigator.clipboard.writeText(t[k])
-          button.textContent='Copied'
-          setTimeout(()=>button.textContent='Copy',1600)
-          return
-        }
-        const text=await readLink()
-        if(!button.isConnected||t[k])return
-        if(!text){
-          open().parentElement.querySelector('small').textContent='Copy one HTTP or HTTPS link first.'
-          return
-        }
-        t[k]=text
-        save()
-        render()
+        await navigator.clipboard.writeText(t[k])
+        button.textContent='Copied'
+        setTimeout(()=>button.textContent='Copy',1600)
       }catch{
         if(button.isConnected)open().parentElement.querySelector('small').textContent='Clipboard blocked. Use your device’s copy or paste command.'
       }
