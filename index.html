@@ -369,9 +369,7 @@ dialog,textarea{background:var(--surface)}
 .assignmentCounts td{font-weight:700;color:var(--link)}
 
 .soloControls,.solo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.soloControls,.soloUpgrades{grid-column:1/-1}
-.soloUpgrades summary{cursor:pointer;padding:12px 0;font-weight:bold}
-.soloUpgrades>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:12px}
+.soloControls{grid-column:1/-1}
 .solo small{display:block}
 .clearLinks{display:flex;gap:16px}
 .clearLinks a{color:var(--link);font-weight:600;padding:6px 0}
@@ -1665,7 +1663,6 @@ function showSolos(){
   const known=[...matches].filter(([,pair])=>pair)
   const results=known.map(([label,pair])=>candidate(pair,label)).filter(Boolean).sort((a,b)=>a.pair.name.localeCompare(b.pair.name))
   const available=results.filter(x=>x.ready)
-  const upgrades=results.filter(x=>!x.ready)
   const missed=names?.size-known.length
   const summary=!state.roster?'Import your sync pair roster to check solo investment.':
     names?available.length+' available at recorded investment'+(missed?' · '+missed+' unmatched':''):
@@ -1676,9 +1673,7 @@ function showSolos(){
     (retrieving?'Retrieving…':'Retrieve')+'</button><small role="status">'+esc(soloError)+' '+
     (boss==='Unassigned'?'Select an arena.':summary)+'</small>'+
     (names&&state.roster?'<small>Checks move level, rarity, EX Role and extra grid energy. Power-ups are assumed. Exact match first, then lowest move level, rarity, EX Role and energy.</small>':'')+'</div>'+
-    available.map(soloCard).join('')+
-    (upgrades.length?'<details class="soloUpgrades"><summary>Needs upgrades ('+upgrades.length+')</summary><div>'+
-      upgrades.map(soloCard).join('')+'</div></details>':'')
+    available.map(soloCard).join('')
   $('#soloArena').onchange=e=>{
     active=Number(e.target.value)
     const next=state.rotation[active]
