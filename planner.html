@@ -78,6 +78,7 @@ nav [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px #008875}
 .tag{display:inline-block;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:650;color:var(--link);background:var(--soft)}
 .tag.alt{color:var(--amber);background:var(--warning)}
 #notice:not(:empty){padding:12px;margin-top:12px;background:var(--warning);border-radius:10px}
+#credits{border:0;background:transparent;color:var(--link);padding:11px 3px;text-decoration:underline}
 footer{margin:40px 0;padding:18px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 #forget,a{color:var(--link);text-decoration:underline}
 dialog{color:inherit;border:none;border-radius:18px;width:min(650px,94vw);max-height:87dvh;padding:26px}
@@ -411,6 +412,8 @@ dialog,textarea{background:var(--surface)}
 }
 .solo{padding:8px;border:1px solid var(--line);border-radius:12px}
 .solo>span:nth-child(2){flex:1;min-width:90px}
+.soloCredit{display:block;grid-column:1/-1;margin:4px 0 12px}
+
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
@@ -426,7 +429,23 @@ dialog,textarea{background:var(--surface)}
 <div id="notice" role="status"></div>
 <div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section><div id="list"></div>
-<footer>Unofficial companion · <a href="https://github.com/pomasters/SyncPairsTracker">Sync Pairs Tracker</a> · <a href="https://scipocketex.com/en/">PokéMas Lab</a> · <a href="https://github.com/pomasters/SyncPairsTracker/blob/main/js/eggs.json">Tracker Egg data</a> · <a href="https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit">Arena data</a>
+<footer>Unofficial companion · <button id="credits" aria-haspopup="dialog">Credits &amp; sources</button>
+<template id="creditText">
+<h2>Credits &amp; sources</h2>
+<p>Thank you to the people who make Gauntlet planning possible.</p>
+<h3>Sync Pairs Tracker</h3>
+<p><a href="https://www.reddit.com/user/Xtraterrestre/">u/Xtraterrestre</a> created <a href="https://pomasters.github.io/SyncPairsTracker/">Sync Pairs Tracker</a>. The Companion uses its <a href="https://github.com/pomasters/SyncPairsTracker">pair catalog, portraits and icons</a>, <a href="https://github.com/pomasters/SyncPairsTracker/blob/main/js/eggs.json">Eggmon data</a> and roster export format.</p>
+<h3>Legendary Arena solo document</h3>
+<p><b>Maelmc</b> created the <a href="https://docs.google.com/spreadsheets/d/1iDfxrZ9AMQCrSaZDuT0yripAln8QH1QQP9r0g56ANhI/edit">solo document</a> and <b>Naomi</b> maintains it. Thank you to everyone who submits runs and shares proof of their clears.</p>
+<p>The document credits <b>StDk</b> for arena research and spreadsheet fixes, and <b>u/Sages</b> and <b>Sync Pair Icons</b> for its artwork.</p>
+<h3>Other references</h3>
+<ul>
+<li><a href="https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit">Legendary Arena Stats+Patterns</a> for opponent stats and battle patterns.</li>
+<li><a href="https://scipocketex.com/en/">PokéMas Lab</a> for sync pair details and grids.</li>
+<li><a href="https://bulbapedia.bulbagarden.net/wiki/Egg_Pok%C3%A9mon_(Masters)">Bulbapedia contributors</a> for Egg Pokémon move and passive information.</li>
+</ul>
+<p>This unofficial fan project is independent of Pokémon Masters EX. Game artwork and trademarks belong to their respective owners.</p>
+</template>
 <p>Tracker and team selections stay in this browser <button id="forget">Clear local data</button></p></footer>
 </main>
 <dialog><button id="close" aria-label="Close">×</button><article></article></dialog>
@@ -1213,6 +1232,7 @@ function details(x){
   }
   modal.showModal();modal.scrollTop=0
 }
+$('#credits').onclick=()=>openEditor($('#creditText').innerHTML)
 $('#close').onclick=()=>modal.close()
 // Library entries are independent snapshots. Only active teams reserve pairs.
 function teamIdentity(t){
@@ -1417,7 +1437,6 @@ function chooseSaved(t){
   search.oninput=()=>displaySaved($('#savedChoices'),search,t)
   arenaFilters($('#loadFilters'),search.oninput)
 }
-
 
 const statuses=['Planned','Completed']
 const statusLabel=t=>statuses[t.status===2?1:0]
@@ -1817,7 +1836,7 @@ function showSolos(){
   board.innerHTML='<div class="soloControls"><label>Arena <select id="soloArena">'+
     '<option value="rotation" '+(wholeRotation?'selected':'')+'>Current rotation</option>'+
     state.rotation.map((b,i)=>b==='Unassigned'?'':'<option value="'+i+'" '+(!wholeRotation&&active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
-    '</select></label><small>'+(summary||'Matches move level, rarity and EX Role. Power-ups are assumed. Lower grid energy breaks ties.')+'</small></div>'+sections
+    '</select></label><small>'+(summary||'Matches move level, rarity and EX Role. Power-ups are assumed. Lower grid energy breaks ties.')+'</small></div><small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a> · Created by Maelmc · Maintained by Naomi</small>'+sections
   $('#soloArena').onchange=e=>{
     wholeRotation=e.target.value==='rotation'
     if(!wholeRotation)active=Number(e.target.value)
@@ -2240,7 +2259,6 @@ async function restore(event){
 }
 setup()
 switchTab(openGauge?5:3)
-
 
 function assert(ok,msg){if(!ok)throw Error(msg)}
 
