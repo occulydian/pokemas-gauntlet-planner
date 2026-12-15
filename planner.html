@@ -427,7 +427,7 @@ dialog,textarea{background:var(--surface)}
 <div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section><div id="list"></div>
 <footer>Unofficial companion · <a href="https://github.com/pomasters/SyncPairsTracker">Sync Pairs Tracker</a> · <a href="https://scipocketex.com/en/">PokéMas Lab</a> · <a href="https://github.com/pomasters/SyncPairsTracker/blob/main/js/eggs.json">Tracker Egg data</a> · <a href="https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit">Arena data</a>
-<p>Tracker and team selections stay in this browser. <button id="forget">Clear local data</button></p></footer>
+<p>Tracker and team selections stay in this browser <button id="forget">Clear local data</button></p></footer>
 </main>
 <dialog><button id="close" aria-label="Close">×</button><article></article></dialog>
 <dialog id="confirmation" aria-labelledby="question">
@@ -1773,7 +1773,7 @@ function showSolos(){
   const cards=[]
   const summary=!state.roster?'Import your sync pair roster to check solo investment.':
     !arenas.length?'Choose an arena in Teams.':!arenas.some(b=>soloIndex.has(b)||pendingSolos.has(b)||soloErrors.has(b))?
-    'Retrieve clears for this '+(wholeRotation?'rotation.':'arena.'):''
+    'Retrieve clears for this '+(wholeRotation?'rotation':'arena.'):''
   const groups=summary?[]:arenas.map(boss=>{
     const names=soloIndex.get(boss)
     const {available,missed}=arenaSolos(names,taken)
