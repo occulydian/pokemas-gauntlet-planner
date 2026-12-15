@@ -175,6 +175,8 @@ nav button{font-size:11px}
 .face>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
 .face.loaded{color:transparent;background:transparent}
 .face.loaded>img{visibility:visible}
+.eggStars{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.face:not(.loaded)>.eggStars{visibility:hidden}
 
 .moveBadge{position:absolute;bottom:4%;left:0;width:31%;min-width:17px;pointer-events:none;filter:drop-shadow(0 1px 1px #102b3c66)}
 .moveBadge>span{position:relative;display:grid;place-items:center;aspect-ratio:1;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
@@ -1181,6 +1183,11 @@ function exBadge(x,unlocked){
   return '<span class="exBadge" role="img" aria-label="'+label+'" title="'+label+'">'+
     '<span aria-hidden="true">◆</span><img alt="" referrerpolicy="no-referrer" src="https://pomasters.github.io/SyncPairsTracker/images/'+file+'"></span>'
 }
+// Egg portraits include a one-star badge. Fill the same five positions at every icon size.
+const eggStars='<svg class="eggStars" viewBox="0 0 128 128" role="img" aria-label="5 stars" fill="#ffdf52" stroke="#543c13" stroke-width="2" stroke-linejoin="round">'+
+  [[13,17],[27,17],[41,17],[20,33],[34,33]].map(([x,y])=>
+    '<path transform="translate('+x+' '+y+')" d="M0 -8 L2.5 -3 8 -2 4 2 5 8 0 5 -5 8 -4 2 -8 -2 -2.5 -3 Z"/>'
+  ).join('')+'</svg>'
 function portrait(x,level=state.roster?.[x.key]?.level,unlocked=state.roster?.[x.key]?.role){
   const icon=catalog.icons[x.data?x.key:x.trainerId]
   const label=esc(x.data?x.data.trainerName[0]+x.data.pokemonName[0]:x.species.slice(0,2))
@@ -1188,7 +1195,7 @@ function portrait(x,level=state.roster?.[x.key]?.level,unlocked=state.roster?.[x
   const path=x.data?.images?.[selected]||x.data?.images?.[0]||x.portrait
   const src=icon?'data:image/webp;base64,'+icon:
     path?.startsWith('icons/')&&!path.includes('..')?'https://pomasters.github.io/SyncPairsTracker/'+path.split('/').map(encodeURIComponent).join('/'):''
-  return '<span class="face initials">'+label+(src?'<img loading="lazy" width="58" height="58" referrerpolicy="no-referrer" alt="" src="'+esc(src)+'">':'')+exBadge(x,unlocked)+moveBadge(level)+'</span>'
+  return '<span class="face initials">'+label+(src?'<img loading="lazy" width="58" height="58" referrerpolicy="no-referrer" alt="" src="'+esc(src)+'">':'')+(x.species?eggStars:'')+exBadge(x,unlocked)+moveBadge(level)+'</span>'
 }
 document.addEventListener('load',event=>{
   if(event.target.matches?.('.face img'))event.target.parentElement.classList.add('loaded')
