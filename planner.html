@@ -52,7 +52,7 @@ body{margin:0;background:var(--page);color:var(--text);font:16px/1.5 system-ui,s
 header{background:#103735;color:white}
 .top,strong,nav,#tools,#heading,.line{display:flex;align-items:center;gap:12px}
 .top,#heading,.line{justify-content:space-between}
-#heading #retrieve{margin-right:auto}
+#heading #retrieve{margin-right:auto;margin-left:6px}
 .top{height:74px;font-size:19px}
 button,input,select{font:inherit;font-size:14px;color:inherit;padding:11px 15px;background:var(--surface);border:1px solid var(--line);border-radius:9px;min-width:0}
 button,select{cursor:pointer}button{font-weight:650}
@@ -382,6 +382,7 @@ dialog,textarea{background:var(--surface)}
 
 .soloControls,.solo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .soloControls{grid-column:1/-1}
+.soloControls label{display:inline-flex;align-items:center;gap:10px}
 .solo small{display:block}
 .clearLinks{display:flex;gap:16px}
 .clearLinks a{color:var(--link);font-weight:600;padding:6px 0}
@@ -1705,7 +1706,7 @@ function chooseClear(rating,clears){
   }
   return best
 }
-let wholeRotation=false
+let wholeRotation=true
 const soloArenas=()=>[...new Set(wholeRotation?state.rotation:[state.rotation[active]])].filter(b=>bosses.includes(b))
 async function retrieveSolos(boss){
   if(!bosses.includes(boss)||pendingSolos.has(boss))return
