@@ -293,6 +293,7 @@ article>.face{width:64px;height:64px}
 #loadFilters{width:100%}
 @media(max-width:500px){#tools #libraryFilters,#loadFilters{width:100%;flex-basis:100%;font-size:16px}}
 #confirmation{width:min(420px,92vw);overflow-wrap:anywhere}
+#confirmation.deleting{border:2px solid var(--danger);box-shadow:0 8px 28px #0005}
 #confirmation p{margin-top:0}
 
 #hero{text-align:center}
@@ -763,6 +764,7 @@ $('#file').onchange=async e=>{
 }
 function ask(message,label){
   const box=$('#confirmation')
+  box.classList.toggle('deleting',label==='Delete')
   $('#question').textContent=message
   $('#acceptAction').textContent=label
   return new Promise(resolve=>{
