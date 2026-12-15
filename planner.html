@@ -679,10 +679,7 @@ function paintGauge(){
     const moveLabel=sync?'Sync move ready':'Next · '+name+' · '+cost+' gauge'
     if($('#gMove').textContent!==moveLabel)$('#gMove').textContent=moveLabel
     $('#gLast').textContent=gauge.last?'Last · '+gauge.last:''
-    const queue=$('#gQueue')
-    const label=sync?'Queue sync':'Queue move'
-    if(queue.textContent!==label)queue.textContent=label
-    queue.disabled=!sync&&value<cost
+    $('#gSync').hidden=!sync
   }
   $('#gAmount').textContent=(Math.floor(value*100)/100).toFixed(2)
   const meter=$('#gProgress')
@@ -740,7 +737,7 @@ function renderGauge(){
       <label><input id="gHalf" type="checkbox">HP ≤ 50%</label>
       ${manual?'':`<label><input id="gAuto" type="checkbox">Auto-spend</label>
       <label>Sync countdown <select id="gCount"><option>4</option><option>3</option><option>2</option><option>1</option><option value="0">Sync</option></select></label>
-      <button id="gQueue">Queue move</button>`}
+      <button id="gSync" hidden>Queue sync</button>`}
     </div>
     <div id="gOrder"></div>
     <p>Pause during cutscenes. Advancing an HP bar pauses the timer and keeps the current gauge.</p>
@@ -786,15 +783,10 @@ function renderGauge(){
     $('#gCount').onchange=e=>changeGauge(()=>{
       gauge.count=Number(e.target.value)
     })
-    $('#gQueue').onclick=()=>{
-      const sync=gauge.count===0
-      changeGauge(()=>{
-        if(sync){
-          gauge.count=4
-          gauge.last='Sync move'
-        }else if(gauge.amount>=upcoming().cost)spendMove()
-      })
-    }
+    $('#gSync').onclick=()=>changeGauge(()=>{
+      gauge.count=4
+      gauge.last='Sync move'
+    })
   }
   $('#gPlay').onclick=()=>{
     if(gauge.started===null)gauge.started=performance.now()
