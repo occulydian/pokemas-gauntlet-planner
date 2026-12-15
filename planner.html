@@ -1555,6 +1555,17 @@ function soloLabel(x){
     .replace('Arc Suit','Arc').replace("New Year's",'NY').replace('Anniversary','Anni')
     .replace(/ 20\d\d\)/,')')
 }
+function soloRequirement(cell){
+  const match=cell.trim().match(/^(10|[1-9])(?: (EX|20\/20|4\*))?( R)?(?: \+(2|4|6|8|10)E)?$/)
+  if(!match)return null
+  // Tracker has no power-up count. EX confirms 20/20, five stars alone do not.
+  const stars=match[2]==='4*'?4:match[2]?6:0
+  return {level:Number(match[1]),stars,role:Number(Boolean(match[3])),energy:Number(match[4]||0)}
+}
+function meetsSoloInvestment(rating,requirements){
+  return Boolean(rating)&&requirements.some(req=>req&&rating.level>=req.level&&
+    rating.stars>=req.stars&&(rating.role||0)>=req.role&&(rating.energy||0)>=req.energy)
+}
 function parseSolos(text){
   const rows=quotedRows(text,ok=>{if(!ok)throw Error('Invalid sheet')})
   const headers=rows[1].map(cell=>cell.split('\n')[0].trim())
@@ -1562,9 +1573,12 @@ function parseSolos(text){
   for(const boss of bosses){
     const column=headers.indexOf(boss)
     if(column<0)continue
-    const names=new Set()
+    const names=new Map()
     for(const row of rows.slice(3)){
-      if(row[1]?.trim()&&row[column]?.trim())names.add(row[1].trim())
+      const label=row[1]?.trim()
+      if(!label||!row[column]?.trim())continue
+      if(!names.has(label))names.set(label,[])
+      names.get(label).push(soloRequirement(row[column]))
     }
     index.set(boss,names)
   }
@@ -1594,6 +1608,7 @@ function showSolos(){
   const names=soloIndex?.get(boss)
   const taken=assignments()
   const matches=new Map()
+  const eligible=(pair,label)=>!taken.has(pair.id)&&meetsSoloInvestment(state.roster?.[pair.key],names.get(label))
   for(const pair of catalog.pairs){
     let label=soloLabel(pair)
     const base=pair.data.trainerName
@@ -1602,19 +1617,21 @@ function showSolos(){
     if(!names?.has(label))continue
     const previous=matches.get(label)
     if(previous&&copyNumbers.has(previous.key)&&copyNumbers.has(pair.key)){
-      if(!isOwned(previous)&&isOwned(pair))matches.set(label,pair)
+      if(!eligible(previous,label)&&eligible(pair,label))matches.set(label,pair)
     }else matches.set(label,matches.has(label)?null:pair)
   }
-  const known=[...matches.values()].filter(Boolean)
-  const available=known.filter(x=>isOwned(x)&&!taken.has(x.id)).sort((a,b)=>a.name.localeCompare(b.name))
+  const known=[...matches].filter(([,pair])=>pair)
+  const available=known.filter(([label,pair])=>eligible(pair,label)).map(([,pair])=>pair).sort((a,b)=>a.name.localeCompare(b.name))
   const missed=names?.size-known.length
-  const summary=names?available.length+' available'+(missed?' · '+missed+' unmatched':''):
+  const summary=!state.roster?'Import your sync pair roster to check solo investment.':
+    names?available.length+' available at recorded investment'+(missed?' · '+missed+' unmatched':''):
     soloIndex?'No sheet column for this arena.':'Retrieve documented clears from the solo index.'
   board.innerHTML='<div class="soloControls"><label>Arena <select id="soloArena">'+
     state.rotation.map((b,i)=>'<option value="'+i+'" '+(active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
-    '</select></label><button id="retrieve" '+(retrieving||boss==='Unassigned'?'disabled':'')+'>'+
+    '</select></label><button id="retrieve" '+(retrieving||!state.roster||boss==='Unassigned'?'disabled':'')+'>'+
     (retrieving?'Retrieving…':'Retrieve')+'</button><small role="status">'+esc(soloError)+' '+
-    (boss==='Unassigned'?'Select an arena.':summary)+'</small></div>'+
+    (boss==='Unassigned'?'Select an arena.':summary)+'</small>'+
+    (names&&state.roster?'<small>Checks move level, rarity, EX Role and extra grid energy. Only EX confirms 20/20 in Tracker.</small>':'')+'</div>'+
     available.map(x=>'<div class="solo">'+portrait(x)+'<span>'+esc(x.name)+'</span><button aria-label="Add '+esc(x.name)+'">Add</button></div>').join('')
   $('#soloArena').onchange=e=>{active=Number(e.target.value);showSolos()}
   $('#retrieve').onclick=retrieveSolos
