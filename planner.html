@@ -1378,7 +1378,6 @@ function chooseSaved(t){
 }
 
 
-// Manual planning only. Saved v1 teams retain their member keys and order.
 const statuses=['Planned','Completed']
 const statusLabel=t=>statuses[t.status===2?1:0]
 const targets=[1,2,3]
@@ -1392,7 +1391,14 @@ function setup(){
   for(const t of state.teams){
     t.status=t.status===2&&t.keys.some(Boolean)?2:1
     t.members??={}
-    t.targets??=[...legacyTargets]
+  }
+  for(const t of [...state.teams,...state.library]){
+    const previous=t.targets??legacyTargets
+    if(t.keys.length===3&&t.targets?.every((rank,i)=>rank===state.defaultTargets[i]))continue
+    // Old auto-added solos stored just one key, regardless of the displayed rank.
+    const solo=t.keys.length===1&&t.keys[0]
+    t.keys=state.defaultTargets.map(rank=>solo?(rank===1?solo:null):t.keys[previous.indexOf(rank)]??null)
+    t.targets=[...state.defaultTargets]
   }
 }
 // Tracker stores the five Superawakening levels after the five move levels.
@@ -1454,10 +1460,10 @@ function focusBoss(name){
 function assignPair(i,key){
   setup()
   const t=state.teams[i]
-  const empty=t.keys.indexOf(null)
-  if(empty<0)t.keys.push(key)
-  else t.keys[empty]=key
-  if(t.boss==='Unassigned'&&t.keys.length===1)t.boss=state.rotation[active]
+  const slot=targets.map(rank=>t.targets.indexOf(rank)).find(j=>!t.keys[j])
+  if(slot===undefined)return
+  if(t.boss==='Unassigned'&&!t.keys.some(Boolean))t.boss=state.rotation[active]
+  t.keys[slot]=key
   focusBoss(t.boss)
   save()
 }
@@ -1504,13 +1510,13 @@ function validRotation(rotation){
     rotation.every(b=>bosses.includes(b)||b==='Unassigned')
 }
 function newTeam(boss){
-  return {boss,keys:[],targets:[...(state.defaultTargets??targets)]}
+  return {boss,keys:[null,null,null],targets:[...(state.defaultTargets??targets)]}
 }
 function settings(){
   const orders=['123','132','213','231','312','321']
   openEditor('<h2>Companion settings</h2><label class="themeControl"><input type="checkbox" id="darkMode">Dark mode</label><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
-    '</select></label><p>Ranks from left to right. Applies to new teams. Select a portrait to change an existing target.</p>'+
+    '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<h3>Arena rotation</h3><div id="rotationFields">'+state.rotation.map((b,i)=>
       '<label>Arena '+(i+1)+'<select>'+options([...bosses,'Unassigned'],b)+'</select></label>').join('')+'</div>'+
     '<p id="settingsMessage" role="status"></p><button class="primary" id="applySettings">Save settings</button>'+
@@ -1546,6 +1552,7 @@ function settings(){
     if(!config)return
     state.rotation=config.rotation
     state.defaultTargets=config.defaultTargets
+    setup()
     active=0
     finish()
   }
@@ -1901,7 +1908,7 @@ function editMember(t,j){
   $('article .primary').onclick=()=>{
     if(level)t.members[k]={level:level.value,ex:ex?.checked??false,exr:exr?.checked??false}
     const dest=t.targets.indexOf(Number($('#target').value))
-    ;[t.targets[j],t.targets[dest]]=[t.targets[dest],t.targets[j]]
+    ;[t.keys[j],t.keys[dest]]=[t.keys[dest],t.keys[j]]
     finish()
   }
 }
