@@ -1558,8 +1558,8 @@ function soloLabel(x){
 function soloRequirement(cell){
   const match=cell.trim().match(/^(10|[1-9])(?: (EX|20\/20|4\*))?( R)?(?: \+(2|4|6|8|10)E)?$/)
   if(!match)return null
-  // Tracker has no power-up count. EX confirms 20/20, five stars alone do not.
-  const stars=match[2]==='4*'?4:match[2]?6:0
+  // Ignore 20/20 because Tracker does not record power-up counts.
+  const stars=match[2]==='4*'?4:match[2]==='EX'?6:0
   return {level:Number(match[1]),stars,role:Number(Boolean(match[3])),energy:Number(match[4]||0)}
 }
 function meetsSoloInvestment(rating,requirements){
@@ -1631,7 +1631,7 @@ function showSolos(){
     '</select></label><button id="retrieve" '+(retrieving||!state.roster||boss==='Unassigned'?'disabled':'')+'>'+
     (retrieving?'Retrieving…':'Retrieve')+'</button><small role="status">'+esc(soloError)+' '+
     (boss==='Unassigned'?'Select an arena.':summary)+'</small>'+
-    (names&&state.roster?'<small>Checks move level, rarity, EX Role and extra grid energy. Only EX confirms 20/20 in Tracker.</small>':'')+'</div>'+
+    (names&&state.roster?'<small>Checks move level, rarity, EX Role and extra grid energy. 20/20 power-ups are assumed.</small>':'')+'</div>'+
     available.map(x=>'<div class="solo">'+portrait(x)+'<span>'+esc(x.name)+'</span><button aria-label="Add '+esc(x.name)+'">Add</button></div>').join('')
   $('#soloArena').onchange=e=>{active=Number(e.target.value);showSolos()}
   $('#retrieve').onclick=retrieveSolos
