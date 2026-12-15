@@ -577,12 +577,6 @@ function paintGauge(){
   const running=gauge.started!==null,value=gauge.amount
   const {name,cost}=upcoming()
   const sync=gauge.count===0
-  const status=$('#gStatus')
-  const stateLabel=running?'Playing':'Paused'
-  if(status.dataset.state!==stateLabel){
-    status.dataset.state=stateLabel
-    for(const option of status.options)option.textContent=stateLabel+' · '+option.value+'×'
-  }
   $('#gPlay').textContent=running?'Pause':'Play'
   if(Number($('#gCount').value)!==gauge.count)$('#gCount').value=gauge.count
   const moveLabel=sync?'Sync move ready':'Next · '+name+' · '+cost+' gauge'
