@@ -375,6 +375,11 @@ dialog,textarea{background:var(--surface)}
 
 .soloControls,.solo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .soloControls{grid-column:1/-1}
+.soloGroup{min-width:0}
+.soloGroup summary{background:#155651;color:white;padding:11px 14px;border-radius:10px;cursor:pointer;position:sticky;top:0;z-index:2}
+.soloGroup summary span{float:right;font-size:13px;font-weight:500}
+.soloGroup .solo{margin-top:8px;background:var(--surface)}
+.soloGroup>small{display:block;padding:10px}
 .solo small{display:block}
 .clearLinks{display:flex;gap:16px}
 .clearLinks a{color:var(--link);font-weight:600;padding:6px 0}
@@ -1658,8 +1663,9 @@ function chooseClear(rating,clears){
   }
   return best
 }
-async function retrieveSolos(){
-  const boss=state.rotation[active]
+let wholeRotation=false
+const soloArenas=()=>[...new Set(wholeRotation?state.rotation:[state.rotation[active]])].filter(b=>bosses.includes(b))
+async function retrieveSolos(boss){
   if(!bosses.includes(boss)||pendingSolos.has(boss))return
   pendingSolos.add(boss)
   soloErrors.delete(boss)
@@ -1672,7 +1678,7 @@ async function retrieveSolos(){
     soloErrors.add(boss)
   }finally{
     pendingSolos.delete(boss)
-    if(tab===6&&state.rotation[active]===boss)showSolos()
+    if(tab===6&&soloArenas().includes(boss))showSolos()
   }
 }
 function soloCard({pair,clear,ready}){
@@ -1682,16 +1688,8 @@ function soloCard({pair,clear,ready}){
     (link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span></span>'+
     (ready?'<button aria-label="Add '+esc(pair.name)+'">Add</button>':'')+'</div>'
 }
-function showSolos(){
-  setup()
-  const board=$('#list')
-  const boss=state.rotation[active]
-  const names=soloIndex.get(boss)
-  const retrieving=pendingSolos.has(boss)
-  $('#heading').innerHTML='<h2>Solos</h2><button id="retrieve" '+(retrieving||!state.roster||boss==='Unassigned'?'disabled':'')+'>'+
-    (retrieving?'Retrieving…':'Retrieve')+'</button>'
-  const soloError=soloErrors.has(boss)?'Could not retrieve solos. Try again.'+(names?' Showing previous results.':''):''
-  const taken=assignments()
+function arenaSolos(names,taken){
+  if(!names)return {available:[],missed:0}
   const matches=new Map()
   function candidate(pair,label){
     const rating=state.roster?.[pair.key]
@@ -1714,24 +1712,51 @@ function showSolos(){
   const results=known.map(([label,pair])=>candidate(pair,label)).filter(Boolean).sort((a,b)=>a.pair.name.localeCompare(b.pair.name))
   const available=results.filter(x=>x.ready)
   const missed=names?.size-known.length
+  return {available,missed}
+}
+function showSolos(){
+  setup()
+  const board=$('#list')
+  const collapsed=new Set([...board.querySelectorAll('.soloGroup:not([open])')].map(el=>el.dataset.boss))
+  const arenas=soloArenas()
+  const retrieving=arenas.some(b=>pendingSolos.has(b))
+  $('#heading').innerHTML='<h2>Solos</h2><button id="retrieve" '+(retrieving||!state.roster||!arenas.length?'disabled':'')+'>'+
+    (retrieving?'Retrieving…':'Retrieve')+'</button>'
+  const taken=assignments()
+  const cards=[]
   const summary=!state.roster?'Import your sync pair roster to check solo investment.':
-    names?available.length+' available at recorded investment'+(missed?' · '+missed+' unmatched':''):
-    retrieving?'Loading clears…':'Retrieve clears for this arena.'
+    !arenas.length?'Select an arena.':!arenas.some(b=>soloIndex.has(b)||pendingSolos.has(b)||soloErrors.has(b))?
+    'Retrieve clears for this '+(wholeRotation?'rotation.':'arena.'):''
+  const sections=summary?'':arenas.map(boss=>{
+    const names=soloIndex.get(boss)
+    const {available,missed}=arenaSolos(names,taken)
+    const status=pendingSolos.has(boss)?'Loading clears…':soloErrors.has(boss)?
+      'Could not retrieve solos. Try again.'+(names?' Showing previous results.':''):
+      !names?'Select Retrieve to load clears.':!available.length?'No available solos.':''
+    const count=names?available.length+' available'+(missed?' · '+missed+' unmatched':''):''
+    const html=available.map(item=>{
+      cards.push({boss,pair:item.pair})
+      return soloCard(item)
+    }).join('')
+    if(!wholeRotation)return '<small class="soloControls" role="status">'+count+' '+status+'</small>'+html
+    return '<details class="soloGroup" data-boss="'+esc(boss)+'" '+(collapsed.has(boss)?'':'open')+'>'+
+      '<summary>'+esc(boss)+'<span>'+count+'</span></summary>'+
+      (status?'<small role="status">'+status+'</small>':'')+html+'</details>'
+  }).join('')
   board.innerHTML='<div class="soloControls"><label>Arena <select id="soloArena">'+
-    state.rotation.map((b,i)=>'<option value="'+i+'" '+(active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
-    '</select></label><small role="status">'+esc(soloError)+' '+
-    (boss==='Unassigned'?'Select an arena.':summary)+'</small>'+
-    (names&&state.roster?'<small>Matches move level, rarity and EX Role. Power-ups and grid energy are ignored. Prefers an exact match, then the closest eligible clear.</small>':'')+'</div>'+
-    available.map(soloCard).join('')
+    '<option value="rotation" '+(wholeRotation?'selected':'')+'>Current rotation</option>'+
+    state.rotation.map((b,i)=>'<option value="'+i+'" '+(!wholeRotation&&active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
+    '</select></label><small>'+(summary||'Matches move level, rarity and EX Role. Power-ups and grid energy are ignored.')+'</small></div>'+sections
   $('#soloArena').onchange=e=>{
-    active=Number(e.target.value)
-    const next=state.rotation[active]
-    if(state.roster&&(soloIndex.size||pendingSolos.size)&&bosses.includes(next)&&!soloIndex.has(next)&&!pendingSolos.has(next))retrieveSolos()
+    wholeRotation=e.target.value==='rotation'
+    if(!wholeRotation)active=Number(e.target.value)
+    const missing=soloArenas().filter(b=>!soloIndex.has(b)&&!pendingSolos.has(b))
+    if(state.roster&&(soloIndex.size||pendingSolos.size)&&missing.length)missing.forEach(retrieveSolos)
     else showSolos()
   }
-  $('#retrieve').onclick=retrieveSolos
+  $('#retrieve').onclick=()=>arenas.forEach(retrieveSolos)
   board.querySelectorAll('.solo button').forEach((button,i)=>button.onclick=()=>{
-    const x=available[i].pair
+    const {boss,pair:x}=cards[i]
     if(assignments().has(x.id)||!isOwned(x))return
     state.teams.push(newTeam(boss))
     assignPair(state.teams.length-1,x.key)
