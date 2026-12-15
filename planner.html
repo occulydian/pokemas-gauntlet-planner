@@ -1604,8 +1604,8 @@ function chooseClear(rating,clears){
       (rating.role||0)===clear.role&&(rating.energy||0)===clear.energy
     const ready=rating.level>=clear.level&&rating.stars>=clear.stars&&
       (rating.role||0)>=clear.role&&(rating.energy||0)>=clear.energy
-    // Sort by match, then move level, rarity, EX Role and energy. Prefer complete links on ties.
-    const rank=[exact?0:ready?1:2,clear.level,clear.stars,clear.role,clear.energy,
+    // Lower ranks win. Prefer the highest eligible investment, then complete links on ties.
+    const rank=[exact?0:ready?1:2,-clear.level,-clear.stars,-clear.role,-clear.energy,
       Number(!clear.grid)+Number(!clear.video),Number(!clear.video)]
     const diff=best&&rank.findIndex((v,i)=>v!==best.rank[i])
     if(!best||(diff>=0&&rank[diff]<best.rank[diff]))best={clear,ready,rank}
@@ -1675,7 +1675,7 @@ function showSolos(){
     state.rotation.map((b,i)=>'<option value="'+i+'" '+(active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
     '</select></label><small role="status">'+esc(soloError)+' '+
     (boss==='Unassigned'?'Select an arena.':summary)+'</small>'+
-    (names&&state.roster?'<small>Checks move level, rarity, EX Role and extra grid energy. Power-ups are assumed. Exact match first, then lowest move level, rarity, EX Role and energy.</small>':'')+'</div>'+
+    (names&&state.roster?'<small>Checks move level, rarity, EX Role and extra grid energy. Power-ups are assumed. Exact match first, then the closest eligible clear by move level, rarity, EX Role and energy.</small>':'')+'</div>'+
     available.map(soloCard).join('')
   $('#soloArena').onchange=e=>{
     active=Number(e.target.value)
