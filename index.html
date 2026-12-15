@@ -1203,7 +1203,8 @@ function details(x){
   }
   $('article').innerHTML=html
   if($('#add'))$('#add').onclick=()=>{
-    $('article').innerHTML='<h2>Assign '+esc(x.name)+'</h2>'+state.teams.map((t,i)=>state.rotation.includes(t.boss)&&t.keys.filter(Boolean).length<3?'<button data-team="'+i+'">Team '+(i+1)+' · '+esc(t.boss)+'</button>':'').join(' ')+' <button class="primary" data-team="'+state.teams.length+'">New team</button>'
+    $('article').innerHTML='<h2>Assign '+esc(x.name)+'</h2>'+state.teams.map((t,i)=>t.boss!=='Unassigned'&&state.rotation.includes(t.boss)&&t.keys.filter(Boolean).length<3?'<button data-team="'+i+'">Team '+(i+1)+' · '+esc(t.boss)+'</button>':'').join(' ')+
+      (state.rotation[active]==='Unassigned'?'<p>Choose an arena in Teams to create a new team.</p>':' <button class="primary" data-team="'+state.teams.length+'">New team</button>')
     document.querySelectorAll('[data-team]').forEach(btn=>btn.onclick=()=>{
       const i=+btn.dataset.team
       if(!state.teams[i])state.teams.push(newTeam(state.rotation[active]))
@@ -1305,6 +1306,7 @@ function saveToLibrary(t,existing=false){
   }
 }
 function loadBlocker(t,except){
+  if((except??t).boss==='Unassigned')return 'Choose an arena in Teams first.'
   if(!except&&!state.rotation.includes(t.boss))return "Outside current rotation. Change the rotation in Settings to add this battle."
   const taken=new Set(state.teams.filter(team=>team!==except).flatMap(team=>team.keys.map(key=>byKey.get(key)?.id)))
   for(const key of t.keys.filter(Boolean)){
@@ -1427,7 +1429,7 @@ function setup(){
   state.library??=[]
   state.drafts??={}
   state.defaultTargets??=[...targets]
-  state.rotation??=['Tornadus','Cresselia','Entei']
+  state.rotation??=Array(3).fill('Unassigned')
   for(const t of state.teams){
     t.status=t.status===2&&t.keys.some(Boolean)?2:1
     t.members??={}
@@ -1502,7 +1504,7 @@ function assignPair(i,key){
   const t=state.teams[i]
   const slot=targets.map(rank=>t.targets.indexOf(rank)).find(j=>!t.keys[j])
   if(slot===undefined)return
-  if(t.boss==='Unassigned'&&!t.keys.some(Boolean))t.boss=state.rotation[active]
+  if(t.boss==='Unassigned')return
   t.keys[slot]=key
   focusBoss(t.boss)
   save()
@@ -1553,8 +1555,8 @@ function validOrder(order){
   return Array.isArray(order)&&order.length===3&&targets.every(n=>order.includes(n))
 }
 function validRotation(rotation){
-  return Array.isArray(rotation)&&rotation.length===3&&new Set(rotation).size===3&&
-    rotation.every(b=>bosses.includes(b)||b==='Unassigned')
+  return Array.isArray(rotation)&&rotation.length===3&&
+    rotation.every((b,i)=>b==='Unassigned'||(bosses.includes(b)&&rotation.indexOf(b)===i))
 }
 function newTeam(boss){
   return {boss,keys:[null,null,null],targets:[...(state.defaultTargets??targets)]}
@@ -1565,7 +1567,7 @@ function settings(){
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<h3>Arena rotation</h3><div id="rotationFields">'+state.rotation.map((b,i)=>
-      '<label>Arena '+(i+1)+'<select>'+options([...bosses,'Unassigned'],b)+'</select></label>').join('')+'</div>'+
+      '<label>Arena '+(i+1)+'<select>'+options(['Unassigned',...bosses],b)+'</select></label>').join('')+'</div>'+
     '<p id="settingsMessage" role="status"></p><button class="primary" id="applySettings">Save settings</button>'+
     '<h3>Tracker catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
     '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Import your Tracker export to update ownership.</p>'+
@@ -1580,7 +1582,7 @@ function settings(){
   function read(){
     const rotation=lanes.map(el=>el.value)
     if(!validRotation(rotation)){
-      message.textContent='Choose three different arenas.'
+      message.textContent='Each named arena can only be selected once.'
       return
     }
     return {version:1,kind:'gauntlet-settings',rotation,defaultTargets:Array.from(order.value,Number)}
@@ -1761,6 +1763,7 @@ function arenaSolos(names,taken){
 }
 function showSolos(){
   setup()
+  if(state.rotation[active]==='Unassigned')wholeRotation=true
   const board=$('#list')
   const arenas=soloArenas()
   const retrieving=arenas.some(b=>pendingSolos.has(b))
@@ -1769,7 +1772,7 @@ function showSolos(){
   const taken=assignments()
   const cards=[]
   const summary=!state.roster?'Import your sync pair roster to check solo investment.':
-    !arenas.length?'Select an arena.':!arenas.some(b=>soloIndex.has(b)||pendingSolos.has(b)||soloErrors.has(b))?
+    !arenas.length?'Choose an arena in Teams.':!arenas.some(b=>soloIndex.has(b)||pendingSolos.has(b)||soloErrors.has(b))?
     'Retrieve clears for this '+(wholeRotation?'rotation.':'arena.'):''
   const groups=summary?[]:arenas.map(boss=>{
     const names=soloIndex.get(boss)
@@ -1813,7 +1816,7 @@ function showSolos(){
   }
   board.innerHTML='<div class="soloControls"><label>Arena <select id="soloArena">'+
     '<option value="rotation" '+(wholeRotation?'selected':'')+'>Current rotation</option>'+
-    state.rotation.map((b,i)=>'<option value="'+i+'" '+(!wholeRotation&&active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
+    state.rotation.map((b,i)=>b==='Unassigned'?'':'<option value="'+i+'" '+(!wholeRotation&&active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
     '</select></label><small>'+(summary||'Matches move level, rarity and EX Role. Power-ups are assumed. Lower grid energy breaks ties.')+'</small></div>'+sections
   $('#soloArena').onchange=e=>{
     wholeRotation=e.target.value==='rotation'
@@ -1839,7 +1842,8 @@ function teams(){
   setup()
   // Retire blank placeholders from older plans, keeping annotated drafts.
   state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
-  const drafts=state.rotation.map(boss=>state.drafts[boss]??={...newTeam(boss),members:{},status:1})
+  const drafts=state.rotation.map(boss=>boss==='Unassigned'?null:
+    (state.drafts[boss]??={...newTeam(boss),members:{},status:1}))
   dashboard();recoveryControls()
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
@@ -1874,7 +1878,8 @@ function teams(){
       // Keep row IDs and battle numbers tied to the original plan.
       const entries=[],notes=[]
       state.teams.forEach((t,i)=>{
-        if(t.boss!==boss)return
+        // Show legacy unassigned battles only once.
+        if(t.boss!==boss||state.rotation.indexOf(boss)!==lane)return
         const size=t.keys.filter(Boolean).length
         if(size)entries.push({t,i,number:entries.length+1,size})
         else notes.push(battle(t,i,0))
@@ -1887,8 +1892,8 @@ function teams(){
         return direction*(a.i-b.i)
       })
       const rows=entries.map(({t,i,number})=>battle(t,i,number)).join('')
-      return '<div class="lane '+(lane===active?'current':'')+'"><div class="boss"><select aria-label="Arena '+(lane+1)+'">'+options([...bosses,'Unassigned'],boss)+'</select><span>'+n+'</span></div>'+
-        battle(drafts[lane])+
+      return '<div class="lane '+(lane===active?'current':'')+'"><div class="boss"><select aria-label="Arena '+(lane+1)+'">'+options(['Unassigned',...bosses],boss)+'</select><span>'+n+'</span></div>'+
+        (drafts[lane]?battle(drafts[lane]):'<div class="teamCard"><p>Choose an arena above to add a team.</p></div>')+
         notes.join('')+rows+'</div>'
     }).join('')+
     (hidden.length?'<div class="others">Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' ')+'</div>':'')+
@@ -1899,10 +1904,10 @@ function teams(){
   board.querySelectorAll('.lane').forEach((el,i)=>{
     el.querySelector('select').onchange=e=>{
       const j=state.rotation.indexOf(e.target.value)
-      if(j>=0)state.rotation[j]=state.rotation[i]
+      if(j>=0&&e.target.value!=='Unassigned')state.rotation[j]=state.rotation[i]
       state.rotation[i]=e.target.value;active=i;save();teams()
     }
-    bindTeam(el.querySelector('.newTeam'),drafts[i],true)
+    if(drafts[i])bindTeam(el.querySelector('.newTeam'),drafts[i],true)
   })
   board.querySelectorAll('.battle').forEach(el=>bindTeam(el,state.teams[Number(el.dataset.row)],false))
   function bindTeam(el,t,creating){
@@ -1919,6 +1924,7 @@ function teams(){
       save();teams()
       board.querySelector('[data-row="'+state.teams.indexOf(t)+'"]').scrollIntoView({block:'nearest'})
     }
+    el.querySelector('.loadSaved').disabled=t.boss==='Unassigned'
     el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
     attachQuickLinks(el,()=>editRun(t))
     el.querySelector('.edit').onclick=()=>editRun(t)
@@ -1932,6 +1938,7 @@ function openEditor(html){
 }
 function finish(){save();modal.close();teams()}
 function picker(t,j){
+  if(t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
   openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2>'+'<input type="search" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div>')
   if(t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
     $('article').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
@@ -2046,7 +2053,7 @@ function editMember(t,j){
 function editRun(t){
   const creating=state.drafts[t.boss]===t
   openEditor('<h2>'+(creating?'Edit new team':'Edit battle')+'</h2><form>'+
-    (creating?'':'<label>Opponent<select id="opponent">'+options(state.rotation,t.boss)+'</select></label>')+
+    (creating?'':'<label>Opponent<select id="opponent">'+options([...new Set(state.rotation)].filter(b=>b!=='Unassigned'||b===t.boss),t.boss)+'</select></label>')+
     linkFields(t)+
     '<label>Notes<textarea id="note">'+esc(t.note||'')+'</textarea></label>'+
     '<button class="primary">Save</button> <button type="button" id="delete">'+(creating?'Clear draft':'Delete team')+'</button></form>')
