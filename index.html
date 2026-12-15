@@ -803,7 +803,7 @@ function renderEggs(terms){
     variants.sort((a,b)=>['Support','Tech','Strike'].indexOf(a.role)-['Support','Tech','Strike'].indexOf(b.role))
     const matches=variants.filter(x=>{
       const hay=[x.name,x.type,x.weakness,x.role,...x.forms,...(x.moves||[]),...(x.passives||[]).flatMap(p=>[p.name,p.effect])].join(' ').toLowerCase()
-      return (!$('#role').value||roleName(x)===$('#role').value)&&terms.every(t=>hay.includes(t))
+      return terms.every(t=>hay.includes(t))
     })
     if(!matches.length)continue
     const saved=eggChoice.get(family)
@@ -1029,11 +1029,10 @@ function switchTab(i){
       '<option value="">All arenas</option>'+options([...bosses].sort())
   }
   $('#rosterSort').hidden=i!==0
-  $('#role').hidden=i>=2
-  const roles=i===1?roleOrder.slice(0,3):roleOrder
+  $('#role').hidden=i!==0
   $('#usage').hidden=$('#pairType').hidden=i!==0
   $('#usage').innerHTML=usageOptions
-  pairFilters($('#role'),$('#pairType'),i===0?catalog.pairs.filter(isOwned):[],roles)
+  pairFilters($('#role'),$('#pairType'),i===0?catalog.pairs.filter(isOwned):[])
   render()
 }
 $('#arenaView').onchange=$('#usage').onchange=$('#pairType').onchange=$('#role').onchange=$('#search').oninput=render
