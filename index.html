@@ -1636,7 +1636,7 @@ function picker(t,j){
     matches.sort(pickOrder)
     $('#choices').innerHTML=matches.map(x=>{
       const status=taken.get(x.id)
-      const meta=[x.species?(isOwned(x)?'Eggmon':'Not owned'):'',status,investment(x)].filter(Boolean).join(' · ')
+      const meta=[x.species?(isOwned(x)?'Eggmon':'Not owned'):'',status,investment(x,false)].filter(Boolean).join(' · ')
       return '<button'+(!isOwned(x)?' disabled class="notOwned"':status?' disabled':'')+(!isOwned(x)?'':status==='Used'?' class="usedPair"':status?' class="plannedPair"':'')+'>'+portrait(x)+'<span>'+esc(x.name)+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
     }).join('')||'<p>No matching pairs.</p>'
     document.querySelectorAll('#choices button').forEach((b,k)=>b.onclick=()=>{
