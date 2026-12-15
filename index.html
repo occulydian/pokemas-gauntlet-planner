@@ -1635,11 +1635,12 @@ function soloCard({pair,clear,ready}){
 }
 function showSolos(){
   setup()
-  $('#heading').innerHTML='<h2>Solos</h2>'
   const board=$('#list')
   const boss=state.rotation[active]
   const names=soloIndex.get(boss)
   const retrieving=pendingSolos.has(boss)
+  $('#heading').innerHTML='<h2>Solos</h2><button id="retrieve" '+(retrieving||!state.roster||boss==='Unassigned'?'disabled':'')+'>'+
+    (retrieving?'Retrieving…':'Retrieve')+'</button>'
   const soloError=soloErrors.has(boss)?'Could not retrieve solos. Try again.'+(names?' Showing previous results.':''):''
   const taken=assignments()
   const matches=new Map()
@@ -1669,8 +1670,7 @@ function showSolos(){
     retrieving?'Loading clears…':'Retrieve clears for this arena.'
   board.innerHTML='<div class="soloControls"><label>Arena <select id="soloArena">'+
     state.rotation.map((b,i)=>'<option value="'+i+'" '+(active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
-    '</select></label><button id="retrieve" '+(retrieving||!state.roster||boss==='Unassigned'?'disabled':'')+'>'+
-    (retrieving?'Retrieving…':'Retrieve')+'</button><small role="status">'+esc(soloError)+' '+
+    '</select></label><small role="status">'+esc(soloError)+' '+
     (boss==='Unassigned'?'Select an arena.':summary)+'</small>'+
     (names&&state.roster?'<small>Checks move level, rarity, EX Role and extra grid energy. Power-ups are assumed. Exact match first, then lowest move level, rarity, EX Role and energy.</small>':'')+'</div>'+
     available.map(soloCard).join('')
