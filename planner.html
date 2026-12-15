@@ -266,7 +266,12 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #gMove{color:#b5ecff;font-size:17px}
 #gLast{color:#bdd4d3;margin-top:6px}
 #gauge label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:600}
-#gauge input{accent-color:#006d60;width:20px;height:20px;margin:0}
+#gArena{font-size:17px;font-weight:700;flex:1;max-width:260px}
+#gOrder{margin:14px 0;border-top:1px solid #dde4dc;padding-top:10px;overflow-wrap:anywhere}
+#gOrder p{white-space:pre-line}
+#gSides{display:flex;flex-wrap:wrap;gap:0 12px}
+#gauge #gStart{width:80px;padding:8px}
+#gauge input[type=checkbox]{accent-color:#006d60;width:20px;height:20px;margin:0}
 #gStatus{min-height:40px;white-space:nowrap;cursor:pointer}
 #gControls{display:flex;gap:4px 16px;flex-wrap:wrap;justify-content:space-between;margin-top:10px}
 #gPlay{background:#ffcf62}
@@ -530,23 +535,27 @@ function renderEggs(terms){
 }
 
 const openGauge=new URLSearchParams(location.search).get('test')==='gauge'
-const buluBars=catalog.bosses.find(b=>b.name==='Tapu Bulu').bars
-const startingGauge=1.5
+const bulu=catalog.bosses.find(b=>b.name==='Tapu Bulu')
+const gaugeStarts=new Map([[bulu,1.5]])
 // Standard move costs. Arena-specific overrides haven't been verified.
 const buluCosts={'Energy Ball':2,'Brutal Swing':2,'Zen Headbutt':2,'Dazzling Gleam':2,
   'Seed Bomb':3,'Wood Hammer':3,Facade:2,'Brick Break':2}
-const rotations=buluBars.map(bar=>{
+const rotations=bulu.bars.map(bar=>{
   const pattern=bar.patterns['Tapu Bulu']
   return [pattern.moves,pattern.moves_after_half].map(text=>
     Object.fromEntries(text.split('\n')[1].split(' | ').map(entry=>entry.split(': '))))
 })
-const gauge={phase:0,pace:1,amount:startingGauge,started:null,frame:0,auto:true,half:false,count:4,last:''}
+const gauge={arena:bulu,sides:new Set(),phase:0,pace:1,amount:gaugeStarts.get(bulu),started:null,frame:0,auto:true,half:false,count:4,last:''}
 function upcoming(){
+  if(gauge.arena!==bulu)return {}
   const name=rotations[gauge.phase][Number(gauge.half)][gauge.count]
   return {name,cost:buluCosts[name]}
 }
 function gaugeRate(){
-  return (750+buluBars[gauge.phase].stats.speed)/7500*gauge.pace
+  const speeds=[gauge.arena.bars[gauge.phase].stats.speed,...Array.from(gauge.sides,s=>s.stats.speed)]
+  speeds.sort((a,b)=>b-a)
+  const weighted=speeds.reduce((total,speed,i)=>total+speed*(3-i),0)/3
+  return (750+weighted)/7500*gauge.pace
 }
 function spendMove(){
   const {name,cost}=upcoming()
@@ -560,7 +569,7 @@ function tickGauge(){
   const now=performance.now()
   gauge.amount+=(now-gauge.started)/1000*gaugeRate()
   gauge.started=now
-  while(gauge.auto&&gauge.count&&gauge.amount>=upcoming().cost)spendMove()
+  while(gauge.arena===bulu&&gauge.auto&&gauge.count&&gauge.amount>=upcoming().cost)spendMove()
   gauge.amount=Math.min(6,gauge.amount)
 }
 function pauseGauge(){
@@ -578,14 +587,16 @@ function paintGauge(){
   const {name,cost}=upcoming()
   const sync=gauge.count===0
   $('#gPlay').textContent=running?'Pause':'Play'
-  if(Number($('#gCount').value)!==gauge.count)$('#gCount').value=gauge.count
-  const moveLabel=sync?'Sync move ready':'Next · '+name+' · '+cost+' gauge'
-  if($('#gMove').textContent!==moveLabel)$('#gMove').textContent=moveLabel
-  $('#gLast').textContent=gauge.last?'Last · '+gauge.last:''
-  const queue=$('#gQueue')
-  const label=sync?'Queue sync':'Queue move'
-  if(queue.textContent!==label)queue.textContent=label
-  queue.disabled=!sync&&value<cost
+  if(gauge.arena===bulu){
+    if(Number($('#gCount').value)!==gauge.count)$('#gCount').value=gauge.count
+    const moveLabel=sync?'Sync move ready':'Next · '+name+' · '+cost+' gauge'
+    if($('#gMove').textContent!==moveLabel)$('#gMove').textContent=moveLabel
+    $('#gLast').textContent=gauge.last?'Last · '+gauge.last:''
+    const queue=$('#gQueue')
+    const label=sync?'Queue sync':'Queue move'
+    if(queue.textContent!==label)queue.textContent=label
+    queue.disabled=!sync&&value<cost
+  }
   $('#gAmount').textContent=(Math.floor(value*100)/100).toFixed(2)
   const meter=$('#gProgress')
   meter.setAttribute('aria-valuenow',$('#gAmount').textContent)
@@ -595,36 +606,59 @@ function paintGauge(){
   })
   $('#gAdd').disabled=value===6
   $('#gSpend').disabled=value===0
-  $('#gTime').textContent=sync?'Tap Queue sync when Bulu queues it.':value>=cost?'Move ready':
+  $('#gTime').textContent=gauge.arena!==bulu?
+    (value===6?'Gauge full':((Math.floor(value)+1-value)/gaugeRate()).toFixed(2)+' s to next gauge point'):
+    sync?'Tap Queue sync when Bulu queues it.':value>=cost?'Move ready':
     ((cost-value)/gaugeRate()).toFixed(2)+' s until affordable'
   if(running&&value<6)gauge.frame=requestAnimationFrame(paintGauge)
 }
+function renderOrder(){
+  const bar=gauge.arena.bars[gauge.phase]
+  const lines=Object.entries(bar.patterns).map(([name,pattern])=>{
+    const moves=gauge.half&&pattern.moves_after_half||pattern.moves
+    if(!moves)return ''
+    return '<p><b>'+esc(name)+'</b><br>'+esc(moves.replace(/->/g,'→'))+'</p>'
+  })
+  $('#gOrder').innerHTML='<b>Move order · '+(gauge.half?'HP ≤ 50%':'HP > 50%')+'</b>'+
+    (bar.turn_order?'<p>'+esc(bar.turn_order.replace(/->/g,'→'))+'</p>':'')+lines.join('')
+}
+function resetGauge(arena){
+  pauseGauge()
+  Object.assign(gauge,{arena,sides:new Set(arena.sides),phase:0,count:4,half:false,last:'',
+    amount:gaugeStarts.get(arena)??0})
+  renderGauge()
+}
 function renderGauge(){
   cancelAnimationFrame(gauge.frame)
-  const bar=buluBars[gauge.phase]
+  const arena=gauge.arena,bar=arena.bars[gauge.phase]
+  const manual=arena!==bulu
   $('#heading').innerHTML='<h2>Gauge Viewer</h2><button id="gReset">Reset battle</button>'
   $('#list').innerHTML=`<section id="gauge">
-    <div class="line"><h2>Tapu Bulu</h2><select class="tag" id="gStatus" aria-label="Battle speed">
+    <div class="line"><select id="gArena" aria-label="Legendary arena">${options(catalog.bosses.map(b=>b.name).sort(),arena.name)}</select><select class="tag" id="gStatus" aria-label="Battle speed">
       <option value="1">1×</option><option value="2">2×</option><option value="3">3×</option>
     </select></div>
-    <p>HP bar ${bar.number} of ${buluBars.length} · Speed ${bar.stats.speed} · <span id="gRate">${gaugeRate().toFixed(4)}</span> gauge/s</p>
+    <p>HP bar ${bar.number} of ${arena.bars.length} · Speed ${bar.stats.speed} · <span id="gRate">${gaugeRate().toFixed(4)}</span> gauge/s</p>
+    ${manual?`<label>Starting gauge <input id="gStart" type="number" min="0" max="6" step="any" required value="${gaugeStarts.get(arena)??0}"></label>
+    <small>Starting gauge unknown. Editing this estimate restarts the battle.</small>`:''}
+    ${arena.sides.length?`<div id="gSides">${arena.sides.map((side,i)=>`<label><input type="checkbox" data-side="${i}" ${gauge.sides.has(side)?'checked':''}>${esc(side.name)} · Speed ${side.stats.speed}</label>`).join('')}</div><small>Include active allies in the estimated refill rate.</small>`:''}
     <div class="gMeter">
-      <b id="gMove" aria-live="polite"></b>
+      <b id="gMove" aria-live="polite">${manual?'Manual gauge':''}</b>
       <div style="display:flex;align-items:baseline;gap:8px"><b id="gAmount"></b> / 6</div>
       <div id="gProgress" role="meter" aria-label="Move gauge" aria-valuemin="0" aria-valuemax="6">${'<span></span>'.repeat(6)}</div>
       <div id="gTime"></div><div id="gLast"></div>
     </div>
     <div class="gActions"><button class="primary" id="gPlay"></button>
-      <button id="gNext" ${gauge.phase===buluBars.length-1?'disabled':''}>Next HP bar</button></div>
+      <button id="gNext" ${gauge.phase===arena.bars.length-1?'disabled':''}>Next HP bar</button></div>
     <div id="gControls">
-      <label><input id="gAuto" type="checkbox">Auto-spend</label>
       <label><input id="gHalf" type="checkbox">HP ≤ 50%</label>
+      ${manual?'':`<label><input id="gAuto" type="checkbox">Auto-spend</label>
       <label>Sync countdown <select id="gCount"><option>4</option><option>3</option><option>2</option><option>1</option><option value="0">Sync</option></select></label>
-      <button id="gQueue">Queue move</button>
+      <button id="gQueue">Queue move</button>`}
     </div>
+    <div id="gOrder"></div>
     <p>Pause during cutscenes. Advancing an HP bar pauses the timer and keeps the current gauge.</p>
     <div class="gActions"><button id="gSpend">Spend 1 gauge</button><button id="gAdd">Add 1 gauge</button></div>
-    <small>Based on the single-player formula. Enemy refill and capacity are unverified. Striped segments show the cost. Auto-spend assumes standard costs and immediate queueing during playback.</small>
+    <small>Based on the single-player formula. Enemy refill and capacity are unverified. ${manual?'Spend gauge manually. Conditional moves and Speed changes are not simulated.':'Striped segments show the cost. Auto-spend assumes standard costs and immediate queueing during playback.'}</small>
   </section>`
   function changeGauge(change){
     cancelAnimationFrame(gauge.frame)
@@ -632,26 +666,48 @@ function renderGauge(){
     change()
     updateGauge()
   }
+  renderOrder()
+  $('#gArena').onchange=e=>resetGauge(catalog.bosses.find(b=>b.name===e.target.value))
+  if(manual)$('#gStart').onchange=e=>{
+    const input=e.target
+    if(!input.reportValidity()){
+      input.value=gaugeStarts.get(arena)??0
+      return
+    }
+    gaugeStarts.set(arena,input.valueAsNumber)
+    resetGauge(arena)
+  }
+  document.querySelectorAll('#gSides input').forEach(box=>box.onchange=()=>changeGauge(()=>{
+    const side=arena.sides[box.dataset.side]
+    if(box.checked)gauge.sides.add(side)
+    else gauge.sides.delete(side)
+    $('#gRate').textContent=gaugeRate().toFixed(4)
+  }))
   $('#gStatus').value=gauge.pace
   $('#gStatus').onchange=e=>changeGauge(()=>{
     gauge.pace=Number(e.target.value)
     $('#gRate').textContent=gaugeRate().toFixed(4)
   })
-  $('#gAuto').checked=gauge.auto
   $('#gHalf').checked=gauge.half
-  $('#gAuto').onchange=e=>changeGauge(()=>gauge.auto=e.target.checked)
-  $('#gHalf').onchange=e=>changeGauge(()=>gauge.half=e.target.checked)
-  $('#gCount').onchange=e=>changeGauge(()=>{
-    gauge.count=Number(e.target.value)
+  $('#gHalf').onchange=e=>changeGauge(()=>{
+    gauge.half=e.target.checked
+    renderOrder()
   })
-  $('#gQueue').onclick=()=>{
-    const sync=gauge.count===0
-    changeGauge(()=>{
-      if(sync){
-        gauge.count=4
-        gauge.last='Sync move'
-      }else if(gauge.amount>=upcoming().cost)spendMove()
+  if(!manual){
+    $('#gAuto').checked=gauge.auto
+    $('#gAuto').onchange=e=>changeGauge(()=>gauge.auto=e.target.checked)
+    $('#gCount').onchange=e=>changeGauge(()=>{
+      gauge.count=Number(e.target.value)
     })
+    $('#gQueue').onclick=()=>{
+      const sync=gauge.count===0
+      changeGauge(()=>{
+        if(sync){
+          gauge.count=4
+          gauge.last='Sync move'
+        }else if(gauge.amount>=upcoming().cost)spendMove()
+      })
+    }
   }
   $('#gPlay').onclick=()=>{
     if(gauge.started===null)gauge.started=performance.now()
@@ -664,12 +720,7 @@ function renderGauge(){
     gauge.phase++
     renderGauge()
   }
-  $('#gReset').onclick=()=>{
-    pauseGauge()
-    Object.assign(gauge,{phase:0,count:4,half:false,last:""})
-    gauge.amount=startingGauge
-    renderGauge()
-  }
+  $('#gReset').onclick=()=>resetGauge(arena)
   function adjust(delta){
     changeGauge(()=>gauge.amount=Math.min(6,Math.max(0,gauge.amount+delta)))
   }
