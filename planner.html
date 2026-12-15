@@ -245,12 +245,16 @@ article>.face{width:64px;height:64px}
 .orderActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
 #applySettings:disabled{opacity:.45;cursor:default}
 #heading #settings{margin-left:auto}
+.teamSort{display:flex;align-items:center;gap:4px;min-width:0}
+.teamSort select{padding:9px 6px;flex:1}
+#reverseTeams{font-size:20px;padding:0;width:42px;height:42px}
 #rotationFields label{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #rotationFields select{flex:1;min-width:0}
 #defaultOrder{display:block;margin:6px 0;width:100%}
 #settingsMessage{color:var(--link)}
 @media(max-width:520px){
-  #heading:has(#settings){display:grid;grid-template-columns:1fr 1fr}
+  #heading:has(#settings){display:grid;grid-template-columns:auto minmax(0,1fr)}
+  #heading>.markUsed{grid-column:1/-1;justify-self:start}
   #heading #settings{margin:0;font-size:12px;padding:10px}
   #heading:has(#settings) small{text-align:right}
 }
@@ -1814,27 +1818,49 @@ function teams(){
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
   $('#heading').innerHTML='<h2>Teams</h2><small>'+done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total</small><button id="settings">Settings</button>'+
+    '<div class="teamSort"><select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option></select>'+
+    '<button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="'+!!state.reverseTeams+'">'+(state.reverseTeams?'↓':'↑')+'</button></div>'+
     '<label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>'
-  const completedLast=$('#completedLast')
-  completedLast.checked=!!state.completedLast
-  completedLast.onchange=()=>{
-    state.completedLast=completedLast.checked
+  function updateOrder(control){
     save()
     teams()
-    $('#completedLast').focus({preventScroll:true})
+    $('#'+control.id).focus({preventScroll:true})
+  }
+  $('#teamSort').value=state.teamSort||'added'
+  $('#teamSort').onchange=e=>{
+    state.teamSort=e.target.value
+    state.reverseTeams=false
+    updateOrder(e.target)
+  }
+  $('#reverseTeams').onclick=e=>{
+    state.reverseTeams=!state.reverseTeams
+    updateOrder(e.currentTarget)
+  }
+  $('#completedLast').checked=!!state.completedLast
+  $('#completedLast').onchange=e=>{
+    state.completedLast=e.target.checked
+    updateOrder(e.target)
   }
   $('#settings').onclick=settings
   const board=$('#list')
   board.innerHTML='<div class="laneTabs">'+state.rotation.map((b,i)=>'<button aria-pressed="'+(active===i)+'">'+esc(b)+'</button>').join('')+'</div>'+
     state.rotation.map((boss,lane)=>{
-      let n=0
-      const regular=[],completed=[]
+      // Keep row IDs and battle numbers tied to the original plan.
+      const entries=[]
       state.teams.forEach((t,i)=>{
-        if(t.boss!==boss)return
-        const group=state.completedLast&&t.status===2?completed:regular
-        group.push(battle(t,i,++n))
+        if(t.boss===boss)entries.push({t,i,number:entries.length+1,size:t.keys.filter(Boolean).length})
       })
-      const rows=regular.concat(completed).join('')
+      const n=entries.length
+      const direction=state.reverseTeams?-1:1
+      entries.sort((a,b)=>{
+        if(state.completedLast&&a.t.status!==b.t.status)return a.t.status-b.t.status
+        if(state.teamSort==='size'&&a.size!==b.size){
+          if(!a.size||!b.size)return a.size?-1:1
+          return direction*(a.size-b.size)
+        }
+        return direction*(a.i-b.i)
+      })
+      const rows=entries.map(({t,i,number})=>battle(t,i,number)).join('')
       return '<div class="lane '+(lane===active?'current':'')+'"><div class="boss"><select aria-label="Arena '+(lane+1)+'">'+options([...bosses,'Unassigned'],boss)+'</select><span>'+n+'</span></div>'+
         rows+'<button class="new">＋ Add team</button></div>'
     }).join('')+
