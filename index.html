@@ -328,9 +328,11 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #gPlay{color:#153533;background:#ffcf62}
 #runStats{background:var(--surface);border:1px solid var(--line);padding:14px;border-radius:14px;margin-bottom:14px;font-size:14px}
 #runStats[hidden]{display:none}
-.metrics{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;gap:4px}
+.metrics{display:grid;width:100%;min-height:44px;padding:0;border:0;grid-template-columns:repeat(5,1fr) 20px;align-items:center;text-align:center;gap:4px}
+.metrics::after{content:"";justify-self:center;width:8px;height:8px;border:solid var(--link);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.metrics[aria-expanded=true]::after{transform:rotate(225deg) translate(-2px,-2px)}
 .metrics b{display:block;color:var(--link);font-size:21px}
-.metrics div+div{border-left:1px solid var(--line)}
+.metrics span+span{border-left:1px solid var(--line)}
 .clearCounts,.recovery{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 5px}
 .arenaHeading{margin:14px 0 0;font-size:14px;font-weight:700}
 .clearCounts{margin-top:5px}
@@ -538,7 +540,21 @@ function dashboard(){
     return tag(name+' · '+rows.filter(t=>t.status===2).length+'/'+rows.length)
   })
   const metrics=[['Planned',runs.length-cleared],['Cleared',cleared],['Solos',sizes[0]],['Duos',sizes[1]],['Trios',sizes[2]]]
-  $('#runStats').innerHTML='<div class="metrics">'+metrics.map(([k,n])=>'<div><b>'+n+'</b><small>'+k+'</small></div>').join('')+'</div>'+
+  $('#runStats').innerHTML='<button type="button" class="metrics" aria-controls="runDetails" title="Team details and backups">'+
+    metrics.map(([k,n])=>'<span><b>'+n+'</b> <small>'+k+'</small></span>').join('')+'</button>'+
+    '<div id="runDetails"></div>'
+  const toggle=$('#runStats .metrics'),details=$('#runDetails')
+  function showDetails(expanded){
+    toggle.setAttribute('aria-expanded',String(expanded))
+    details.hidden=!expanded
+  }
+  showDetails(!!state.showRunDetails)
+  toggle.onclick=()=>{
+    state.showRunDetails=details.hidden
+    showDetails(state.showRunDetails)
+    save()
+  }
+  details.innerHTML=
     '<h3 class="arenaHeading">Cleared / total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
     '<table class="assignmentCounts" aria-label="Team assignments"><thead><tr><th></th><th scope="col">Available</th><th scope="col">Assigned</th></tr></thead><tbody>'+
     assignmentRow('Sync pairs',catalog.pairs)+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table>'+
@@ -546,7 +562,7 @@ function dashboard(){
     (missing.length?'<details class="missing"><summary>'+missing.length+' unavailable in plan or Saved Teams</summary>'+esc(missing.map(k=>byKey.get(k)?.name||k).join(', '))+'</details>':'')
 }
 function recoveryControls(){
-  const panel=$('#runStats')
+  const panel=tab===3?$('#runDetails'):$('#runStats')
   if(tab===4)panel.replaceChildren()
   panel.insertAdjacentHTML('beforeend','<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+
     (recovery('undo')?'<button id="undo">Undo deletion</button>':'')+
