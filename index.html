@@ -522,9 +522,16 @@ function chooseVariants(rows,roster,skipped){
     box.onclose=()=>{box.remove();resolve(box.returnValue==='apply')}
     box.querySelector('button').onclick=()=>box.close()
     const selects=[...box.querySelectorAll('select')]
-    box.onchange=()=>{
-      const used=new Set(selects.map(s=>s.value))
-      for(const select of selects)for(const option of select.options)
+    box.onchange=event=>{
+      const selected=event.target
+      const group=selects.filter(s=>s.options[1].value===selected.options[1].value)
+      if(group.length===2&&selected.options.length===4){
+        const other=group.find(s=>s!==selected)
+        if(other.value!=='skip'&&[1,2].includes(selected.selectedIndex))other.selectedIndex=3-selected.selectedIndex
+        return
+      }
+      const used=new Set(group.map(s=>s.value))
+      for(const select of group)for(const option of select.options)
         option.disabled=!!option.value&&option.value!=='skip'&&option.value!==select.value&&used.has(option.value)
     }
     box.querySelector('form').onsubmit=e=>{
@@ -562,7 +569,16 @@ async function readTracker(text){
       else if(matches.length===1)roster[matches[0].key]=settings
       else variants.push({line:line.trim(),matches,settings})
     }
-    if(variants.length&&!await chooseVariants(variants,roster,skipped))return null
+    // A full set with identical settings has the same result in any order.
+    const unresolved=[]
+    for(const key of new Set(variants.map(row=>row.matches[0].key))){
+      const group=variants.filter(row=>row.matches[0].key===key)
+      const {matches,settings}=group[0]
+      if(group.length===matches.length&&group.every(row=>row.line===group[0].line)){
+        for(const pair of matches)roster[pair.key]={...settings}
+      }else unresolved.push(...group)
+    }
+    if(unresolved.length&&!await chooseVariants(unresolved,roster,skipped))return null
   }
   if(!Object.keys(roster).length)throw Error('No eligible pairs found. Previous roster kept. '+skipped.slice(0,10).join(', '))
   return {roster,skipped}
