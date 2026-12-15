@@ -1608,12 +1608,12 @@ function soloLabel(x){
     .replace(/ 20\d\d\)/,')')
 }
 function soloRequirement(cell){
-  // Power-up counts are assumed. Keep explicit rarity, EX, role and energy.
+  // Power-ups and grid energy are shown on the card but do not affect matching.
   const text=cell.trim().replace(/\s+(?:[1-9]|1\d|20)[/.]20(?=\s|$)/g,'').replace(/\s+/g,' ')
-  const m=text.match(/^(10|[1-9])(?: (EX|[345][★*]))?( R)?(?: \+(2|4|6|8|10)E)?$/i)
+  const m=text.match(/^(10|[1-9])(?: (EX|[345][★*]))?( R)?(?: [+_](?:\d+E?|\*?E))?$/i)
   if(!m)return null
   return {level:+m[1],stars:m[2]?.toUpperCase()==='EX'?6:Number(m[2]?.[0]||0),
-    role:Number(Boolean(m[3])),energy:Number(m[4]||0)}
+    role:Number(Boolean(m[3]))}
 }
 function clearLinks(row){
   const links={}
@@ -1647,11 +1647,11 @@ function chooseClear(rating,clears){
   let best
   for(const clear of clears){
     const exact=rating.level===clear.level&&rating.stars===(clear.stars||5)&&
-      (rating.role||0)===clear.role&&(rating.energy||0)===clear.energy
+      (rating.role||0)===clear.role
     const ready=rating.level>=clear.level&&rating.stars>=clear.stars&&
-      (rating.role||0)>=clear.role&&(rating.energy||0)>=clear.energy
+      (rating.role||0)>=clear.role
     // Lower ranks win. Prefer the highest eligible investment, then complete links on ties.
-    const rank=[exact?0:ready?1:2,-clear.level,-clear.stars,-clear.role,-clear.energy,
+    const rank=[exact?0:ready?1:2,-clear.level,-clear.stars,-clear.role,
       Number(!clear.grid)+Number(!clear.video),Number(!clear.video)]
     const diff=best&&rank.findIndex((v,i)=>v!==best.rank[i])
     if(!best||(diff>=0&&rank[diff]<best.rank[diff]))best={clear,ready,rank}
@@ -1721,7 +1721,7 @@ function showSolos(){
     state.rotation.map((b,i)=>'<option value="'+i+'" '+(active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
     '</select></label><small role="status">'+esc(soloError)+' '+
     (boss==='Unassigned'?'Select an arena.':summary)+'</small>'+
-    (names&&state.roster?'<small>Checks move level, rarity, EX Role and extra grid energy. Power-ups are assumed. Exact match first, then the closest eligible clear by move level, rarity, EX Role and energy.</small>':'')+'</div>'+
+    (names&&state.roster?'<small>Matches move level, rarity and EX Role. Power-ups and grid energy are ignored. Prefers an exact match, then the closest eligible clear.</small>':'')+'</div>'+
     available.map(soloCard).join('')
   $('#soloArena').onchange=e=>{
     active=Number(e.target.value)
