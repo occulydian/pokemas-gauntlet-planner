@@ -289,7 +289,7 @@ article>.face{width:64px;height:64px}
 #hero{text-align:center}
 #sections,#subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
 nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
-#subtabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;background:var(--soft);border:0;border-radius:12px;padding:4px;margin:12px 0}
+#subtabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--soft);border:0;border-radius:12px;padding:4px;margin:12px 0}
 #subtabs button{border-radius:9px;min-height:40px;box-shadow:none}
 #subtabs [aria-pressed=true]{color:white;background:#155651}
 @media(max-width:650px){
@@ -400,7 +400,7 @@ const $ = s => document.querySelector(s)
 const esc = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const tag = (s,alt=false) => '<span class="tag'+(alt?' alt':'')+'">'+esc(s)+'</span>'
 const notify = s => $('#notice').textContent=s
-const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer']
+const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer','Solos']
 const simpleRole=role=>/strike/i.test(role)?'Strike':role
 const eggSkills=catalog.eggSkills||{}
 // These in-game copies can be used independently, even when Tracker shares a trainer ID.
@@ -1004,7 +1004,7 @@ function switchTab(i){
   if(tab===5&&i!==5)pauseGauge()
   $('#libraryFilters')?.remove()
   tab=i
-  const groups=[[3,4],[0,1],[2,5]]
+  const groups=[[3,4,6],[0,1],[2,5]]
   const current=groups.find(group=>group.includes(i))
   function buttons(ids,selected){
     return ids.map(id=>'<button data-tab="'+id+'" aria-pressed="'+(id===selected)+'">'+tabs[id]+'</button>').join('')
@@ -1017,8 +1017,9 @@ function switchTab(i){
   })
   $('#search').value=''
   $('#search').placeholder=['Search trainers or Pokemon','Search Eggmons, moves or passives','','','Search for pairs'][i]||''
-  $('#tools').hidden=i===3||i===5
-  $('#tools').style.display=i===3||i===5?'none':'flex'
+  const hideTools=[3,5,6].includes(i)
+  $('#tools').hidden=hideTools
+  $('#tools').style.display=hideTools?'none':'flex'
   $('#search').hidden=i===2
   const arenaView=$('#arenaView')
   arenaView.hidden=i!==2
@@ -1060,10 +1061,11 @@ function render(){
   const roster=state.roster
   $('#trackerIntro').hidden=tab===5||(Boolean(roster)&&tab!==0)
   $('#runStats').hidden=tab!==3&&tab!==4
-  $('#list').classList.toggle('board',tab===3)
+  $('#list').classList.toggle('board',tab===3||tab===6)
   if(tab===5)return renderGauge()
   if(tab===3)return teams()
   if(tab===4)return savedTeams()
+  if(tab===6)return showSolos()
   const terms=$('#search').value.toLowerCase().trim().split(/\s+/)
   if(tab===1)return renderEggs(terms)
   const role=$('#role').value,type=$('#pairType').value
@@ -1523,7 +1525,7 @@ function settings(){
   }
 }
 const soloSheet='https://docs.google.com/spreadsheets/d/1iDfxrZ9AMQCrSaZDuT0yripAln8QH1QQP9r0g56ANhI'
-let showingSolos=false, soloIndex, retrieving=false, soloError=''
+let soloIndex, retrieving=false, soloError=''
 const soloSources={
   'Trainer Lodge Exchange':'Lodge','Battle Points Exchange':'BP',
   'Training Ticket Exchange':'DC','Mix Scout':'Mix','Variety Scout':'Variety',
@@ -1572,7 +1574,7 @@ function parseSolos(text){
 async function retrieveSolos(){
   retrieving=true
   soloError=''
-  teams()
+  showSolos()
   try{
     const response=await fetch(soloSheet+'/gviz/tq?tqx=out:csv',{cache:'no-store',signal:AbortSignal.timeout(20000)})
     if(!response.ok)throw Error('Sheet unavailable')
@@ -1581,10 +1583,13 @@ async function retrieveSolos(){
     soloError='Could not retrieve solos. Try again.'+(soloIndex?' Showing previous results.':'')
   }finally{
     retrieving=false
-    if(tab===3&&showingSolos)teams()
+    if(tab===6)showSolos()
   }
 }
-function showSolos(board){
+function showSolos(){
+  setup()
+  $('#heading').innerHTML='<h2>Solos</h2>'
+  const board=$('#list')
   const boss=state.rotation[active]
   const names=soloIndex?.get(boss)
   const taken=assignments()
@@ -1611,14 +1616,14 @@ function showSolos(board){
     (retrieving?'Retrieving…':'Retrieve')+'</button><small role="status">'+esc(soloError)+' '+
     (boss==='Unassigned'?'Select an arena.':summary)+'</small></div>'+
     available.map(x=>'<div class="solo">'+portrait(x)+'<span>'+esc(x.name)+'</span><button aria-label="Add '+esc(x.name)+'">Add</button></div>').join('')
-  $('#soloArena').onchange=e=>{active=Number(e.target.value);teams()}
+  $('#soloArena').onchange=e=>{active=Number(e.target.value);showSolos()}
   $('#retrieve').onclick=retrieveSolos
   board.querySelectorAll('.solo button').forEach((button,i)=>button.onclick=()=>{
     const x=available[i]
     if(assignments().has(x.id)||!isOwned(x))return
     state.teams.push(newTeam(boss))
     assignPair(state.teams.length-1,x.key)
-    teams()
+    showSolos()
     notify('Added '+x.name+' to '+boss+'.')
   })
 }
@@ -1629,11 +1634,7 @@ function teams(){
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
   $('#heading').innerHTML='<h2>Teams</h2><small>'+done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total</small><button id="settings">Settings</button>'
   $('#settings').onclick=settings
-  $('#heading').insertAdjacentHTML('beforeend','<button id="planTab" aria-pressed="'+!showingSolos+'">Plan</button><button id="solosTab" aria-pressed="'+showingSolos+'">Solos</button>')
-  $('#planTab').onclick=()=>{showingSolos=false;teams()}
-  $('#solosTab').onclick=()=>{showingSolos=true;teams()}
   const board=$('#list')
-  if(showingSolos)return showSolos(board)
   board.innerHTML='<div class="laneTabs">'+state.rotation.map((b,i)=>'<button aria-pressed="'+(active===i)+'">'+esc(b)+'</button>').join('')+'</div>'+
     state.rotation.map((boss,lane)=>{
       let n=0
