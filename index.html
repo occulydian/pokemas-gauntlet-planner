@@ -1506,7 +1506,7 @@ function teams(){
     }).join('')+
     (hidden.length?'<div class="others">Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' ')+'</div>':'')+
     '<div class="legend">'+
-    '<p>Tap a portrait to edit.</p></div>'
+    '<p>Select a portrait to edit.</p></div>'
   board.querySelectorAll('.laneTabs button').forEach((b,i)=>b.onclick=()=>{active=i;teams()})
   board.querySelectorAll('.others button').forEach(b=>b.onclick=()=>{focusBoss(b.textContent);save();teams()})
   board.querySelectorAll('.lane').forEach((el,i)=>{
