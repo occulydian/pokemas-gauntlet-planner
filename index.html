@@ -662,11 +662,11 @@ function matchesFilters(x,role,type){
   return (!role||x.role===role)&&(!type||x.type===type)
 }
 const nameOrder=new Intl.Collator('en',{numeric:true,sensitivity:'base'})
-const pickerSort={mode:'role',direction:1}
-function pairSorter(container,refresh,preference={mode:'role',direction:1}){
-  container.innerHTML='<select aria-label="Sort pairs by"><option value="role">Role</option><option value="release">Release order</option><option value="name">Alphabetical</option></select><button type="button"></button>'
+const pickerSort={mode:'release',direction:1}
+function pairSorter(container,refresh,preference={mode:'release',direction:1}){
+  container.innerHTML='<select aria-label="Sort by" title="Default order: release date"><option value="" disabled hidden>Sort by</option><option value="release">Release date</option><option value="role">Role</option><option value="name">Alphabetical</option></select><button type="button"></button>'
   const select=container.querySelector('select'),arrow=container.querySelector('button')
-  select.value=preference.mode
+  select.value=preference.chosen?preference.mode:''
   function update(){
     const {direction}=preference
     arrow.textContent=direction===1?'↑':'↓'
@@ -675,10 +675,10 @@ function pairSorter(container,refresh,preference={mode:'role',direction:1}){
   }
   update()
   arrow.onclick=()=>{preference.direction*=-1;update();refresh()}
-  select.onchange=()=>{preference.mode=select.value;refresh()}
+  select.onchange=()=>{preference.mode=select.value;preference.chosen=true;refresh()}
   const date=x=>Number(x.data?.releaseDate??x.releaseDate)||0
   return (a,b)=>{
-    const primary=select.value==='role'?byRole(a,b):select.value==='release'?date(a)-date(b):0
+    const primary=preference.mode==='role'?byRole(a,b):preference.mode==='release'?date(a)-date(b):0
     return preference.direction*(primary||nameOrder.compare(a.name,b.name)||a.key.localeCompare(b.key))
   }
 }
@@ -938,7 +938,7 @@ function switchTab(i){
     if(next!==tab)switchTab(next)
   })
   $('#search').value=''
-  $('#search').placeholder=['Search trainers or pokemon','Search Eggmons, moves or passives','','','Search for pairs'][i]||''
+  $('#search').placeholder=['Search trainers or Pokemon','Search Eggmons, moves or passives','','','Search for pairs'][i]||''
   $('#tools').hidden=i===3||i===5
   $('#tools').style.display=i===3||i===5?'none':'flex'
   $('#search').hidden=i===2
@@ -974,9 +974,9 @@ function matchesUsage(status,filter){
   if(filter==='unused')return status!=='Used'
   return true
 }
-function investment(x){
+function investment(x,showRating=true){
   const v=state.roster?.[x.key]
-  return [v?.stars===6?'EX':v?.stars?v.stars+'★':'',v?.energy?'+'+v.energy+'E':''].filter(Boolean).join(' · ')
+  return [showRating&&v?.stars?(v.stars===6?'EX':v.stars+'★'):'',v?.energy?'+'+v.energy+'E':''].filter(Boolean).join(' · ')
 }
 function render(){
   const roster=state.roster
@@ -1011,7 +1011,7 @@ function render(){
   $('#heading').innerHTML='<h2>'+['My roster','Egg Pokémon','Legendary Arenas'][tab]+'</h2><small>'+rows.length+(rows.length===1?' result':' results')+'</small>'
   $('#list').innerHTML=rows.map(x=>{
     if(x.bars)return '<button class="card"><small>Weakness by bar</small><b>'+esc(x.name)+'</b><span class="line"><span>'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span>↗</span></button>'
-    const meta=[assigned.get(x.id),investment(x)].filter(Boolean).join(' · ')
+    const meta=[assigned.get(x.id),investment(x,false)].filter(Boolean).join(' · ')
     return '<button class="card'+(assigned.get(x.id)==='Used'?' usedPair':assigned.has(x.id)?' plannedPair':'')+'">'+portrait(x)+'<span><b>'+esc(x.name)+'</b>'+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
   }).join('')||'<p>No matches. Try a different search.</p>'
   document.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>details(rows[i]))
@@ -1312,7 +1312,7 @@ function portrait(x,level=state.roster?.[x.key]?.level,unlocked=state.roster?.[x
   const path=x.data?.images?.[selected]||x.data?.images?.[0]||x.portrait
   const src=icon?'data:image/webp;base64,'+icon:
     path?.startsWith('icons/')&&!path.includes('..')?'https://pomasters.github.io/SyncPairsTracker/'+path.split('/').map(encodeURIComponent).join('/'):''
-  return '<span class="face initials">'+label+(src?'<img loading="lazy" width="58" height="58" referrerpolicy="no-referrer" alt="" src="'+esc(src)+'">':'')+(x.species?eggStars:'')+exBadge(x,unlocked)+moveBadge(level)+'</span>'
+  return '<span class="face initials">'+label+(src?'<img loading="lazy" width="58" height="58" referrerpolicy="no-referrer" alt="" src="'+esc(src)+'">':'')+(x.species?eggStars:'')+exBadge(x,unlocked)+(x.species?'':moveBadge(level))+'</span>'
 }
 document.addEventListener('load',event=>{
   if(event.target.matches?.('.face img'))event.target.parentElement.classList.add('loaded')
@@ -1344,7 +1344,7 @@ function slot(t,j){
   if(!x)return '<button class="slot vacant" aria-label="Add target '+t.targets[j]+'"><span>＋</span>Target '+t.targets[j]+'</button>'
   const m=t.members[key]||{},v=state.roster?.[key]
   if(!isOwned(x))return '<button class="slot vacant">Outside roster<br>Replace</button>'
-  const level=m.level||v?.level
+  const level=x.species?null:m.level||v?.level
   const unlocked=(m.exr??v?.role)&&x.data?.syncPairRoleEX
   const title=x.name+(level?' · '+levelLabel(level):'')+(unlocked?' · EX Role '+unlocked:'')
   return '<button class="slot" title="'+esc(title)+'" aria-label="Target '+t.targets[j]+': '+esc(title)+'">'+
@@ -1540,7 +1540,7 @@ function openEditor(html){
 }
 function finish(){save();modal.close();teams()}
 function picker(t,j){
-  openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2>'+(!state.roster?'<p>All Eggmons are available. Import a tracker to include trainers.</p>':'')+'<input type="search" id="find" placeholder="Search trainers or pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Tracker pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div>')
+  openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2>'+(!state.roster?'<p>All Eggmons are available. Import a tracker to include trainers.</p>':'')+'<input type="search" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Tracker pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div>')
   if(t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
     $('article').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
@@ -1576,19 +1576,20 @@ function picker(t,j){
 function editMember(t,j){
   const k=t.keys[j],x=byKey.get(k),v=state.roster?.[k],m=t.members[k]||{}
   openEditor(portrait(x,m.level||v?.level,m.exr??v?.role)+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x)?'<p>'+esc(investment(x))+'</p>':'')+
-    '<p>Changes apply only to this team.</p><label>Planned move level <select id="level">'+options([x.species?'Unspecified':'Use roster',...Array.from({length:x.species?5:10},(_,i)=>levelLabel(i+1))],m.level?levelLabel(m.level):'Use roster')+'</select></label>'+
+    (x.species?'':'<p>Changes apply only to this team.</p><label>Planned move level <select id="level">'+options(['Use roster',...Array.from({length:10},(_,i)=>levelLabel(i+1))],m.level?levelLabel(m.level):'Use roster')+'</select></label>')+
     (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> Plan EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
     '<label>Target <select id="target">'+options([1,2,3],t.targets[j])+'</select></label>'+
     '<button class="primary">Save</button> <button id="replace">Replace</button> <button id="remove">Remove</button>')
+  const level=$('#level')
   function preview(){
-    $('article .face').outerHTML=portrait(x,$('#level').selectedIndex||v?.level,$('#exr')?.checked??false)
+    $('article .face').outerHTML=portrait(x,level?.selectedIndex||v?.level,$('#exr')?.checked??false)
   }
-  $('#level').onchange=preview
+  if(level)level.onchange=preview
   if($('#exr'))$('#exr').onchange=preview
   $('#remove').onclick=()=>removePair(t,j)
   $('#replace').onclick=()=>picker(t,j)
   $('article .primary').onclick=()=>{
-    t.members[k]={level:$('#level').selectedIndex?String($('#level').selectedIndex):'',ex:m.ex??(v?.stars===6),exr:$('#exr')?.checked??false}
+    if(level)t.members[k]={level:level.selectedIndex?String(level.selectedIndex):'',ex:m.ex??(v?.stars===6),exr:$('#exr')?.checked??false}
     const dest=t.targets.indexOf(Number($('#target').value))
     ;[t.targets[j],t.targets[dest]]=[t.targets[dest],t.targets[j]]
     finish()
@@ -1614,7 +1615,7 @@ function exportPlan(){
   for(const t of state.teams)rows.push([t.boss,statusLabel(t),...targets.map(rank=>{
     const key=t.keys[t.targets.indexOf(rank)], x=byKey.get(key)
     if(!isOwned(x))return ''
-    const m=t.members[key]||{}, v=state.roster?.[key],level=m.level||v?.level
+    const m=t.members[key]||{}, v=state.roster?.[key],level=x.species?null:m.level||v?.level
     return x.name+(level?' '+levelLabel(level):'')+((m.exr??v?.role)?' EXR':'')
   }),t.Grids||'',t.Reference||'',t.note||''])
   download('csv',rows.map(r=>r.map(quote).join(',')).join('\r\n'))
