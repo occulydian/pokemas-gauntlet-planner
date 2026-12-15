@@ -230,10 +230,9 @@ article>.face{width:64px;height:64px}
 .sourceTeam .face{width:min(60px,90%)}
 .sourceTeam .badge{top:0;left:0;z-index:1}
 .sourceTeam small{grid-column:1/-1;overflow-wrap:anywhere}
-.arenaFilters{display:flex;flex-wrap:wrap;gap:6px;flex:1 0 100%}
-.arenaFilters>*{flex:1 1 auto;padding:9px 6px;min-height:42px}
-.arenaFilters button[aria-pressed=true]{background:#155651;color:white}
-@media(max-width:500px){.arenaFilters select{flex-basis:100%;font-size:16px}}
+#libraryFilters,#loadFilters{max-width:100%;min-height:42px}
+#loadFilters{width:100%}
+@media(max-width:500px){#tools #libraryFilters,#loadFilters{width:100%;flex-basis:100%;font-size:16px}}
 #confirmation{width:min(420px,92vw);overflow-wrap:anywhere}
 #confirmation p{margin-top:0}
 #orderTeam{width:100%;min-width:0}
@@ -745,7 +744,7 @@ function switchTab(i){
     if(next!==tab)switchTab(next)
   })
   $('#search').value=''
-  $('#search').placeholder=['Search trainers, Pokémon, types or tags','Search Eggmons, forms, roles or types','','','Search saved teams, bosses or pairs'][i]||''
+  $('#search').placeholder=['Search trainers, Pokémon, types or tags','Search Eggmons, forms, roles or types','','','Search for pairs'][i]||''
   $('#tools').hidden=i===3||i===5
   $('#tools').style.display=i===3||i===5?'none':'flex'
   $('#search').hidden=i===2
@@ -938,29 +937,16 @@ function savedCard(t,into){
     '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'+
     (into?'':'<button class="editSaved">Edit</button><button class="deleteSaved">Delete</button>')+'</div></section>'
 }
-function arenaFilters(host,refresh){
-  host.innerHTML='<button type="button" aria-pressed="true">All arenas</button>'+
-    '<button type="button" aria-pressed="false">Current rotation</button>'+
-    '<select aria-label="Specific arena"></select>'
-  const [all,current]=host.querySelectorAll('button'),select=host.querySelector('select')
-  function scope(rotation){
-    all.setAttribute('aria-pressed',String(!rotation))
-    current.setAttribute('aria-pressed',String(rotation))
-    select.innerHTML='<option value="">Any arena</option>'+options(rotation?state.rotation:[...bosses,'Unassigned'])
-    refresh()
-  }
-  all.onclick=()=>scope(false)
-  current.onclick=()=>scope(true)
+function arenaFilters(select,refresh){
+  select.innerHTML='<option value="">All arenas</option><option value="rotation">Current rotation</option>'+
+    options([...bosses].sort().concat('Unassigned'))
   select.onchange=refresh
-  scope(false)
+  refresh()
 }
 function displaySaved(container,search,into){
-  const host=$(into?'#loadFilters':'#libraryFilters')
-  const arena=host.querySelector('select').value
-  const rotation=host.querySelectorAll('button')[1].getAttribute('aria-pressed')==='true'
+  const arena=$(into?'#loadFilters':'#libraryFilters').value
   const terms=search.value.trim().toLowerCase().split(/\s+/)
-  const rows=state.library.filter(t=>(!rotation||state.rotation.includes(t.boss))&&
-    (!arena||arena===t.boss)&&terms.every(q=>[t.title,t.boss,t.note,savedSummary(t)].join(' ').toLowerCase().includes(q)))
+  const rows=state.library.filter(t=>(arena==='rotation'?state.rotation.includes(t.boss):!arena||arena===t.boss)&&terms.every(q=>[t.title,t.boss,t.note,savedSummary(t)].join(' ').toLowerCase().includes(q)))
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
   container.innerHTML=rows.map(t=>savedCard(t,into)).join('')||
     (state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
@@ -997,12 +983,12 @@ function savedTeams(){
   }
   const refresh=()=>displaySaved($('#list'),$('#search'))
   if(!$('#libraryFilters')){
-    $('#tools').insertAdjacentHTML('beforeend','<div class="arenaFilters" id="libraryFilters"></div>')
+    $('#tools').insertAdjacentHTML('beforeend','<select id="libraryFilters" aria-label="Filter saved teams by arena"></select>')
     arenaFilters($('#libraryFilters'),refresh)
   }else refresh()
 }
 function chooseSaved(t){
-  openEditor('<h2>Load saved team</h2><p>Loading into '+esc(t.boss)+' keeps this opponent.</p><input type="search" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><div class="arenaFilters" id="loadFilters"></div><div id="savedChoices"></div>')
+  openEditor('<h2>Load saved team</h2><p>Loading into '+esc(t.boss)+' keeps this opponent.</p><input type="search" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><select id="loadFilters" aria-label="Filter saved teams by arena"></select><div id="savedChoices"></div>')
   const search=$('#savedSearch')
   search.oninput=()=>displaySaved($('#savedChoices'),search,t)
   arenaFilters($('#loadFilters'),search.oninput)
