@@ -484,7 +484,7 @@ async function recover(kind){
   const point=recovery(kind)
   if(!point)return
   const when=new Date(point.date).toLocaleString()
-  if(!await ask('Restore the roster, plan and Saved Teams from before '+point.reason+' ('+when+')? This replaces later edits. The current state will become your recovery point.','Restore'))return
+  if(!await ask('Restore the roster, plan and Saved Teams from before '+point.reason+' ('+when+')? This replaces later edits.','Restore'))return
   if(!checkpoint('recovery'))return
   localStorage.removeItem(recoveryKey('undo'))
   state=point.data
@@ -501,10 +501,12 @@ function dashboard(){
   const sizes=[1,2,3].map(n=>runs.filter(t=>t.keys.filter(Boolean).length===n).length)
   const taken=assignments()
   function assignmentRow(label,pairs){
-    const ids=new Set(pairs.map(x=>x.id))
-    const assigned=[...ids].filter(id=>taken.has(id)).length
-    const percent=ids.size?' <small>('+Number((100*assigned/ids.size).toFixed(1))+'%)</small>':''
-    return '<tr><th scope="row">'+label+'</th><td>'+(ids.size-assigned)+'</td><td>'+assigned+percent+'</td></tr>'
+    // A family counts once even when different roles or stages appear in the plan.
+    const group=x=>x.family??x.id
+    const owned=new Set(pairs.filter(isOwned).map(group))
+    const used=new Set(pairs.filter(x=>taken.has(x.id)).map(group))
+    const assigned=[...owned].filter(id=>used.has(id)).length
+    return '<tr><th scope="row">'+label+'</th><td>'+(owned.size-assigned)+'</td><td>'+assigned+'</td></tr>'
   }
   const missing=missingFrom(state.roster)
   const counts=[...new Set([...state.rotation,...runs.map(t=>t.boss)])].map(name=>{
@@ -515,7 +517,7 @@ function dashboard(){
   $('#runStats').innerHTML='<div class="metrics">'+metrics.map(([k,n])=>'<div><b>'+n+'</b><small>'+k+'</small></div>').join('')+'</div>'+
     '<h3 class="arenaHeading">Cleared / total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
     '<table class="assignmentCounts" aria-label="Team assignments"><thead><tr><th></th><th scope="col">Available</th><th scope="col">Assigned</th></tr></thead><tbody>'+
-    assignmentRow('Sync pairs',catalog.pairs.filter(isOwned))+assignmentRow('Eggmons',catalog.eggs.filter(isOwned))+'</tbody></table>'+
+    assignmentRow('Sync pairs',catalog.pairs)+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table>'+
     (state.roster?'':'<small>Sync pairs at base investment</small>')+
     (missing.length?'<details class="missing"><summary>'+missing.length+' unavailable in plan or Saved Teams</summary>'+esc(missing.map(k=>byKey.get(k)?.name||k).join(', '))+'</details>':'')
 }
@@ -524,10 +526,8 @@ function recoveryControls(){
   if(tab===4)panel.replaceChildren()
   panel.insertAdjacentHTML('beforeend','<div class="recovery"><button id="download">Save backup</button><button id="restore">Restore backup</button>'+
     (recovery('undo')?'<button id="undo">Undo deletion</button>':'')+
-    (recovery('backup')?'<button id="recover">Previous version</button>':'')+
-    '<input type="file" accept=".json" hidden id="planFile"></div><small>Files include battles, rotation and Saved Teams. Import your tracker separately. Recovery points stay in this browser.</small>')
+    '<input type="file" accept=".json" hidden id="planFile"></div><small>Files include battles, rotation and Saved Teams. Import your tracker separately.</small>')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
-  if($('#recover'))$('#recover').onclick=()=>recover('backup')
   $('#download').onclick=()=>download('json',JSON.stringify({version:1,teams:state.teams,rotation:state.rotation,library:state.library}))
   $('#restore').onclick=()=>$('#planFile').click()
   $('#planFile').onchange=restore
