@@ -52,6 +52,7 @@ body{margin:0;background:var(--page);color:var(--text);font:16px/1.5 system-ui,s
 header{background:#103735;color:white}
 .top,strong,nav,#tools,#heading,.line{display:flex;align-items:center;gap:12px}
 .top,#heading,.line{justify-content:space-between}
+#heading #retrieve{margin-right:auto}
 .top{height:74px;font-size:19px}
 button,input,select{font:inherit;font-size:14px;color:inherit;padding:11px 15px;background:var(--surface);border:1px solid var(--line);border-radius:9px;min-width:0}
 button,select{cursor:pointer}button{font-weight:650}
@@ -1707,7 +1708,7 @@ function teams(){
     }).join('')+
     (hidden.length?'<div class="others">Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' ')+'</div>':'')+
     '<div class="legend">'+
-    '<p>Select a portrait to edit.</p></div>'
+    '<p>Select a portrait to edit</p></div>'
   board.querySelectorAll('.laneTabs button').forEach((b,i)=>b.onclick=()=>{active=i;teams()})
   board.querySelectorAll('.others button').forEach(b=>b.onclick=()=>{focusBoss(b.textContent);save();teams()})
   board.querySelectorAll('.lane').forEach((el,i)=>{
