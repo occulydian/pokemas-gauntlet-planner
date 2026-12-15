@@ -239,10 +239,6 @@ article>.face{width:64px;height:64px}
 .plannedPair,#choices .plannedPair{background:var(--warning);border-color:#e7c95b;color:var(--amber)}
 #choices button:disabled{opacity:1;-webkit-text-fill-color:currentColor}
 .plannedPair small,.usedPair small{color:inherit}
-.orderSlots .slot{gap:6px;padding:8px 3px;min-width:0}
-.orderSlots .rank{display:grid;place-items:center;background:#155651;color:white;width:24px;height:24px;border-radius:50%;font-weight:750}
-.orderSlots .placeholder{height:58px;display:grid;place-items:center}
-.orderSlots button:disabled{background:var(--soft);opacity:1}
 .orderActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
 #applySettings:disabled{opacity:.45;cursor:default}
 #heading #settings{margin-left:auto}
@@ -289,7 +285,6 @@ article>.face{width:64px;height:64px}
 @media(max-width:500px){#tools #libraryFilters,#loadFilters{width:100%;flex-basis:100%;font-size:16px}}
 #confirmation{width:min(420px,92vw);overflow-wrap:anywhere}
 #confirmation p{margin-top:0}
-#orderTeam{width:100%;min-width:0}
 
 #hero{text-align:center}
 #sections,#subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
@@ -1442,38 +1437,6 @@ function slotBox(t,j){
   const label=byKey.get(key)?.name||'target '+t.targets[j]
   return '<div class="slotBox">'+slot(t,j)+'<button class="dropPair" data-slot="'+j+'" aria-label="Remove '+esc(label)+'">×</button></div>'
 }
-function editOrder(t,drafts){
-  const positions=['Left','Center','Right']
-  let ranks=drafts.get(t)??[...t.targets]
-  $('#teamOrder').innerHTML='<p>Tap the three slots in the order the opponent should target them. Pairs stay in place.</p>'+
-    '<div class="slots orderSlots">'+positions.map((position,j)=>{
-      const x=byKey.get(t.keys[j]),owned=isOwned(x),m=t.members[t.keys[j]]
-      return '<button class="slot"><span class="rank"></span>'+
-        (owned?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'<span class="placeholder">—</span>')+
-        '<span class="caption">'+esc(owned?x.name:position)+'</span></button>'
-    }).join('')+'</div><p id="orderHint" role="status"></p>'+
-    '<div class="orderActions"><button id="resetOrder">Reset target order</button></div>'
-  const buttons=[...document.querySelectorAll('.orderSlots button')]
-  function draw(){
-    const count=ranks.filter(Boolean).length
-    buttons.forEach((button,j)=>{
-      button.querySelector('.rank').textContent=ranks[j]||'–'
-      button.disabled=count<3 && Boolean(ranks[j])
-      button.setAttribute('aria-label',positions[j]+(ranks[j]?' · Target '+ranks[j]:' · Choose target '+(count+1)))
-    })
-    $('#orderHint').textContent=count===3?'First to last · '+[1,2,3].map(n=>positions[ranks.indexOf(n)]).join(' → '):'Choose target '+(count+1)+' of 3'
-    drafts.set(t,ranks)
-    $('#applySettings').disabled=count!==3
-    $('#orderTeam').disabled=count!==3
-  }
-  buttons.forEach((button,j)=>button.onclick=()=>{
-    if(ranks.every(Boolean))ranks=[0,0,0]
-    ranks[j]=ranks.filter(Boolean).length+1
-    draw()
-  })
-  $('#resetOrder').onclick=()=>{ranks=Array.from($('#defaultOrder').value,Number);draw()}
-  draw()
-}
 function battle(t,i,n){
   return '<section class="battle '+(t.status===2?'complete':'')+'" data-row="'+i+'">'+
     '<div class="run"><b>#'+String(n).padStart(2,'0')+'</b><strong>'+statusLabel(t)+'</strong>'+
@@ -1496,12 +1459,9 @@ function settings(){
   const orders=['123','132','213','231','312','321']
   openEditor('<h2>Companion settings</h2><label class="themeControl"><input type="checkbox" id="darkMode">Dark mode</label><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
-    '</select></label><p>Ranks from left to right. Applies to new teams and resets. Existing orders stay unchanged.</p>'+
-    (state.teams.length?'<label>Team target order<select id="orderTeam"><option value="">Choose a team</option>'+
-      state.teams.map((t,i)=>'<option value="'+i+'">'+esc(t.boss+' · '+(savedSummary(t)||'Empty team')+' (#'+(i+1)+')')+'</option>').join('')+
-      '</select></label><div id="teamOrder"></div>':'')+
-    '<h3>Boss rotation</h3><div id="rotationFields">'+state.rotation.map((b,i)=>
-      '<label>Boss '+(i+1)+'<select>'+options([...bosses,'Unassigned'],b)+'</select></label>').join('')+'</div>'+
+    '</select></label><p>Ranks from left to right. Applies to new teams. Select a portrait to change an existing target.</p>'+
+    '<h3>Arena rotation</h3><div id="rotationFields">'+state.rotation.map((b,i)=>
+      '<label>Arena '+(i+1)+'<select>'+options([...bosses,'Unassigned'],b)+'</select></label>').join('')+'</div>'+
     '<p id="settingsMessage" role="status"></p><button class="primary" id="applySettings">Save settings</button>'+
     '<h3>Tracker catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
     '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Import your Tracker export to update ownership.</p>'+
@@ -1511,18 +1471,12 @@ function settings(){
   const order=$('#defaultOrder'),lanes=[...document.querySelectorAll('#rotationFields select')]
   $('#checkCatalog').onclick=async()=>{await catalogReady;checkCatalog(true)}
   updateStatus()
-  const drafts=new Map()
-  const team=$('#orderTeam')
-  if(team)team.onchange=()=>{
-    if(team.value==='')$('#teamOrder').replaceChildren()
-    else editOrder(state.teams[Number(team.value)],drafts)
-  }
   const message=$('#settingsMessage')
   order.value=state.defaultTargets.join('')
   function read(){
     const rotation=lanes.map(el=>el.value)
     if(!validRotation(rotation)){
-      message.textContent='Choose three different bosses.'
+      message.textContent='Choose three different arenas.'
       return
     }
     return {version:1,kind:'gauntlet-settings',rotation,defaultTargets:Array.from(order.value,Number)}
@@ -1539,7 +1493,6 @@ function settings(){
   $('#applySettings').onclick=()=>{
     const config=read()
     if(!config)return
-    for(const [t,ranks] of drafts)t.targets=ranks
     state.rotation=config.rotation
     state.defaultTargets=config.defaultTargets
     active=0
@@ -1578,7 +1531,7 @@ function teams(){
     state.rotation.map((boss,lane)=>{
       let n=0
       const rows=state.teams.map((t,i)=>t.boss===boss?battle(t,i,++n):'').join('')
-      return '<div class="lane '+(lane===active?'current':'')+'"><div class="boss"><select aria-label="Boss '+(lane+1)+'">'+options([...bosses,'Unassigned'],boss)+'</select><span>'+n+'</span></div>'+
+      return '<div class="lane '+(lane===active?'current':'')+'"><div class="boss"><select aria-label="Arena '+(lane+1)+'">'+options([...bosses,'Unassigned'],boss)+'</select><span>'+n+'</span></div>'+
         rows+'<button class="new">＋ Add team</button></div>'
     }).join('')+
     (hidden.length?'<div class="others">Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' ')+'</div>':'')+
