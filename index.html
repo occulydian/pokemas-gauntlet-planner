@@ -700,9 +700,10 @@ function switchTab(i){
     if(next!==tab)switchTab(next)
   })
   $('#search').value=''
-  $('#search').placeholder=['Search trainers, Pokémon, types or tags','Search Eggmons, forms, roles or types','Search bosses, weaknesses or skills','','Search saved teams, bosses or pairs'][i]||''
+  $('#search').placeholder=['Search trainers, Pokémon, types or tags','Search Eggmons, forms, roles or types','','','Search saved teams, bosses or pairs'][i]||''
   $('#tools').hidden=i===3||i===5
   $('#tools').style.display=i===3||i===5?'none':'flex'
+  $('#search').hidden=i===2
   const arenaView=$('#arenaView')
   arenaView.hidden=i!==2
   if(i===2){
@@ -761,7 +762,7 @@ function render(){
       ?state.rotation.map(name=>catalog.bosses.find(b=>b.name===name)).filter(Boolean)
       :catalog.bosses.filter(b=>!arena||b.name===arena)
   }
-  const rows=source.filter(x=>{
+  const rows=tab===2?source:source.filter(x=>{
     if(tab===0&&(!isOwned(x)||!matchesUsage(assigned.get(x.id),usage)))return false
     const hay=(x.data?[x.name,x.type,x.role,...x.searchTerms,...(x.data.tags||[]),...(x.data.themes||[])].join(' '):JSON.stringify(x)).toLowerCase()
     return matchesFilters(x,role,type)&&terms.every(t=>hay.includes(t))
