@@ -267,8 +267,7 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #gLast{color:#bdd4d3;margin-top:6px}
 #gauge label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:600}
 #gauge input{accent-color:#006d60;width:20px;height:20px;margin:0}
-#gStatus{min-height:40px;white-space:nowrap}
-#gStatus::after{content:" ↻";font-size:15px}
+#gStatus{min-height:40px;white-space:nowrap;cursor:pointer}
 #gControls{display:flex;gap:4px 16px;flex-wrap:wrap;justify-content:space-between;margin-top:10px}
 #gPlay{background:#ffcf62}
 </style>
@@ -578,7 +577,12 @@ function paintGauge(){
   const running=gauge.started!==null,value=gauge.amount
   const {name,cost}=upcoming()
   const sync=gauge.count===0
-  $('#gStatus').textContent=(running?'Playing':'Paused')+' · '+gauge.pace+'×'
+  const status=$('#gStatus')
+  const stateLabel=running?'Playing':'Paused'
+  if(status.dataset.state!==stateLabel){
+    status.dataset.state=stateLabel
+    for(const option of status.options)option.textContent=stateLabel+' · '+option.value+'×'
+  }
   $('#gPlay').textContent=running?'Pause':'Play'
   if(Number($('#gCount').value)!==gauge.count)$('#gCount').value=gauge.count
   const moveLabel=sync?'Sync move ready':'Next · '+name+' · '+cost+' gauge'
@@ -606,7 +610,9 @@ function renderGauge(){
   const bar=buluBars[gauge.phase]
   $('#heading').innerHTML='<h2>Gauge Viewer</h2><button id="gReset">Reset battle</button>'
   $('#list').innerHTML=`<section id="gauge">
-    <div class="line"><h2>Tapu Bulu</h2><button type="button" class="tag" id="gStatus" title="Cycle battle speed"></button></div>
+    <div class="line"><h2>Tapu Bulu</h2><select class="tag" id="gStatus" aria-label="Battle speed">
+      <option value="1">1×</option><option value="2">2×</option><option value="3">3×</option>
+    </select></div>
     <p>HP bar ${bar.number} of ${buluBars.length} · Speed ${bar.stats.speed} · <span id="gRate">${gaugeRate().toFixed(4)}</span> gauge/s</p>
     <div class="gMeter">
       <b id="gMove" aria-live="polite"></b>
@@ -632,8 +638,9 @@ function renderGauge(){
     change()
     updateGauge()
   }
-  $('#gStatus').onclick=()=>changeGauge(()=>{
-    gauge.pace=gauge.pace%3+1
+  $('#gStatus').value=gauge.pace
+  $('#gStatus').onchange=e=>changeGauge(()=>{
+    gauge.pace=Number(e.target.value)
     $('#gRate').textContent=gaugeRate().toFixed(4)
   })
   $('#gAuto').checked=gauge.auto
