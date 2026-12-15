@@ -188,7 +188,16 @@ nav button{font-size:11px}
 .moveBadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .moveBadge .loaded span{visibility:hidden}
 article>.face{width:64px;height:64px}
-#level{max-width:100%;margin-left:0}
+.levelPicker{margin:16px 0;max-width:310px}
+.levelRow{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#level{display:flex;align-items:center;justify-content:center;gap:10px;min-width:76px;min-height:46px;padding:6px 10px}
+#level::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+#level[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+.levelPicker .moveBadge{position:relative;bottom:auto;width:30px}
+#levelOptions:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:10px}
+#levelOptions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:4px}
+#levelOptions button:last-child{grid-column:1/-1}
+#levelOptions [aria-pressed=true]{background:var(--soft);border-color:var(--link);box-shadow:inset 0 0 0 1px var(--link)}
 
 #trackerIntro{margin-top:14px;padding:10px 14px;background:var(--soft);border-radius:10px;font-size:14px}
 #trackerIntro a{font-weight:700}
@@ -1374,11 +1383,11 @@ function portrait(x,level=ratingFor(x)?.level,unlocked=ratingFor(x)?.role,ex){
   return '<span class="face initials">'+label+(src?'<img loading="lazy" width="58" height="58" referrerpolicy="no-referrer" alt="" src="'+esc(src)+'">':'')+(x.species?eggStars:'')+exBadge(x,unlocked)+(x.species?'':moveBadge(level))+'</span>'
 }
 document.addEventListener('load',event=>{
-  if(event.target.matches?.('.face img'))event.target.parentElement.classList.add('loaded')
+  if(event.target.matches?.('.face img,.levelPicker img'))event.target.parentElement.classList.add('loaded')
 },true)
 document.addEventListener('error',event=>{
   const image=event.target
-  if(!image.matches?.('.face img'))return
+  if(!image.matches?.('.face img,.levelPicker img'))return
   const host='https://pomasters.github.io/SyncPairsTracker/'
   if(image.src.startsWith(host))image.src=image.src.replace(host,'https://raw.githubusercontent.com/pomasters/SyncPairsTracker/main/')
   else image.remove()
@@ -1633,27 +1642,74 @@ function picker(t,j){
   $('#pickSource').onchange=$('#pickUsage').onchange=$('#pickRole').onchange=$('#pickType').onchange=$('#find').oninput=filter
   filter();$('#find').focus()
 }
+function levelPicker(rosterLevel,planned){
+  const choice=n=>'<button type="button" value="'+n+'" aria-pressed="'+(planned===String(n))+'">'+
+    moveBadge(n||rosterLevel)+(n?'':'Use roster')+'</button>'
+  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">Planned move level</span>'+
+    '<button type="button" id="level" aria-expanded="false" aria-controls="levelOptions"></button></div>'+
+    '<div id="levelOptions" role="group" aria-labelledby="levelLabel" hidden>'+
+    Array.from({length:10},(_,i)=>choice(i+1)).join('')+choice('')+'</div></div>'
+}
+function bindLevelPicker(trigger,rosterLevel,planned,preview){
+  const panel=$('#levelOptions'),buttons=[...panel.children]
+  function select(value){
+    trigger.value=value
+    trigger.innerHTML=moveBadge(value||rosterLevel)
+    trigger.setAttribute('aria-label','Planned move level, '+(value?'':'use roster, ')+levelLabel(value||rosterLevel))
+    for(const button of buttons)button.setAttribute('aria-pressed',String(button.value===value))
+  }
+  function expand(open){
+    panel.hidden=!open
+    trigger.setAttribute('aria-expanded',String(open))
+    if(open)buttons.find(b=>b.value===trigger.value)?.focus()
+  }
+  select(planned)
+  trigger.onclick=()=>expand(panel.hidden)
+  buttons.forEach((button,i)=>{
+    button.onclick=()=>{
+      select(button.value)
+      expand(false)
+      trigger.focus()
+      preview()
+    }
+    button.onkeydown=e=>{
+      const step={ArrowDown:5,ArrowUp:-5,ArrowLeft:-1,ArrowRight:1}[e.key]
+      if(!step)return
+      e.preventDefault()
+      buttons[Math.max(0,Math.min(10,i+step))].focus()
+    }
+  })
+  const picker=trigger.closest('.levelPicker')
+  picker.onkeydown=e=>{
+    if(e.key==='Escape'&&!panel.hidden){
+      e.preventDefault()
+      expand(false)
+      trigger.focus()
+    }
+  }
+  picker.onfocusout=e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))expand(false)}
+}
 function editMember(t,j){
   const k=t.keys[j],x=byKey.get(k),v=ratingFor(x),m=t.members[k]||{}
   const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))
   const plannedEX=m.ex??(v?.stars===6)
   openEditor(portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
-    (x.species?'':'<p>Changes apply only to this team.</p><label>Planned move level <select id="level">'+options(['Use roster',...Array.from({length:10},(_,i)=>levelLabel(i+1))],m.level?levelLabel(m.level):'Use roster')+'</select></label>')+
+    (x.species?'':'<p>Changes apply only to this team.</p>'+levelPicker(v?.level||1,m.level||''))+
     (canEX?'<label><input id="ex" type="checkbox" '+(plannedEX?'checked':'')+'> Plan EX</label>':'')+
     (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> Plan EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
     '<label>Target <select id="target">'+options([1,2,3],t.targets[j])+'</select></label>'+
     '<button class="primary">Save</button> <button id="replace">Replace</button> <button id="remove">Remove</button>')
   const level=$('#level'),ex=$('#ex'),exr=$('#exr')
   function preview(){
-    $('article .face').outerHTML=portrait(x,level?.selectedIndex||v?.level,exr?.checked??false,ex?.checked)
+    $('article .face').outerHTML=portrait(x,level?.value||v?.level,exr?.checked??false,ex?.checked)
   }
-  if(level)level.onchange=preview
+  if(level)bindLevelPicker(level,v?.level||1,m.level||'',preview)
   if(ex)ex.onchange=preview
   if(exr)exr.onchange=preview
   $('#remove').onclick=()=>removePair(t,j)
   $('#replace').onclick=()=>picker(t,j)
   $('article .primary').onclick=()=>{
-    if(level)t.members[k]={level:level.selectedIndex?String(level.selectedIndex):'',ex:ex?.checked??false,exr:exr?.checked??false}
+    if(level)t.members[k]={level:level.value,ex:ex?.checked??false,exr:exr?.checked??false}
     const dest=t.targets.indexOf(Number($('#target').value))
     ;[t.targets[j],t.targets[dest]]=[t.targets[dest],t.targets[j]]
     finish()
