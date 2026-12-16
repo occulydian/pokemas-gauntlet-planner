@@ -1222,7 +1222,7 @@ function renderGauge(){
     </select></div>
     <div id="gToggles">
       <label><input id="gAuto" type="checkbox">Auto-spend</label>
-      ${freeOpeners.has(arena.name)||arena.name==='Regirock'?'<label><input id="gFree" type="checkbox">Test free moves</label>':''}
+      ${freeOpeners.has(arena.name)||arena.name==='Regirock'?'<label><input id="gFree" type="checkbox">Enable free moves</label>':''}
       ${gauge.passive?`<label><input type="checkbox" id="${gauge.passive.id}" ${gauge.weather?'checked':''}>${gauge.passive.weather} · ${gauge.passive.name} <span id="gFactor"></span></label>`:''}
       ${arena.name==='Tornadus'&&gauge.passive?'<small>Toggle rain when it starts or ends.</small>':''}
       <label title="1.5× refill for 50 battle seconds"><input id="gBoost" type="checkbox">Gauge Acceleration (1.5×) <span id="gRemaining"></span></label>
