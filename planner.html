@@ -957,6 +957,11 @@ function plannedMove(){
     for(let step=0;step<loop.length;step++){
       const raw=loop[index++%loop.length]
       name=raw.replace(/[*!]/g,'')
+      // After two Hurricanes Tornadus checks for rain on every turn.
+      if(name==='Rain Dance'&&gauge.weather){
+        name='Hurricane'
+        index--
+      }
       const uses=gauge.uses[name]||0
       if(raw.endsWith('*')||raw==='Heat Wave!'){
         const limit=({ 'Double Team':actor==='Latias'?Infinity:2,'Flame Charge':3,'Air Cutter':2,
@@ -975,15 +980,24 @@ const rotations=bulu.bars.map(bar=>{
     Object.fromEntries(text.split('\n')[1].split(' | ').map(entry=>entry.split(': '))))
 })
 const accelerationSeconds=50
-// Moltres is alone, so the conditional passive adds its level / 4.
-const sunLevels=catalog.bosses.find(b=>b.name==='Moltres').bars.map(bar=>{
-  const skill=bar.patterns.Moltres.skills.find(text=>text.startsWith('Speeding Sun '))
-  return Number(skill.match(/Speeding Sun (\d+)/)[1])
-})
-function sunFactor(){
-  return 1+sunLevels[gauge.phase]/4
+// Conditional gauge passives add level / 4 divided by active team size.
+function weatherPassive(){
+  const pattern=gauge.arena.bars[gauge.phase].patterns[gauge.arena.name]
+  const skill=pattern.skills.find(s=>/^(Speeding Sun|Racing Rain) /.test(s))
+  if(!skill)return null
+  const [name,level]=skill.match(/^(?:Speeding Sun|Racing Rain) (\d+)/)
+  const rain=name.startsWith('Racing Rain')
+  return {name,level:Number(level),id:rain?'gRain':'gSun',weather:rain?'Rainy Weather':'Sunny Weather'}
 }
-const gauge={sunny:false,autoSpeed:true,ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:false,boost:0,arena:bulu,sides:new Set(),phase:0,pace:1,amount:gaugeStarts.get(bulu),started:null,frame:0,auto:true,half:false,count:4,last:''}
+function weatherFactor(){
+  return 1+gauge.passive.level/(4*(1+gauge.sides.size))
+}
+function startWeather(){
+  gauge.passive=weatherPassive()
+  const pattern=gauge.arena.bars[gauge.phase].patterns[gauge.arena.name]
+  gauge.weather=!!gauge.passive&&pattern.start.includes(gauge.passive.weather)
+}
+const gauge={passive:null,weather:false,autoSpeed:true,ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:false,boost:0,arena:bulu,sides:new Set(),phase:0,pace:1,amount:gaugeStarts.get(bulu),started:null,frame:0,auto:true,half:false,count:4,last:''}
 function upcoming(){
   if(!gauge.count)return {}
   if(gauge.arena!==bulu)return plannedMove()
@@ -1042,7 +1056,7 @@ function baseRate(){
   })
   speeds.sort((a,b)=>b-a)
   const weighted=speeds.reduce((total,speed,i)=>total+speed*(3-i),0)/3
-  return (750+weighted)/7500*gauge.pace*(gauge.sunny?sunFactor():1)
+  return (750+weighted)/7500*gauge.pace*(gauge.weather?weatherFactor():1)
 }
 function spendMove(skip=false){
   const {name,cost,actor,i,plan,index}=upcoming()
@@ -1109,6 +1123,7 @@ function paintGauge(){
   $('#gTime').textContent=sync?'Tap Queue sync when the opponent queues it.':
     cost==null?'Unknown cost. Adjust manually and skip.':value>=cost?'Move ready':
     secondsUntil(cost-value).toFixed(2)+' s until affordable'
+  if(gauge.passive)$('#gFactor').textContent='('+Number(weatherFactor().toFixed(3))+'×)'
   $('#gRate').textContent=gaugeRate().toFixed(4)
   $('#gBoost').checked=gauge.boost>0
   $('#gRemaining').textContent=gauge.boost>0?Math.ceil(gauge.boost)+'s':''
@@ -1126,8 +1141,9 @@ function renderOrder(){
 }
 function resetGauge(arena){
   pauseGauge()
-  Object.assign(gauge,{arena,sunny:arena.name==='Moltres',sides:new Set(arena.sides),phase:0,count:4,half:false,last:'',
+  Object.assign(gauge,{arena,sides:new Set(arena.sides),phase:0,count:4,half:false,last:'',
     ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:false,boost:0,amount:gaugeStarts.get(arena)??0})
+  startWeather()
   setupRotation()
   renderGauge()
 }
@@ -1142,7 +1158,8 @@ function renderGauge(){
     </select></div>
     <div id="gToggles">
       <label><input id="gAuto" type="checkbox">Auto-spend</label>
-      ${arena.name==='Moltres'?`<label><input type="checkbox" id="gSun" ${gauge.sunny?'checked':''}>Sunny Weather · Speeding Sun ${sunLevels[gauge.phase]} (${sunFactor()}×)</label>`:''}
+      ${gauge.passive?`<label><input type="checkbox" id="${gauge.passive.id}" ${gauge.weather?'checked':''}>${gauge.passive.weather} · ${gauge.passive.name} <span id="gFactor"></span></label>`:''}
+      ${arena.name==='Tornadus'&&gauge.passive?'<small>Toggle rain when it starts or ends.</small>':''}
       <label title="1.5× refill for 50 battle seconds"><input id="gBoost" type="checkbox">Gauge Acceleration (1.5×) <span id="gRemaining"></span></label>
     </div>
     <p>HP bar ${bar.number} of ${arena.bars.length} · Speed ${bar.stats.speed} · <span id="gRate">${gaugeRate().toFixed(4)}</span> gauge/s</p>
@@ -1202,7 +1219,7 @@ function renderGauge(){
     select.value=rank
     select.nextElementSibling.textContent=speedFactors[rank+6]+'×'
   }
-  if($('#gSun'))$('#gSun').onchange=e=>changeGauge(()=>gauge.sunny=e.target.checked)
+  if(gauge.passive)document.getElementById(gauge.passive.id).onchange=e=>changeGauge(()=>gauge.weather=e.target.checked)
   $('#gAutoSpeed').checked=gauge.autoSpeed
   $('#gAutoSpeed').onchange=e=>gauge.autoSpeed=e.target.checked
   document.querySelectorAll('#gauge [data-rank]').forEach(select=>{
@@ -1225,9 +1242,9 @@ function renderGauge(){
     gauge.half=e.target.checked
     transitionSpeed('half_hp')
     document.querySelectorAll('#gauge [data-rank]').forEach(showRank)
-    if(gauge.half&&bar.patterns.Moltres?.half_hp.includes('Sunny Weather')){
-      gauge.sunny=true
-      $('#gSun').checked=true
+    if(gauge.half&&gauge.passive&&bar.patterns[arena.name].half_hp.includes(gauge.passive.weather)){
+      gauge.weather=true
+      document.getElementById(gauge.passive.id).checked=true
     }
     setupRotation()
     if(grantsAcceleration("half_hp"))gauge.boost=gauge.half?accelerationSeconds:0
@@ -1258,7 +1275,7 @@ function renderGauge(){
     pauseGauge()
     gauge.half=false
     gauge.phase++
-    gauge.sunny=arena.name==='Moltres'
+    startWeather()
     transitionSpeed('start')
     gauge.uses={}
     setupRotation()
