@@ -335,6 +335,8 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #gauge #gStart{width:80px;padding:8px}
 #gauge input[type=checkbox]{accent-color:var(--link);width:20px;height:20px;margin:0}
 #gStatus{min-height:40px;white-space:nowrap;cursor:pointer}
+#gToggles{display:flex;flex-wrap:wrap;gap:0 20px;margin:10px 0;padding:0 12px;background:#e2f4ef;border-radius:10px}
+#gToggles label{cursor:pointer}
 #gControls{display:flex;gap:4px 16px;flex-wrap:wrap;justify-content:space-between;margin-top:10px}
 #gPlay{color:#153533;background:#ffcf62}
 #runStats{background:var(--surface);border:1px solid var(--line);padding:14px;border-radius:14px;margin-bottom:14px;font-size:14px}
@@ -1088,6 +1090,10 @@ function renderGauge(){
     <div class="line"><select id="gArena" aria-label="Legendary arena">${options(catalog.bosses.map(b=>b.name).sort(),arena.name)}</select><select class="tag" id="gStatus" aria-label="Battle speed">
       <option value="1">1×</option><option value="2">2×</option><option value="3">3×</option>
     </select></div>
+    <div id="gToggles">
+      <label><input id="gAuto" type="checkbox">Auto-spend</label>
+      <label title="1.5× refill for 50 battle seconds"><input id="gBoost" type="checkbox">Gauge Acceleration (1.5×) <span id="gRemaining"></span></label>
+    </div>
     <p>HP bar ${bar.number} of ${arena.bars.length} · Speed ${bar.stats.speed} · <span id="gRate">${gaugeRate().toFixed(4)}</span> gauge/s</p>
     ${unknownStart?`<label>Starting gauge <input id="gStart" type="number" min="0" max="6" step="any" required value="${gaugeStarts.get(arena)??0}"></label>
     <small>Starting gauge unknown. Editing this estimate restarts the battle.</small>`:''}
@@ -1101,9 +1107,7 @@ function renderGauge(){
     <div class="gActions"><button class="primary" id="gPlay"></button>
       <button id="gNext" ${gauge.phase===arena.bars.length-1?'disabled':''}>Next HP bar</button></div>
     <div id="gControls">
-      <label title="1.5× refill for 50 battle seconds"><input id="gBoost" type="checkbox">Gauge Acceleration (1.5×) <span id="gRemaining"></span></label>
       <label><input id="gHalf" type="checkbox">HP ≤ 50%</label>
-      <label><input id="gAuto" type="checkbox">Auto-spend</label>
       <label>Sync countdown <select id="gCount"><option>4</option><option>3</option><option>2</option><option>1</option><option value="0">Sync</option></select></label>
       ${arena.name==='Tornadus'?'<label><input id="gParalyzed" type="checkbox">Paralyzed</label>':''}
       <button id="gSkip">Skip move</button>
@@ -2423,7 +2427,10 @@ async function restore(event){
   }catch{notify('Could not restore. Choose an original full CSV backup or a legacy plan JSON with its matching roster. Older CSV reports cannot be restored.')}
 }
 setup()
+const requestedArena=new URLSearchParams(location.search).get('arena')
+const linkedArena=openGauge&&catalog.bosses.find(b=>b.name===requestedArena)
 switchTab(openGauge?5:3)
+if(linkedArena)resetGauge(linkedArena)
 
 function assert(ok,msg){if(!ok)throw Error(msg)}
 
