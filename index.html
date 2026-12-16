@@ -1861,18 +1861,16 @@ function showSolos(){
     (retrieving?'Retrieving…':'Retrieve')+'</button>'
   const taken=assignments()
   const cards=[]
-  const summary=!state.roster?'Import your sync pair roster to check solo investment.':
-    !arenas.length?'Choose an arena in Teams.':!arenas.some(b=>soloIndex.has(b)||pendingSolos.has(b)||soloErrors.has(b))?
-    'Retrieve clears for this '+(wholeRotation?'rotation':'arena.'):''
-  const groups=summary?[]:arenas.map(boss=>{
+  const hasResults=state.roster&&arenas.some(b=>soloIndex.has(b)||pendingSolos.has(b)||soloErrors.has(b))
+  const groups=!hasResults?[]:arenas.map(boss=>{
     const names=soloIndex.get(boss)
-    const {available,missed}=arenaSolos(names,taken)
+    const {available}=arenaSolos(names,taken)
     const status=pendingSolos.has(boss)?'Loading clears…':soloErrors.has(boss)?
       'Could not retrieve solos. Try again.'+(names?' Showing previous results.':''):
       !names?'Select Retrieve to load clears.':!available.length?'No available solos.':''
-    const count=names?available.length+' available'+(missed?' · '+missed+' unmatched':''):''
-    return {boss,available,status,count}
+    return {boss,available,status}
   })
+  const messages=groups.filter(g=>g.status).map(g=>esc(g.boss)+' · '+g.status).join(' · ')
   let sections=''
   if(groups.length&&wholeRotation){
     const rows=new Map()
@@ -1882,10 +1880,8 @@ function showSolos(){
         rows.get(pair.key).byBoss.set(boss,clear)
       }
     }
-    const messages=groups.filter(g=>g.status).map(g=>esc(g.boss)+' · '+g.status).join(' · ')
-    const headers=groups.map(g=>'<div>'+esc(g.boss)+'<span>'+g.count+'</span></div>').join('')
+    const headers=groups.map(g=>'<div>'+esc(g.boss)+'</div>').join('')
     sections='<div class="matrix" style="--n:'+groups.length+'">'+
-      (messages?'<p role="status">'+messages+'</p>':'')+
       '<div class="mRow mHead"><div>Sync pair</div>'+headers+'</div>'+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
         '<div class="mRow"><div class="mUnit">'+portrait(pair)+'<b>'+esc(pair.name)+'</b></div>'+
@@ -1898,8 +1894,8 @@ function showSolos(){
             '<button aria-label="Add '+esc(pair.name)+' to '+esc(boss)+'">Add</button></div>'
         }).join('')+'</div>').join('')+'</div>'
   }else if(groups.length){
-    const {boss,available,count,status}=groups[0]
-    sections='<small class="soloControls" role="status">'+count+' '+status+'</small>'+available.map(item=>{
+    const {boss,available}=groups[0]
+    sections=available.map(item=>{
       cards.push({boss,pair:item.pair})
       return soloCard(item)
     }).join('')
@@ -1907,7 +1903,8 @@ function showSolos(){
   board.innerHTML='<div class="soloControls"><label>Arena <select id="soloArena">'+
     '<option value="rotation" '+(wholeRotation?'selected':'')+'>Current rotation</option>'+
     state.rotation.map((b,i)=>b==='Unassigned'?'':'<option value="'+i+'" '+(!wholeRotation&&active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
-    '</select></label><small>'+(summary||'Matches move level, rarity and EX Role. Power-ups are assumed. Lower grid energy breaks ties.')+'</small></div><small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a> · Created by Maelmc · Maintained by Naomi</small>'+sections
+    '</select></label></div><small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small>'+
+    sections+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
   $('#soloArena').onchange=e=>{
     wholeRotation=e.target.value==='rotation'
     if(!wholeRotation)active=Number(e.target.value)
