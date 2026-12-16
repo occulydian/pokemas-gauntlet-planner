@@ -902,7 +902,7 @@ function renderEggs(terms){
 
 const openGauge=new URLSearchParams(location.search).get('test')==='gauge'
 const bulu=catalog.bosses.find(b=>b.name==='Tapu Bulu')
-const knownStarts=new Map([['Tapu Bulu',1.5],['Entei',2.75],['Azelf',2.75],['Cobalion',1.5],['Cresselia',2]])
+const knownStarts=new Map([['Tapu Bulu',1.5],['Entei',2.75],['Azelf',2.75],['Cobalion',1.5],['Cresselia',2],['Latias',0.6],['Latios',0.85],['Moltres',1.5]])
 const gaugeStarts=new Map(catalog.bosses.filter(b=>knownStarts.has(b.name)).map(b=>[b,knownStarts.get(b.name)]))
 // Standard costs from Bulbapedia's List of moves in Pokémon Masters EX.
 // Enemy variants and decisions based on target status are estimates.
@@ -975,7 +975,15 @@ const rotations=bulu.bars.map(bar=>{
     Object.fromEntries(text.split('\n')[1].split(' | ').map(entry=>entry.split(': '))))
 })
 const accelerationSeconds=50
-const gauge={autoSpeed:true,ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:false,boost:0,arena:bulu,sides:new Set(),phase:0,pace:1,amount:gaugeStarts.get(bulu),started:null,frame:0,auto:true,half:false,count:4,last:''}
+// Moltres is alone, so the conditional passive adds its level / 4.
+const sunLevels=catalog.bosses.find(b=>b.name==='Moltres').bars.map(bar=>{
+  const skill=bar.patterns.Moltres.skills.find(text=>text.startsWith('Speeding Sun '))
+  return Number(skill.match(/Speeding Sun (\d+)/)[1])
+})
+function sunFactor(){
+  return 1+sunLevels[gauge.phase]/4
+}
+const gauge={sunny:false,autoSpeed:true,ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:false,boost:0,arena:bulu,sides:new Set(),phase:0,pace:1,amount:gaugeStarts.get(bulu),started:null,frame:0,auto:true,half:false,count:4,last:''}
 function upcoming(){
   if(!gauge.count)return {}
   if(gauge.arena!==bulu)return plannedMove()
@@ -1000,11 +1008,11 @@ function speedRank(actor){
   return gauge.ranks.get(actor)??0
 }
 function rankPicker(actor,index){
-  const choices=speedFactors.map((factor,i)=>{
-    const rank=i-6
-    return `<option value="${rank}" ${rank===speedRank(actor)?'selected':''}>${rank>0?'+':''}${rank} · ${factor}×</option>`
+  const choices=speedFactors.map((_,i)=>{
+    const rank=6-i
+    return `<option value="${rank}" ${rank===speedRank(actor)?'selected':''}>${rank>0?'+':''}${rank}</option>`
   })
-  return `<select data-rank="${index}" aria-label="${esc(actor.name)} Speed rank">${choices.join('')}</select>`
+  return `<select data-rank="${index}" aria-label="${esc(actor.name)} Speed rank">${choices.join('')}</select><small data-factor="${index}">${speedFactors[speedRank(actor)+6]}×</small>`
 }
 function transitionSpeed(event){
   const {arena,phase,ranks,halfRanks}=gauge
@@ -1034,7 +1042,7 @@ function baseRate(){
   })
   speeds.sort((a,b)=>b-a)
   const weighted=speeds.reduce((total,speed,i)=>total+speed*(3-i),0)/3
-  return (750+weighted)/7500*gauge.pace
+  return (750+weighted)/7500*gauge.pace*(gauge.sunny?sunFactor():1)
 }
 function spendMove(skip=false){
   const {name,cost,actor,i,plan,index}=upcoming()
@@ -1118,7 +1126,7 @@ function renderOrder(){
 }
 function resetGauge(arena){
   pauseGauge()
-  Object.assign(gauge,{arena,sides:new Set(arena.sides),phase:0,count:4,half:false,last:'',
+  Object.assign(gauge,{arena,sunny:arena.name==='Moltres',sides:new Set(arena.sides),phase:0,count:4,half:false,last:'',
     ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:false,boost:0,amount:gaugeStarts.get(arena)??0})
   setupRotation()
   renderGauge()
@@ -1134,6 +1142,7 @@ function renderGauge(){
     </select></div>
     <div id="gToggles">
       <label><input id="gAuto" type="checkbox">Auto-spend</label>
+      ${arena.name==='Moltres'?`<label><input type="checkbox" id="gSun" ${gauge.sunny?'checked':''}>Sunny Weather · Speeding Sun ${sunLevels[gauge.phase]} (${sunFactor()}×)</label>`:''}
       <label title="1.5× refill for 50 battle seconds"><input id="gBoost" type="checkbox">Gauge Acceleration (1.5×) <span id="gRemaining"></span></label>
     </div>
     <p>HP bar ${bar.number} of ${arena.bars.length} · Speed ${bar.stats.speed} · <span id="gRate">${gaugeRate().toFixed(4)}</span> gauge/s</p>
@@ -1188,6 +1197,12 @@ function renderGauge(){
     else gauge.sides.delete(side)
   }))
   const actors=[arena,...arena.sides]
+  function showRank(select){
+    const rank=speedRank(actors[select.dataset.rank])
+    select.value=rank
+    select.nextElementSibling.textContent=speedFactors[rank+6]+'×'
+  }
+  if($('#gSun'))$('#gSun').onchange=e=>changeGauge(()=>gauge.sunny=e.target.checked)
   $('#gAutoSpeed').checked=gauge.autoSpeed
   $('#gAutoSpeed').onchange=e=>gauge.autoSpeed=e.target.checked
   document.querySelectorAll('#gauge [data-rank]').forEach(select=>{
@@ -1195,6 +1210,7 @@ function renderGauge(){
     select.onchange=()=>changeGauge(()=>{
       gauge.ranks.set(actor,Number(select.value))
       gauge.halfRanks.delete(actor)
+      showRank(select)
     })
   })
   $('#gStatus').value=gauge.pace
@@ -1208,9 +1224,11 @@ function renderGauge(){
   $('#gHalf').onchange=e=>changeGauge(()=>{
     gauge.half=e.target.checked
     transitionSpeed('half_hp')
-    document.querySelectorAll('#gauge [data-rank]').forEach(select=>{
-      select.value=speedRank(actors[select.dataset.rank])
-    })
+    document.querySelectorAll('#gauge [data-rank]').forEach(showRank)
+    if(gauge.half&&bar.patterns.Moltres?.half_hp.includes('Sunny Weather')){
+      gauge.sunny=true
+      $('#gSun').checked=true
+    }
     setupRotation()
     if(grantsAcceleration("half_hp"))gauge.boost=gauge.half?accelerationSeconds:0
     renderOrder()
@@ -1240,6 +1258,7 @@ function renderGauge(){
     pauseGauge()
     gauge.half=false
     gauge.phase++
+    gauge.sunny=arena.name==='Moltres'
     transitionSpeed('start')
     gauge.uses={}
     setupRotation()
