@@ -331,7 +331,9 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #gArena{font-size:17px;font-weight:700;flex:1;max-width:260px}
 #gOrder{margin:14px 0;border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}
 #gOrder p{white-space:pre-line}
-#gSides{display:flex;flex-wrap:wrap;gap:0 12px}
+#gSides,.gRanks{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
+#gauge [data-rank]{padding:8px 4px;min-height:40px}
+#gSides .line{flex-wrap:wrap;gap:4px 10px}
 #gauge #gStart{width:80px;padding:8px}
 #gauge input[type=checkbox]{accent-color:var(--link);width:20px;height:20px;margin:0}
 #gStatus{min-height:40px;white-space:nowrap;cursor:pointer}
@@ -970,7 +972,7 @@ const rotations=bulu.bars.map(bar=>{
     Object.fromEntries(text.split('\n')[1].split(' | ').map(entry=>entry.split(': '))))
 })
 const accelerationSeconds=50
-const gauge={uses:{},paralyzed:false,boost:0,arena:bulu,sides:new Set(),phase:0,pace:1,amount:gaugeStarts.get(bulu),started:null,frame:0,auto:true,half:false,count:4,last:''}
+const gauge={autoSpeed:true,ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:false,boost:0,arena:bulu,sides:new Set(),phase:0,pace:1,amount:gaugeStarts.get(bulu),started:null,frame:0,auto:true,half:false,count:4,last:''}
 function upcoming(){
   if(!gauge.count)return {}
   if(gauge.arena!==bulu)return plannedMove()
@@ -989,8 +991,44 @@ function secondsUntil(points){
   const normal=points/baseRate()
   return normal-0.5*Math.min(normal/1.5,gauge.boost/gauge.pace)
 }
+// Community Speed multipliers, indexed by rank + 6.
+const speedFactors=[0.38,0.41,0.45,0.5,0.55,0.66,1,1.5,1.8,2,2.2,2.4,2.6]
+function speedRank(actor){
+  return gauge.ranks.get(actor)??0
+}
+function rankPicker(actor,index){
+  const choices=speedFactors.map((factor,i)=>{
+    const rank=i-6
+    return `<option value="${rank}" ${rank===speedRank(actor)?'selected':''}>${rank>0?'+':''}${rank} · ${factor}×</option>`
+  })
+  return `<select data-rank="${index}" aria-label="${esc(actor.name)} Speed rank">${choices.join('')}</select>`
+}
+function transitionSpeed(event){
+  const {arena,phase,ranks,halfRanks}=gauge
+  if(event==='half_hp'&&!gauge.half){
+    // Undo only the automatic change, including where the rank hit the cap.
+    for(const [actor,previous] of halfRanks)ranks.set(actor,previous)
+    halfRanks.clear()
+    return
+  }
+  halfRanks.clear()
+  if(!gauge.autoSpeed)return
+  const text=arena.bars[phase].patterns[arena.name][event]
+  if(/opponent's speed/i.test(text))return
+  const match=text.match(/Speed ([+-]\d+)|([+-]\d+) Speed/i)
+  if(!match)return
+  const delta=Number(match[1]||match[2])
+  const targets=/all allies/i.test(text)?[arena,...gauge.sides]:[arena]
+  for(const actor of targets){
+    if(event==='half_hp')halfRanks.set(actor,speedRank(actor))
+    ranks.set(actor,Math.max(-6,Math.min(6,speedRank(actor)+delta)))
+  }
+}
 function baseRate(){
-  const speeds=[gauge.arena.bars[gauge.phase].stats.speed,...Array.from(gauge.sides,s=>s.stats.speed)]
+  const speeds=[gauge.arena,...gauge.sides].map(actor=>{
+    const stats=actor===gauge.arena?actor.bars[gauge.phase].stats:actor.stats
+    return stats.speed*speedFactors[speedRank(actor)+6]
+  })
   speeds.sort((a,b)=>b-a)
   const weighted=speeds.reduce((total,speed,i)=>total+speed*(3-i),0)/3
   return (750+weighted)/7500*gauge.pace
@@ -1077,7 +1115,7 @@ function renderOrder(){
 function resetGauge(arena){
   pauseGauge()
   Object.assign(gauge,{arena,sides:new Set(arena.sides),phase:0,count:4,half:false,last:'',
-    uses:{},paralyzed:false,boost:0,amount:gaugeStarts.get(arena)??0})
+    ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:false,boost:0,amount:gaugeStarts.get(arena)??0})
   setupRotation()
   renderGauge()
 }
@@ -1095,9 +1133,13 @@ function renderGauge(){
       <label title="1.5× refill for 50 battle seconds"><input id="gBoost" type="checkbox">Gauge Acceleration (1.5×) <span id="gRemaining"></span></label>
     </div>
     <p>HP bar ${bar.number} of ${arena.bars.length} · Speed ${bar.stats.speed} · <span id="gRate">${gaugeRate().toFixed(4)}</span> gauge/s</p>
+    <div class="gRanks">
+      <label>Speed rank ${rankPicker(arena,0)}</label>
+      <label><input type="checkbox" id="gAutoSpeed">Auto-apply Speed at bar start and 50% HP</label>
+    </div>
     ${unknownStart?`<label>Starting gauge <input id="gStart" type="number" min="0" max="6" step="any" required value="${gaugeStarts.get(arena)??0}"></label>
     <small>Starting gauge unknown. Editing this estimate restarts the battle.</small>`:''}
-    ${arena.sides.length?`<div id="gSides">${arena.sides.map((side,i)=>`<label><input type="checkbox" data-side="${i}" ${gauge.sides.has(side)?'checked':''}>${esc(side.name)} · Speed ${side.stats.speed}</label>`).join('')}</div><small>Include active allies in the estimated refill rate.</small>`:''}
+    ${arena.sides.length?`<div id="gSides">${arena.sides.map((side,i)=>`<div class="line"><label><input type="checkbox" data-side="${i}" ${gauge.sides.has(side)?'checked':''}>${esc(side.name)} · Speed ${side.stats.speed}</label>${rankPicker(side,i+1)}</div>`).join('')}</div><small>Include active allies in the estimated refill rate.</small>`:''}
     <div class="gMeter">
       <b id="gMove" aria-live="polite"></b>
       <div style="display:flex;align-items:baseline;gap:8px"><b id="gAmount"></b> / 6</div>
@@ -1116,7 +1158,7 @@ function renderGauge(){
     </div>
     <div id="gOrder"></div>
     <p>Pause during cutscenes. Advancing an HP bar pauses the timer and keeps the current gauge.</p>
-    <div class="gActions"><button id="gSpend">Spend 0.5 gauge</button><button id="gAdd">Add 0.5 gauge</button></div>
+    <div class="gActions"><button id="gSpend">Spend 0.25 gauge</button><button id="gAdd">Add 0.25 gauge</button></div>
     <small>Based on the single-player formula. Enemy refill and capacity are unverified. Auto-spend uses standard move costs and assumes immediate queueing. Use Skip move or adjust the countdown for interruptions and conditional moves.</small>
   </section>`
   function changeGauge(change){
@@ -1141,6 +1183,16 @@ function renderGauge(){
     if(box.checked)gauge.sides.add(side)
     else gauge.sides.delete(side)
   }))
+  const actors=[arena,...arena.sides]
+  $('#gAutoSpeed').checked=gauge.autoSpeed
+  $('#gAutoSpeed').onchange=e=>gauge.autoSpeed=e.target.checked
+  document.querySelectorAll('#gauge [data-rank]').forEach(select=>{
+    const actor=actors[select.dataset.rank]
+    select.onchange=()=>changeGauge(()=>{
+      gauge.ranks.set(actor,Number(select.value))
+      gauge.halfRanks.delete(actor)
+    })
+  })
   $('#gStatus').value=gauge.pace
   $('#gStatus').onchange=e=>changeGauge(()=>{
     gauge.pace=Number(e.target.value)
@@ -1151,6 +1203,10 @@ function renderGauge(){
   $('#gHalf').checked=gauge.half
   $('#gHalf').onchange=e=>changeGauge(()=>{
     gauge.half=e.target.checked
+    transitionSpeed('half_hp')
+    document.querySelectorAll('#gauge [data-rank]').forEach(select=>{
+      select.value=speedRank(actors[select.dataset.rank])
+    })
     setupRotation()
     if(grantsAcceleration("half_hp"))gauge.boost=gauge.half?accelerationSeconds:0
     renderOrder()
@@ -1180,6 +1236,7 @@ function renderGauge(){
     pauseGauge()
     gauge.half=false
     gauge.phase++
+    transitionSpeed('start')
     gauge.uses={}
     setupRotation()
     if(grantsAcceleration("start"))gauge.boost=accelerationSeconds
@@ -1189,8 +1246,8 @@ function renderGauge(){
   function adjust(delta){
     changeGauge(()=>gauge.amount=Math.min(6,Math.max(0,gauge.amount+delta)))
   }
-  $('#gSpend').onclick=()=>adjust(-0.5)
-  $('#gAdd').onclick=()=>adjust(0.5)
+  $('#gSpend').onclick=()=>adjust(-0.25)
+  $('#gAdd').onclick=()=>adjust(0.25)
   updateGauge()
 }
 
