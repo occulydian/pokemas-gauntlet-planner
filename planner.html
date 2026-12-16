@@ -438,7 +438,8 @@ dialog,textarea{background:var(--surface)}
 .mUnit:after{content:'▾';margin-left:auto}
 .mUnit[aria-expanded=false]:after{content:'▸'}
 .mUnit[aria-expanded=false]~.mCell{display:none}
-.clearLevel{display:block}
+.clearLevel,.lowerClear{display:block}
+.lowerClear{color:var(--muted);margin-top:5px;line-height:1.35;white-space:normal}
 .soloActions{display:grid;justify-items:center;gap:4px}
 .soloActions button{width:100%}
 .soloActions .skipSolo{color:var(--muted);background:transparent}
@@ -2109,7 +2110,7 @@ function parseSolos(text,boss){
   if(!names.size)throw Error('No clears')
   return names
 }
-function chooseClear(rating,clears){
+function rankClears(rating,clears){
   let best
   for(const clear of clears){
     const exact=rating.level===clear.level&&rating.stars===(clear.stars||5)&&
@@ -2123,6 +2124,25 @@ function chooseClear(rating,clears){
     if(!best||(diff>=0&&rank[diff]<best.rank[diff]))best={clear,ready,rank}
   }
   return best
+}
+function chooseClear(rating,clears){
+  const best=rankClears(rating,clears)
+  if(!best?.ready)return best
+  // Match the full investment label, including power-ups omitted by soloRequirement.
+  const investment=c=>c.investment.trim().replace(/\s+/g,' ').toUpperCase()
+  const level=c=>/^[1-9]\d*$/.test(c.pairLevel)?Number(c.pairLevel):Infinity
+  const label=investment(best.clear)
+  let lowest=level(best.clear)
+  if(!Number.isFinite(lowest))return best
+  for(const clear of clears){
+    if(investment(clear)===label&&level(clear)<lowest)lowest=level(clear)
+  }
+  const selected=lowest===level(best.clear)?best:
+    rankClears(rating,clears.filter(c=>investment(c)===label&&level(c)===lowest))
+  // Annotate a copy so the sheet cache stays independent of the current roster.
+  const other=clears.reduce((min,c)=>level(c)>=140&&level(c)<level(min)?c:min,selected.clear)
+  if(level(other)<lowest)selected.clear={...selected.clear,lowerClear:other}
+  return selected
 }
 let wholeRotation=true
 const soloArenas=()=>[...new Set(wholeRotation?state.rotation:[state.rotation[active]])].filter(b=>bosses.includes(b))
@@ -2147,8 +2167,11 @@ function clearLinksHTML(clear){
   return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
 }
 function clearInfo(clear){
+  const other=clear.lowerClear
+  const note=other?'<small class="lowerClear">Also cleared at Lv. '+esc(other.pairLevel)+
+    ' with '+esc(other.investment)+'</small>':''
   return '<b>'+esc(clear.investment)+'</b><small class="clearLevel">'+
-    (clear.pairLevel?'Lv. '+esc(clear.pairLevel):'Level unlisted')+'</small>'+clearLinksHTML(clear)
+    (clear.pairLevel?'Lv. '+esc(clear.pairLevel):'Level unlisted')+'</small>'+clearLinksHTML(clear)+note
 }
 const foldedSolos=new Set()
 function soloActions(pair,boss){
