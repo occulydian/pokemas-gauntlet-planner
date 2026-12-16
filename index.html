@@ -393,21 +393,26 @@ dialog,textarea{background:var(--surface)}
 .mHead>div{padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
 .mHead span{text-align:right;font-size:13px;font-weight:400}
 .mUnit,.mCell{padding:12px 16px;display:flex;gap:12px;align-items:center}
-.mCell{border-left:1px solid var(--line);justify-content:space-between;font-size:14px}
-.mCell button{padding:8px 13px;color:var(--link);border:1px solid var(--line)}
-.mCell b{display:block;line-height:1.6}
-.mCell .clearLinks{gap:12px;font-size:13px}
-.mCell .clearLinks a{padding:3px 0}
-.mCell em{margin:auto;color:var(--muted);font-size:18px}
-.mCell .arenaName{display:none}
+/* Share six tracks per pair so wrapping in one arena moves all columns together. */
+.mCell{display:grid;grid-row:span 6;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);
+  align-items:start;justify-items:center;text-align:center;gap:0;min-width:0;overflow-wrap:anywhere;
+  padding:10px 4px;border-left:1px solid var(--line);font-size:14px}
+.mCell .arenaName{grid-row:1;display:none}
+.mCell b{grid-row:2;line-height:1.5}
+.mCell .clearLevel{grid-row:3;padding:2px 0}
+.mCell .clearLinks{grid-row:4;justify-content:center;align-items:center;gap:6px;font-size:13px;min-height:28px}
+.mCell .clearLinks a{padding:5px 0;white-space:nowrap}
+.mCell .lowerClear{grid-row:5}
+.mCell button{grid-row:6;align-self:end;margin-top:6px;padding:8px 13px;color:var(--link);border:1px solid var(--line)}
+.mCell em{grid-row:2/7;margin:auto;color:var(--muted);font-size:18px}
+@media(max-width:360px){.mCell .clearLinks{gap:4px;font-size:12px}}
 @media(max-width:900px){
 .mRow{grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-bottom:12px}
 .mHead{display:none}
 .mUnit b{flex:1;text-align:center;min-width:0;overflow-wrap:anywhere}
 .mUnit{grid-column:1/-1;padding:8px 12px;background:var(--soft)}
-.mCell{flex-direction:column;gap:5px;text-align:center;padding:10px 2px;font-size:13px}
-.mCell .arenaName{display:block;font-weight:bold;color:var(--link)}
-.mCell .clearLinks{justify-content:center;gap:8px;flex-wrap:wrap}
+.mCell{font-size:13px}
+.mCell .arenaName{display:block;font-weight:bold;color:var(--link);padding-bottom:5px}
 .mCell button{width:82%;padding:6px}
 }
 .soloCredit{display:block;grid-column:1/-1;margin:4px 0 12px}
@@ -440,9 +445,7 @@ dialog,textarea{background:var(--surface)}
 .mPair b{overflow-wrap:anywhere;min-width:0}
 .mPair .skipSolo{padding:9px;font-size:13px}
 @media(max-width:900px){.mPair{grid-column:1/-1}}
-@media(min-width:901px){.mPair{flex-direction:column;padding:0 0 8px}}
-.mCell{min-width:0;overflow-wrap:anywhere;gap:6px;padding-inline:5px}
-.mCell .clearLinks{flex-wrap:wrap;gap:6px}
+@media(min-width:901px){.mPair{grid-row:span 6;flex-direction:column;padding:0 0 8px}}
 
 @media(max-width:600px){.teamSort{grid-column:1/-1}.run:has(.dragTeam){gap:4px}}
 </style>
@@ -2224,7 +2227,7 @@ function showSolos(){
           const start='<div class="mCell"><span class="arenaName">'+esc(boss)+'</span>'
           if(!clear)return start+'<em>—</em></div>'
           cards.push({boss,pair})
-          return start+'<div>'+clearInfo(clear)+'</div><button class="addSolo" aria-label="Add '+esc(pair.name)+' · '+esc(boss)+'">Add</button></div>'
+          return start+clearInfo(clear)+'<button class="addSolo" aria-label="Add '+esc(pair.name)+' · '+esc(boss)+'">Add</button></div>'
         }).join('')+'</div>').join('')+'</div>'
   }
   board.innerHTML='<small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small>'+
