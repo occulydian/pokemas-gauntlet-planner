@@ -996,12 +996,35 @@ function startWeather(){
   const pattern=gauge.arena.bars[gauge.phase].patterns[gauge.arena.name]
   gauge.weather=!!gauge.passive&&pattern.start.includes(gauge.passive.weather)
 }
-const gauge={passive:null,weather:false,autoSpeed:true,ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:new Set(),resistanceGain:0,boost:0,arena:bulu,sides:new Set(),phase:0,pace:1,amount:knownStarts.get(bulu.name),started:null,frame:0,auto:true,half:false,count:4,last:''}
+const gauge={testFree:true,events:newBarEvents(),passive:null,weather:false,autoSpeed:true,ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:new Set(),resistanceGain:0,boost:0,arena:bulu,sides:new Set(),phase:0,pace:1,amount:knownStarts.get(bulu.name),started:null,frame:0,auto:true,half:false,count:4,last:''}
+// Experimental zero-cost triggers reported by players. Keys are HP bar numbers.
+const freeOpeners=new Set(['Cresselia','Latias','Moltres','Raikou','Registeel','Tornadus','Uxie','Terrakion'])
+const freeHalfMoves={
+  Cresselia:{3:'Hyper Beam'},
+  Uxie:{3:'Thunder'},
+  Terrakion:{1:'Swords Dance',2:'Calm Mind',3:'Sacred Sword'}
+}
+function newBarEvents(){
+  return {syncs:0,extra:null,opened:false,halfUsed:false,lastFree:''}
+}
 function upcoming(){
   if(!gauge.count)return {}
-  if(gauge.arena!==bulu)return plannedMove()
-  const name=rotations[gauge.phase][Number(gauge.half)][gauge.count]
-  return {name,cost:moveCosts.get(name)}
+  const {arena,phase,events}=gauge
+  if(arena===bulu){
+    const name=rotations[phase][Number(gauge.half)][gauge.count]
+    return {name,cost:moveCosts.get(name)}
+  }
+  const bar=phase+1
+  const move=events.extra?{name:events.extra,cost:moveCosts.get(events.extra),extra:true}:plannedMove()
+  if(!gauge.testFree)return move
+  const start=bar>=2&&(freeOpeners.has(arena.name)||(arena.name==='Regirock'&&bar===3))
+  const halfMove=freeHalfMoves[arena.name]?.[bar]
+  if(move.extra||(!gauge.half&&!events.opened&&start)||
+    (gauge.half&&!events.halfUsed&&move.name===halfMove)){
+    move.free=true
+    move.cost=0
+  }
+  return move
 }
 function grantsAcceleration(event){
   const pattern=gauge.arena.bars[gauge.phase].patterns[gauge.arena.name]
@@ -1093,10 +1116,15 @@ function baseRate(){
   return (750+weighted)/7500*gauge.pace*(gauge.weather?weatherFactor():1)
 }
 function spendMove(skip=false){
-  const {name,cost,actor,i,plan,index}=upcoming()
+  const {name,cost,actor,i,plan,index,free,extra}=upcoming()
+  const events=gauge.events
+  if(extra)events.extra=null
+  else if(gauge.half)events.halfUsed=true
+  else events.opened=true
   if(!skip){
     gauge.amount-=cost
-    gauge.last=(actor?actor+' · ':'')+name+' (−'+cost+')'
+    gauge.last=(actor?actor+' · ':'')+name+(free?' (free)':' (−'+cost+')')
+    if(free)events.lastFree=name
   }
   if(plan){
     if(!plan.opener)gauge.uses[name]=(gauge.uses[name]||0)+1
@@ -1105,7 +1133,7 @@ function spendMove(skip=false){
     gauge.rotation.turn=i+1
     if(name==='Explosion'&&!skip)gauge.sides.delete(gauge.arena.sides.find(s=>s.name===actor))
   }
-  if(!skip||!plan)gauge.count--
+  if(!skip||gauge.arena===bulu)gauge.count--
 }
 // Settle elapsed time before any control changes the rate or rotation.
 function tickGauge(){
@@ -1131,14 +1159,17 @@ function updateGauge(){
 function paintGauge(){
   tickGauge()
   const running=gauge.started!==null,value=gauge.amount
-  const {name,cost,actor}=upcoming()
+  const {name,cost,actor,free}=upcoming()
   const sync=gauge.count===0
   $('#gPlay').textContent=running?'Pause':'Play'
   if(Number($('#gCount').value)!==gauge.count)$('#gCount').value=gauge.count
   const prefix=gauge.arena.sides.length?actor+' · ':'Next · '
-  const moveLabel=sync?'Sync move ready':prefix+name+' · '+(cost??'?')+' gauge'
+  const moveLabel=sync?'Sync move ready':prefix+name+' · '+(free?'Free (0 gauge)':(cost??'?')+' gauge')
   if($('#gMove').textContent!==moveLabel)$('#gMove').textContent=moveLabel
   $('#gLast').textContent=gauge.last?'Last · '+gauge.last:''
+  const events=gauge.events
+  $('#gFreeNote').textContent=events.lastFree&&!gauge.last.includes('(free)')?'Last free move on this bar · '+events.lastFree:''
+  if($('#gSyncTotal'))$('#gSyncTotal').textContent='Syncs this bar · '+events.syncs
   $('#gSync').hidden=!sync
   $('#gSkip').hidden=sync
   $('#gQueue').hidden=sync||gauge.auto
@@ -1175,7 +1206,7 @@ function renderOrder(){
 }
 function resetGauge(arena){
   pauseGauge()
-  Object.assign(gauge,{arena,sides:new Set(arena.sides),phase:0,count:4,half:false,last:'',
+  Object.assign(gauge,{arena,events:newBarEvents(),sides:new Set(arena.sides),phase:0,count:4,half:false,last:'',
     ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:new Set(),resistanceGain:0,boost:0,amount:knownStarts.get(arena.name)??0})
   startWeather()
   setupRotation()
@@ -1191,6 +1222,7 @@ function renderGauge(){
     </select></div>
     <div id="gToggles">
       <label><input id="gAuto" type="checkbox">Auto-spend</label>
+      ${freeOpeners.has(arena.name)||arena.name==='Regirock'?'<label><input id="gFree" type="checkbox">Test free moves</label>':''}
       ${gauge.passive?`<label><input type="checkbox" id="${gauge.passive.id}" ${gauge.weather?'checked':''}>${gauge.passive.weather} · ${gauge.passive.name} <span id="gFactor"></span></label>`:''}
       ${arena.name==='Tornadus'&&gauge.passive?'<small>Toggle rain when it starts or ends.</small>':''}
       <label title="1.5× refill for 50 battle seconds"><input id="gBoost" type="checkbox">Gauge Acceleration (1.5×) <span id="gRemaining"></span></label>
@@ -1207,7 +1239,7 @@ function renderGauge(){
       <b id="gMove" aria-live="polite"></b>
       <div style="display:flex;align-items:baseline;gap:8px"><b id="gAmount"></b> / 6</div>
       <div id="gProgress" role="slider" tabindex="0" aria-label="Move gauge" title="Drag to adjust gauge" aria-valuemin="0" aria-valuemax="6">${'<span></span>'.repeat(6)}</div>
-      <div id="gTime"></div><div id="gLast"></div>
+      <div id="gTime"></div><div id="gLast"></div><div id="gFreeNote"></div>
     </div>
     <div class="gActions"><button class="primary" id="gPlay"></button>
       <button id="gNext" ${gauge.phase===arena.bars.length-1?'disabled':''}>Next HP bar</button></div>
@@ -1216,6 +1248,7 @@ function renderGauge(){
       <label>Sync countdown <select id="gCount"><option>4</option><option>3</option><option>2</option><option>1</option><option value="0">Sync</option></select></label>
       <button id="gSkip">Skip move</button>
       <button id="gQueue">Queue move</button>
+      ${arena.name==='Uxie'?'<small id="gSyncTotal"></small>':''}
       <button id="gSync" hidden>Queue sync</button>
     </div>
     <div id="gOrder"></div>
@@ -1263,6 +1296,7 @@ function renderGauge(){
   $('#gHalf').checked=gauge.half
   $('#gHalf').onchange=e=>changeGauge(()=>{
     gauge.half=e.target.checked
+    if(gauge.half)gauge.events.opened=true
     if(gauge.half&&bar.patterns[arena.name].half_hp.includes('Cleanses Status'))cleanseParalysis()
     transitionSpeed('half_hp')
     document.querySelectorAll('#gauge [data-rank]').forEach(showRank)
@@ -1285,12 +1319,21 @@ function renderGauge(){
       if(actor.name==='Tornadus')setupRotation()
     })
   }
+  if($('#gFree')){
+    $('#gFree').checked=gauge.testFree
+    $('#gFree').onchange=e=>changeGauge(()=>gauge.testFree=e.target.checked)
+  }
   $('#gAuto').checked=gauge.auto
   $('#gAuto').onchange=e=>changeGauge(()=>gauge.auto=e.target.checked)
   $('#gCount').onchange=e=>changeGauge(()=>gauge.count=Number(e.target.value))
   $('#gSync').onclick=()=>changeGauge(()=>{
     gauge.count=4
     gauge.last='Sync move'
+    gauge.events.syncs++
+    // Uxie's insertions do not consume a position in its regular sequence.
+    if(arena.name==='Uxie'&&gauge.events.syncs===2&&gauge.phase<2){
+      gauge.events.extra=gauge.phase===0?'Power-Up Punch':'Calm Mind'
+    }
     if(bar.patterns[arena.name].skills.some(s=>s.startsWith('Sync Cure:')))cleanseParalysis()
   })
   $('#gSkip').onclick=()=>changeGauge(()=>{if(gauge.count)spendMove(true)})
@@ -1304,6 +1347,7 @@ function renderGauge(){
     pauseGauge()
     gauge.half=false
     gauge.phase++
+    gauge.events=newBarEvents()
     if(arena.bars[gauge.phase].patterns[arena.name].start.includes('Cleanses Status'))cleanseParalysis()
     startWeather()
     transitionSpeed('start')
