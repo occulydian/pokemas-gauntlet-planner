@@ -1,1 +1,8 @@
+__pycache__/
+.venv/
 
+/.test-roster.txt
+
+/tests/fixtures/private/
+/[Ss]ync [Tt]racker*.txt
+/gauntlet-plan*.csv
