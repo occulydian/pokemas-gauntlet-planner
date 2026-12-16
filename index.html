@@ -250,19 +250,15 @@ article>.face{width:64px;height:64px}
 .plannedPair small,.usedPair small{color:inherit}
 .orderActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
 #applySettings:disabled{opacity:.45;cursor:default}
-#heading #settings{margin-left:auto}
 .teamSort{display:flex;align-items:center;gap:4px;min-width:0}
 .teamSort select{padding:9px 6px;flex:1}
 #reverseTeams{font-size:20px;padding:0;width:42px;height:42px}
-#rotationFields label{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#rotationFields select{flex:1;min-width:0}
 #defaultOrder{display:block;margin:6px 0;width:100%}
 #settingsMessage{color:var(--link)}
 @media(max-width:520px){
-  #heading:has(#settings){display:grid;grid-template-columns:auto minmax(0,1fr)}
+  #heading:has(.teamSort){display:grid;grid-template-columns:auto minmax(0,1fr)}
   #heading>.markUsed{grid-column:1/-1;justify-self:start}
-  #heading #settings{margin:0;font-size:12px;padding:10px}
-  #heading:has(#settings) small{text-align:right}
+  #heading:has(.teamSort) small{text-align:right}
 }
 .links .loadSaved,.complete .links .loadSaved{background:#155651;color:white;padding:6px 2px;line-height:1.15}
 .links a{display:grid;place-items:center;line-height:1.2}
@@ -338,7 +334,7 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #gSides .line{flex-wrap:wrap;gap:4px 10px}
 #gauge input[type=checkbox]{accent-color:var(--link);width:20px;height:20px;margin:0}
 #gStatus{min-height:40px;white-space:nowrap;cursor:pointer}
-#gToggles{display:flex;flex-wrap:wrap;gap:0 20px;margin:10px 0;padding:0 12px;background:#e2f4ef;border-radius:10px}
+#gToggles{display:flex;flex-wrap:wrap;gap:0 20px;margin:10px 0;padding:0 12px;background:var(--soft);color:var(--text);border:1px solid var(--line);border-radius:10px}
 #gToggles label{cursor:pointer}
 #gControls{display:flex;gap:4px 16px;flex-wrap:wrap;justify-content:space-between;margin-top:10px}
 #gPlay{color:#153533;background:#ffcf62}
@@ -422,10 +418,39 @@ dialog,textarea{background:var(--surface)}
 .solo>span:nth-child(2){flex:1;min-width:90px}
 .soloCredit{display:block;grid-column:1/-1;margin:4px 0 12px}
 
+
+.top strong{width:auto}
+#mainMenu{position:relative;margin:0;padding:0;border:none;background:transparent}
+#mainMenu summary{cursor:pointer;list-style:none;padding:8px 12px;border:1px solid currentColor;border-radius:10px;font-size:15px}
+#mainMenu summary::-webkit-details-marker{display:none}
+.menuPanel{position:absolute;right:0;top:calc(100% + 6px);width:min(300px,90vw);padding:14px;background:var(--surface);color:var(--text);border-radius:14px;border:1px solid var(--line);box-shadow:0 8px 24px #0003;z-index:50}
+.menuPanel .imports{display:grid;grid-template-columns:1fr;margin-top:12px}
+.menuPanel .imports>*{width:100%;margin:0}
+.menuPanel #settings,.menuPanel #importBtn,#sourceFilter{width:100%}
+.sourceTeam{border:2px solid var(--muted)}
+.dragTeam{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;font-size:22px;padding:3px 9px}
+.dragging{opacity:.45}
+.dropLine{position:fixed;pointer-events:none;height:4px;background:var(--link);border-radius:3px;z-index:60}
+#skippedSolos{grid-column:1/-1;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+#skippedSolos summary{cursor:pointer;font-weight:bold}
+#skippedSolos .line{margin:8px 0}
+.mUnit{border:0;color:inherit;white-space:normal;min-width:0;background:var(--soft)}
+.mUnit:after{content:'▾';margin-left:auto}
+.mUnit[aria-expanded=false]:after{content:'▸'}
+.mUnit[aria-expanded=false]~.mCell{display:none}
+.clearLevel{display:block}
+.soloActions{display:grid;justify-items:center;gap:4px}
+.soloActions button{width:100%}
+.soloActions .skipSolo{color:var(--muted);background:transparent}
+.mCell{min-width:0;overflow-wrap:anywhere;gap:6px;padding-inline:5px}
+.mCell .clearLinks{flex-wrap:wrap;gap:6px}
+@media(max-width:900px){.mCell .soloActions{width:94%}}
+@media(max-width:600px){.teamSort{grid-column:1/-1}.run:has(.dragTeam){gap:4px}}
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
-<div class="imports"><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button id="importBtn">Import from Tracker</button><button id="allRoster" hidden>Use all</button></div><input hidden id="file" type="file" accept=".txt,.json"></div></header>
+<details id="mainMenu"><summary>☰ Menu</summary><div class="menuPanel">
+<button id="settings">Settings</button><div class="imports"><label for="importKind">Import roster</label><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button id="importBtn">Import from Tracker</button><button id="allRoster" hidden>Use all</button></div></div></details><input hidden id="file" type="file" accept=".txt,.json"></div></header>
 <main class="frame">
 <section id="hero">
 
@@ -774,7 +799,14 @@ $('#allRoster').onclick=async()=>{
   notify('All '+(kind==='eggRoster'?'Eggmons':'sync pairs')+' available.')
   save();switchTab(kind==='eggRoster'?1:0)
 }
-$('#importBtn').onclick=()=>$('#file').click()
+const menu=$('#mainMenu')
+document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.open=false})
+document.addEventListener('keydown',e=>{
+  if(menu.open&&e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}
+})
+$('#settings').onclick=()=>{menu.open=false;settings()}
+$('#allRoster').addEventListener('click',()=>menu.open=false)
+$('#importBtn').onclick=()=>{menu.open=false;$('#file').click()}
 $('#file').onchange=async e=>{
   const kind=$('#importKind').value,egg=kind==='eggRoster'
   try{
@@ -1671,6 +1703,7 @@ function saveToLibrary(t,existing=false){
   $('article form').onsubmit=async e=>{
     e.preventDefault()
     const copy=structuredClone(t)
+    delete copy.customRank
     copy.title=$('#savedName').value.trim()
     copy.status=1
     copy.note=$('#savedNote').value
@@ -1688,7 +1721,7 @@ function saveToLibrary(t,existing=false){
 }
 function loadBlocker(t,except){
   if((except??t).boss==='Unassigned')return 'Choose an arena in Teams first.'
-  if(!except&&!state.rotation.includes(t.boss))return "Outside current rotation. Change the rotation in Settings to add this battle."
+  if(!except&&!state.rotation.includes(t.boss))return "Outside current rotation. Use the arena dropdowns in Teams to add this battle."
   const taken=new Set(state.teams.filter(team=>team!==except).flatMap(team=>team.keys.map(key=>byKey.get(key)?.id)))
   for(const key of t.keys.filter(Boolean)){
     const x=byKey.get(key)
@@ -1703,6 +1736,7 @@ async function loadTeam(t,into){
     !await ask('Replace this battle, links and notes with the saved team? It will be marked Planned.','Replace'))return
   const copy=structuredClone(t)
   delete copy.title
+  if(into?.customRank!=null)copy.customRank=into.customRank
   copy.status=1
   if(into&&state.drafts[into.boss]===into){
     copy.boss=into.boss
@@ -1783,7 +1817,12 @@ function savedTeams(){
     })
     const sections=Array.from(groups,([boss,buttons])=>
       '<section class="sourceArena"><h3>'+esc(boss)+'</h3>'+buttons.join('')+'</section>')
-    openEditor('<h2>Save from plan</h2>'+(sections.join('')||'<p>Add pairs to a team first.</p>'))
+    const select='<select id="sourceFilter" aria-label="Filter plan by arena"><option value="">All arenas</option>'+options([...groups.keys()])+'</select>'
+    openEditor('<h2>Save from plan</h2>'+(sections.length?select+sections.join(''):'<p>Add pairs to a team first.</p>'))
+    if(sections.length)$('#sourceFilter').onchange=e=>{
+      for(const section of document.querySelectorAll('.sourceArena'))
+        section.hidden=!!e.target.value&&section.querySelector('h3').textContent!==e.target.value
+    }
     document.querySelectorAll('.sourceTeam').forEach(btn=>btn.onclick=()=>saveToLibrary(rows[btn.dataset.index]))
   }
   const refresh=()=>displaySaved($('#list'),$('#search'))
@@ -1929,7 +1968,7 @@ function battle(t,i,n){
   const kind=creating?'newTeam':'battle'
   const attrs=creating?'aria-label="New team for '+esc(t.boss)+'"':'data-row="'+i+'"'
   return '<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'+
-    '<div class="run">'+heading+
+    '<div class="run">'+(n&&state.teamSort==='custom'?'<button class="dragTeam" aria-label="Reorder team '+n+'" title="Drag or use arrow keys">⠿</button>':'')+heading+
     '<button class="saveTeam" '+(t.keys.some(Boolean)?'':'disabled')+'>'+(creating?'Add team':'Save team')+'</button>'+
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+n)+'">•••</button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
@@ -1951,26 +1990,19 @@ function settings(){
   openEditor('<h2>Companion settings</h2><label class="themeControl"><input type="checkbox" id="darkMode">Dark mode</label><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
-    '<h3>Arena rotation</h3><div id="rotationFields">'+state.rotation.map((b,i)=>
-      '<label>Arena '+(i+1)+'<select>'+options(['Unassigned',...bosses],b)+'</select></label>').join('')+'</div>'+
     '<p id="settingsMessage" role="status"></p><button class="primary" id="applySettings">Save settings</button>'+
     '<h3>Tracker catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
     '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Import your Tracker export to update ownership.</p>'+
-    '<h3>Transfer settings</h3><p>Export the order and rotation shown here. Teams and roster are excluded.</p>'+
+    '<h3>Transfer settings</h3><p>Export the target order. Arena rotation stays in your plan backup.</p>'+
     '<div class="orderActions"><button id="exportSettings">Export settings</button><button id="importSettings">Import settings</button></div>'+
     '<input id="settingsFile" type="file" accept=".json" hidden>')
-  const order=$('#defaultOrder'),lanes=[...document.querySelectorAll('#rotationFields select')]
+  const order=$('#defaultOrder')
   $('#checkCatalog').onclick=async()=>{await catalogReady;checkCatalog(true)}
   updateStatus()
   const message=$('#settingsMessage')
   order.value=state.defaultTargets.join('')
   function read(){
-    const rotation=lanes.map(el=>el.value)
-    if(!validRotation(rotation)){
-      message.textContent='Each named arena can only be selected once.'
-      return
-    }
-    return {version:1,kind:'gauntlet-settings',rotation,defaultTargets:Array.from(order.value,Number)}
+    return {version:1,kind:'gauntlet-settings',defaultTargets:Array.from(order.value,Number)}
   }
   const darkMode=$('#darkMode')
   darkMode.checked=document.documentElement.dataset.theme==='dark'
@@ -1984,11 +2016,10 @@ function settings(){
   $('#applySettings').onclick=()=>{
     const config=read()
     if(!config)return
-    state.rotation=config.rotation
     state.defaultTargets=config.defaultTargets
     setup()
-    active=0
-    finish()
+    save();modal.close()
+    if(tab!==5)render()
   }
   $('#exportSettings').onclick=()=>{
     const config=read()
@@ -2003,9 +2034,8 @@ function settings(){
       if(file.size>16384)throw Error()
       const config=JSON.parse(await file.text())
       if(config.kind!=='gauntlet-settings'||config.version!==1||
-        !validOrder(config.defaultTargets)||!validRotation(config.rotation))throw Error()
+        !validOrder(config.defaultTargets))throw Error()
       order.value=config.defaultTargets.join('')
-      lanes.forEach((el,i)=>el.value=config.rotation[i])
       message.textContent='Review the imported settings, then save to apply.'
     }catch{message.textContent='Invalid settings file. Your settings were kept.'}
   }
@@ -2073,7 +2103,8 @@ function parseSolos(text,boss){
     const req=soloRequirement(row[3]||'')
     if(!label||!req)continue
     if(!names.has(label))names.set(label,[])
-    names.get(label).push({...req,...clearLinks(row),investment:row[3].trim()})
+    names.get(label).push({...req,...clearLinks(row),investment:row[3].trim(),
+      pairLevel:/^Level\s*#?$/i.test(rows[2][4]?.trim())?row[4]?.trim():''})
   }
   if(!names.size)throw Error('No clears')
   return names
@@ -2115,10 +2146,19 @@ function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
   return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
 }
-function soloCard({pair,clear,ready}){
+function clearInfo(clear){
+  return '<b>'+esc(clear.investment)+'</b><small class="clearLevel">'+
+    (clear.pairLevel?'Lv. '+esc(clear.pairLevel):'Level unlisted')+'</small>'+clearLinksHTML(clear)
+}
+const foldedSolos=new Set()
+function soloActions(pair,boss){
+  const label=esc(pair.name)+' · '+esc(boss)
+  return '<div class="soloActions"><button class="addSolo" aria-label="Add '+label+'">Add</button>'+
+    '<button class="skipSolo" aria-label="Skip '+label+'">Skip</button></div>'
+}
+function soloCard({pair,clear,ready},boss){
   return '<div class="solo">'+portrait(pair)+'<span>'+esc(pair.name)+
-    '<small>'+esc(clear.investment)+'</small>'+clearLinksHTML(clear)+'</span>'+
-    (ready?'<button aria-label="Add '+esc(pair.name)+'">Add</button>':'')+'</div>'
+    clearInfo(clear)+'</span>'+(ready?soloActions(pair,boss):'')+'</div>'
 }
 function arenaSolos(names,taken){
   if(!names)return {available:[],missed:0}
@@ -2156,10 +2196,16 @@ function showSolos(){
     (retrieving?'Retrieving…':'Retrieve')+'</button>'
   const taken=assignments()
   const cards=[]
+  const skipped=state.skippedSolos??=[]
+  const skipOpen=$('#skippedSolos')?.open
+  const skipPanel='<details id="skippedSolos" '+(skipOpen?'open':'')+'><summary>Skipped solos ('+skipped.length+')</summary>'+
+    (skipped.length?skipped.map(({key,boss},i)=>'<div class="line"><span>'+esc(byKey.get(key)?.name||key)+' · '+esc(boss)+'</span><button data-restore="'+i+'">Restore</button></div>').join('')+
+    '<button id="restoreSkipped">Restore all</button>':'<small>Skip a clear to set it aside for that arena.</small>')+'</details>'
   const hasResults=state.roster&&arenas.some(b=>soloIndex.has(b)||pendingSolos.has(b)||soloErrors.has(b))
   const groups=!hasResults?[]:arenas.map(boss=>{
     const names=soloIndex.get(boss)
-    const {available}=arenaSolos(names,taken)
+    const hidden=new Set(skipped.filter(s=>s.boss===boss).map(s=>s.key))
+    const available=arenaSolos(names,taken).available.filter(item=>!hidden.has(item.pair.key))
     const status=pendingSolos.has(boss)?'Loading clears…':soloErrors.has(boss)?
       'Could not retrieve solos. Try again.'+(names?' Showing previous results.':''):
       !names?'Select Retrieve to load clears.':!available.length?'No available solos.':''
@@ -2179,27 +2225,41 @@ function showSolos(){
     sections='<div class="matrix" style="--n:'+groups.length+'">'+
       '<div class="mRow mHead"><div>Sync pair</div>'+headers+'</div>'+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
-        '<div class="mRow"><div class="mUnit">'+portrait(pair)+'<b>'+esc(pair.name)+'</b></div>'+
+        '<div class="mRow"><button class="mUnit" data-pair="'+esc(pair.key)+'" aria-expanded="'+!foldedSolos.has(pair.key)+'">'+portrait(pair)+'<b>'+esc(pair.name)+'</b></button>'+
         arenas.map(boss=>{
           const clear=byBoss.get(boss)
           const start='<div class="mCell"><span class="arenaName">'+esc(boss)+'</span>'
           if(!clear)return start+'<em>—</em></div>'
           cards.push({boss,pair})
-          return start+'<div><b>'+esc(clear.investment)+'</b>'+clearLinksHTML(clear)+'</div>'+
-            '<button aria-label="Add '+esc(pair.name)+' to '+esc(boss)+'">Add</button></div>'
+          return start+'<div>'+clearInfo(clear)+'</div>'+soloActions(pair,boss)+'</div>'
         }).join('')+'</div>').join('')+'</div>'
   }else if(groups.length){
     const {boss,available}=groups[0]
     sections=available.map(item=>{
       cards.push({boss,pair:item.pair})
-      return soloCard(item)
+      return soloCard(item,boss)
     }).join('')
   }
   board.innerHTML='<div class="soloControls"><label>Arena <select id="soloArena">'+
     '<option value="rotation" '+(wholeRotation?'selected':'')+'>Current rotation</option>'+
     state.rotation.map((b,i)=>b==='Unassigned'?'':'<option value="'+i+'" '+(!wholeRotation&&active===i?'selected':'')+'>'+esc(b)+'</option>').join('')+
     '</select></label></div><small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small>'+
-    sections+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
+    skipPanel+sections+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
+  function refreshSkip(){save();showSolos()}
+  board.querySelectorAll('[data-restore]').forEach(b=>b.onclick=()=>{
+    skipped.splice(Number(b.dataset.restore),1);refreshSkip()
+  })
+  if($('#restoreSkipped'))$('#restoreSkipped').onclick=()=>{skipped.length=0;refreshSkip()}
+  board.querySelectorAll('.mUnit').forEach(b=>b.onclick=()=>{
+    const key=b.dataset.pair
+    if(foldedSolos.has(key))foldedSolos.delete(key)
+    else foldedSolos.add(key)
+    b.setAttribute('aria-expanded',String(!foldedSolos.has(key)))
+  })
+  board.querySelectorAll('.skipSolo').forEach((button,i)=>button.onclick=()=>{
+    const {boss,pair}=cards[i]
+    skipped.push({boss,key:pair.key});refreshSkip()
+  })
   $('#soloArena').onchange=e=>{
     wholeRotation=e.target.value==='rotation'
     if(!wholeRotation)active=Number(e.target.value)
@@ -2208,7 +2268,7 @@ function showSolos(){
     else showSolos()
   }
   $('#retrieve').onclick=()=>arenas.forEach(retrieveSolos)
-  board.querySelectorAll('.solo button,.mCell button').forEach((button,i)=>button.onclick=()=>{
+  board.querySelectorAll('.addSolo').forEach((button,i)=>button.onclick=()=>{
     const {boss,pair:x}=cards[i]
     if(assignments().has(x.id)||!isOwned(x))return
     state.teams.push(newTeam(boss))
@@ -2220,6 +2280,76 @@ function showSolos(){
 function hasTeamDetails(t){
   return t.note||t.Grids||t.Reference
 }
+function compareTeams(a,b){
+  const direction=state.reverseTeams?-1:1
+  if(state.completedLast&&a.t.status!==b.t.status)return a.t.status-b.t.status
+  if(state.teamSort==='custom'){
+    const diff=(a.t.customRank??Number.MAX_SAFE_INTEGER)-(b.t.customRank??Number.MAX_SAFE_INTEGER)
+    if(diff)return direction*diff
+  }
+  if(state.teamSort==='size'&&a.size!==b.size)return direction*(a.size-b.size)
+  return direction*(a.i-b.i)
+}
+function bindDrag(handle,card){
+  const team=node=>state.teams[Number(node.dataset.row)]
+  function group(){
+    return [...card.parentElement.querySelectorAll('.battle')].filter(node=>
+      node.querySelector('.dragTeam')&&(!state.completedLast||team(node).status===team(card).status))
+  }
+  function move(nodes,to){
+    const from=nodes.indexOf(card)
+    if(to===from||to<0||to>=nodes.length)return
+    nodes.splice(from,1)
+    nodes.splice(to,0,card)
+    const ordered=[...card.parentElement.querySelectorAll('.battle')].filter(node=>node.querySelector('.dragTeam'))
+    let next=0
+    const lane=ordered.map(node=>!state.completedLast||team(node).status===team(card).status?nodes[next++]:node)
+    if(state.reverseTeams)lane.reverse()
+    lane.forEach((node,i)=>team(node).customRank=i)
+    save();teams()
+    handle.focus({preventScroll:true})
+  }
+  handle.onkeydown=e=>{
+    if(!['ArrowUp','ArrowDown'].includes(e.key))return
+    e.preventDefault()
+    const nodes=group()
+    move(nodes,nodes.indexOf(card)+(e.key==='ArrowDown'?1:-1))
+    card.scrollIntoView({block:'nearest'})
+  }
+  handle.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0)return
+    const nodes=group(),others=nodes.filter(node=>node!==card)
+    if(!others.length)return
+    handle.setPointerCapture(e.pointerId)
+    card.classList.add('dragging')
+    const line=document.createElement('div')
+    line.className='dropLine'
+    document.body.append(line)
+    let y=e.clientY,to,frame
+    function draw(){
+      const boxes=others.map(node=>node.getBoundingClientRect())
+      to=boxes.filter(box=>y>box.top+box.height/2).length
+      const box=boxes[to]||boxes.at(-1)
+      Object.assign(line.style,{left:box.left+'px',width:box.width+'px',top:((boxes[to]?box.top:box.bottom)-2)+'px'})
+    }
+    function scrollEdge(){
+      if(!card.isConnected){end();return}
+      const speed=y<90?-9:y>innerHeight-70?9:0
+      if(speed){window.scrollBy(0,speed);draw()}
+      frame=requestAnimationFrame(scrollEdge)
+    }
+    function end(event){
+      cancelAnimationFrame(frame)
+      card.classList.remove('dragging')
+      line.remove()
+      handle.onpointermove=handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=null
+      if(event?.type==='pointerup')move(nodes,to)
+    }
+    handle.onpointermove=event=>{y=event.clientY;draw()}
+    handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=end
+    draw();scrollEdge()
+  }
+}
 function teams(){
   setup()
   // Retire blank placeholders from older plans, keeping annotated drafts.
@@ -2229,8 +2359,8 @@ function teams(){
   dashboard();recoveryControls()
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
-  $('#heading').innerHTML='<h2>Teams</h2><small>'+done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total</small><button id="settings">Settings</button>'+
-    '<div class="teamSort"><select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option></select>'+
+  $('#heading').innerHTML='<h2>Teams</h2><small>'+done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total</small>'+
+    '<div class="teamSort"><select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>'+
     '<button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="'+!!state.reverseTeams+'">'+(state.reverseTeams?'↓':'↑')+'</button></div>'+
     '<label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>'
   function updateOrder(control){
@@ -2240,6 +2370,10 @@ function teams(){
   }
   $('#teamSort').value=state.teamSort||'added'
   $('#teamSort').onchange=e=>{
+    if(e.target.value==='custom'){
+      state.teams.map((t,i)=>({t,i,size:t.keys.filter(Boolean).length}))
+        .sort(compareTeams).forEach(({t},rank)=>t.customRank=rank)
+    }
     state.teamSort=e.target.value
     state.reverseTeams=false
     updateOrder(e.target)
@@ -2253,7 +2387,6 @@ function teams(){
     state.completedLast=e.target.checked
     updateOrder(e.target)
   }
-  $('#settings').onclick=settings
   const board=$('#list')
   const layout=JSON.stringify([state.rotation,hidden])
   if(board.dataset.layout!==layout||!board.firstElementChild?.classList.contains('laneTabs')){
@@ -2292,18 +2425,15 @@ function teams(){
       if(size)entries.push({t,i:index,number:entries.length+1,size})
       else notes.push({t,i:index,number:0})
     })
-    const direction=state.reverseTeams?-1:1
-    entries.sort((a,b)=>{
-      if(state.completedLast&&a.t.status!==b.t.status)return a.t.status-b.t.status
-      if(state.teamSort==='size'&&a.size!==b.size)return direction*(a.size-b.size)
-      return direction*(a.i-b.i)
-    })
+    entries.sort(compareTeams)
     el.querySelector('.boss span').textContent=entries.length
     const items=notes.concat(entries).map(({t,i,number})=>({key:t,html:battle(t,i,number)}))
     if(draft)items.unshift({key:draft,html:battle(draft)})
     syncCards(container,items,(card,t)=>bindTeam(card,t,t===draft))
   })
   function bindTeam(el,t,creating){
+    const handle=el.querySelector('.dragTeam')
+    if(handle)bindDrag(handle,el)
     el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
     el.querySelector('.saveTeam').onclick=()=>{
@@ -2501,6 +2631,7 @@ function exportPlan(){
   for(const card of state.extraCards||[])add('Catalog pair',card.trainerName,card.pokemonName,card)
   add('Backup','Gauntlet Companion','',{
     version:3,rotation:state.rotation,defaultTargets:state.defaultTargets,
+    teamSort:state.teamSort||'added',reverseTeams:!!state.reverseTeams,completedLast:!!state.completedLast,skippedSolos:state.skippedSolos||[],
     roster:state.roster!=null,eggRoster:state.eggRoster!=null,records:rows.length-1
   })
   const quote=value=>'"'+String(value).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
@@ -2543,6 +2674,12 @@ function readBackupCSV(text,check){
     check(validRotation(config.rotation)&&validOrder(config.defaultTargets))
     plan.rotation=config.rotation
     plan.defaultTargets=config.defaultTargets
+    const {teamSort,reverseTeams,completedLast,skippedSolos}=config
+    if(teamSort!==undefined){
+      check(['added','size','custom'].includes(teamSort)&&typeof reverseTeams==='boolean'&&typeof completedLast==='boolean')
+      check(Array.isArray(skippedSolos)&&skippedSolos.every(s=>s&&typeof s.key==='string'&&typeof s.boss==='string'))
+      plan.preferences={teamSort,reverseTeams,completedLast,skippedSolos}
+    }
     plan.drafts={}
   }
   for(const cells of rows.slice(1)){
@@ -2600,6 +2737,7 @@ async function restore(event){
       const order=t.targets===undefined?[...legacyTargets]:t.targets
       check(validOrder(order))
       const row={boss:t.boss,keys:t.keys,status:t.status,members:{},targets:order}
+      if(!library&&Number.isSafeInteger(t.customRank)&&t.customRank>=0)row.customRank=t.customRank
       for(const key of t.keys){
         if(key===null)continue
         const x=index.get(key)
@@ -2635,7 +2773,7 @@ async function restore(event){
       for(const [boss,draft] of Object.entries(plan.drafts))drafts[boss]=readTeam(draft,new Set())
     }
     const message=migration?
-      'Replace both rosters, battles, drafts, Saved Teams, rotation and target order? This CSV contains '+teams.length+' battles, '+Object.keys(drafts).length+' drafts and '+library.length+' saved teams.':
+      'Replace both rosters, battles, drafts, Saved Teams, rotation and target order'+(plan.preferences?', including team sorting and skipped solos':'')+'? This CSV contains '+teams.length+' battles, '+Object.keys(drafts).length+' drafts and '+library.length+' saved teams.':
       full?
       'Replace both rosters, battles and Saved Teams? Settings will stay unchanged. This CSV contains '+teams.length+' battles and '+library.length+' saved teams.':
       'Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
@@ -2643,7 +2781,7 @@ async function restore(event){
     const next={...state,teams,library}
     if(full)Object.assign(next,{roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
     else next.rotation=plan.rotation
-    if(migration)Object.assign(next,{drafts,rotation:plan.rotation,defaultTargets:plan.defaultTargets})
+    if(migration)Object.assign(next,plan.preferences,{drafts,rotation:plan.rotation,defaultTargets:plan.defaultTargets})
     if(!checkpoint('plan restore'))return
     try{localStorage.setItem(storageKey,JSON.stringify(next))}
     catch{notify('Not enough browser storage to restore. Current data was kept.');return}
