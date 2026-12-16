@@ -336,7 +336,6 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #gSides,.gRanks{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
 #gauge [data-rank]{padding:8px 4px;min-height:40px}
 #gSides .line{flex-wrap:wrap;gap:4px 10px}
-#gauge #gStart{width:80px;padding:8px}
 #gauge input[type=checkbox]{accent-color:var(--link);width:20px;height:20px;margin:0}
 #gStatus{min-height:40px;white-space:nowrap;cursor:pointer}
 #gToggles{display:flex;flex-wrap:wrap;gap:0 20px;margin:10px 0;padding:0 12px;background:#e2f4ef;border-radius:10px}
@@ -902,8 +901,8 @@ function renderEggs(terms){
 
 const openGauge=new URLSearchParams(location.search).get('test')==='gauge'
 const bulu=catalog.bosses.find(b=>b.name==='Tapu Bulu')
-const knownStarts=new Map([['Tapu Bulu',1.5],['Entei',2.75],['Azelf',2.75],['Cobalion',1.5],['Cresselia',2],['Latias',0.6],['Latios',0.85],['Moltres',1.5]])
-const gaugeStarts=new Map(catalog.bosses.filter(b=>knownStarts.has(b.name)).map(b=>[b,knownStarts.get(b.name)]))
+const knownStarts=new Map([['Tapu Bulu',1.5],['Entei',2.75],['Azelf',2.75],['Cobalion',1.5],['Cresselia',2],['Latias',0.6],['Latios',0.85],['Moltres',1.5],
+  ['Raikou',1.5],['Regirock',1.5],['Registeel',1.6],['Terrakion',0.8],['Tornadus',0.6],['Uxie',1.6]])
 // Standard costs from Bulbapedia's List of moves in Pokémon Masters EX.
 // Enemy variants and decisions based on target status are estimates.
 const moveCosts=new Map()
@@ -932,7 +931,7 @@ function setupRotation(){
     let text=half&&p.moves_after_half||p.moves
     if(arena.name==='Tornadus'){
       const [normal,paralyzed]=text.split('\nParalyzed\n')
-      text=gauge.paralyzed?paralyzed:phase===0?'Hurricane -> Hurricane -> Rain Dance':normal
+      text=gauge.paralyzed.has(arena)?paralyzed:phase===0?'Hurricane -> Hurricane -> Rain Dance':normal
     }
     if(actor==='Latios'&&half&&phase===0)text='Will try to use Telekinesis once.\nSequence: Draco Meteor'
     plans[actor]={...movePlan(text),position:0}
@@ -997,7 +996,7 @@ function startWeather(){
   const pattern=gauge.arena.bars[gauge.phase].patterns[gauge.arena.name]
   gauge.weather=!!gauge.passive&&pattern.start.includes(gauge.passive.weather)
 }
-const gauge={passive:null,weather:false,autoSpeed:true,ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:false,boost:0,arena:bulu,sides:new Set(),phase:0,pace:1,amount:gaugeStarts.get(bulu),started:null,frame:0,auto:true,half:false,count:4,last:''}
+const gauge={passive:null,weather:false,autoSpeed:true,ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:new Set(),resistanceGain:0,boost:0,arena:bulu,sides:new Set(),phase:0,pace:1,amount:knownStarts.get(bulu.name),started:null,frame:0,auto:true,half:false,count:4,last:''}
 function upcoming(){
   if(!gauge.count)return {}
   if(gauge.arena!==bulu)return plannedMove()
@@ -1049,10 +1048,33 @@ function transitionSpeed(event){
     ranks.set(actor,Math.max(-6,Math.min(6,speedRank(actor)+delta)))
   }
 }
+function paralysisRank(actor){
+  const base=actor.condition_mitigation.paralysis
+  return base==='Immune'?10:Math.min(10,base+(actor===gauge.arena?gauge.resistanceGain:0))
+}
+// Estimate: paralysis halves Speed before mitigation. Each rank removes
+// one tenth of that penalty, so rank 5 leaves 75% of normal Speed.
+function paralysisFactor(actor){
+  return (10+paralysisRank(actor))/20
+}
+function paralysisControl(actor,index){
+  const id=index?'gParalyzed'+index:'gParalyzed'
+  const rank=paralysisRank(actor)
+  const note=rank===10?'Immune':'Est. −'+(10-rank)*5+'% Speed'
+  return `<label title="Paralysis mitigation ${rank}"><input type="checkbox" id="${id}" data-paralysis="${index}"
+    aria-label="${esc(actor.name)} paralyzed" ${rank===10?'disabled':''} ${gauge.paralyzed.has(actor)?'checked':''}>Paralyzed <small>${note}</small></label>`
+}
+function cleanseParalysis(){
+  if(!gauge.paralyzed.delete(gauge.arena))return
+  const skills=gauge.arena.bars[gauge.phase].patterns[gauge.arena.name].skills
+  const gain=skills.find(s=>s.startsWith('Lessen Affliction '))?.match(/Lessen Affliction (\d+)/)
+  if(gain)gauge.resistanceGain+=Number(gain[1])
+  $('#gParalysis').innerHTML=paralysisControl(gauge.arena,0)
+}
 function baseRate(){
   const speeds=[gauge.arena,...gauge.sides].map(actor=>{
     const stats=actor===gauge.arena?actor.bars[gauge.phase].stats:actor.stats
-    return stats.speed*speedFactors[speedRank(actor)+6]
+    return stats.speed*speedFactors[speedRank(actor)+6]*(gauge.paralyzed.has(actor)?paralysisFactor(actor):1)
   })
   speeds.sort((a,b)=>b-a)
   const weighted=speeds.reduce((total,speed,i)=>total+speed*(3-i),0)/3
@@ -1109,7 +1131,7 @@ function paintGauge(){
   $('#gSkip').hidden=sync
   $('#gQueue').hidden=sync||gauge.auto
   $('#gQueue').disabled=cost==null||value<cost
-  document.querySelectorAll('#gSides input').forEach(box=>box.checked=gauge.sides.has(gauge.arena.sides[box.dataset.side]))
+  document.querySelectorAll('#gSides [data-side]').forEach(box=>box.checked=gauge.sides.has(gauge.arena.sides[box.dataset.side]))
   $('#gAmount').textContent=(Math.floor(value*100+1e-9)/100).toFixed(2)
   const meter=$('#gProgress')
   meter.style.setProperty('--position',value/6*100+'%')
@@ -1142,7 +1164,7 @@ function renderOrder(){
 function resetGauge(arena){
   pauseGauge()
   Object.assign(gauge,{arena,sides:new Set(arena.sides),phase:0,count:4,half:false,last:'',
-    ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:false,boost:0,amount:gaugeStarts.get(arena)??0})
+    ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:new Set(),resistanceGain:0,boost:0,amount:knownStarts.get(arena.name)??0})
   startWeather()
   setupRotation()
   renderGauge()
@@ -1150,7 +1172,6 @@ function resetGauge(arena){
 function renderGauge(){
   cancelAnimationFrame(gauge.frame)
   const arena=gauge.arena,bar=arena.bars[gauge.phase]
-  const unknownStart=!knownStarts.has(arena.name)
   $('#heading').innerHTML='<h2>Gauge Viewer</h2><button id="gReset">Reset battle</button>'
   $('#list').innerHTML=`<section id="gauge">
     <div class="line"><select id="gArena" aria-label="Legendary arena">${options(catalog.bosses.map(b=>b.name).sort(),arena.name)}</select><select class="tag" id="gStatus" aria-label="Battle speed">
@@ -1165,11 +1186,10 @@ function renderGauge(){
     <p>HP bar ${bar.number} of ${arena.bars.length} · Speed ${bar.stats.speed} · <span id="gRate">${gaugeRate().toFixed(4)}</span> gauge/s</p>
     <div class="gRanks">
       <label>Speed rank ${rankPicker(arena,0)}</label>
+      <div id="gParalysis">${paralysisControl(arena,0)}</div>
       <label><input type="checkbox" id="gAutoSpeed">Auto-apply Speed at bar start and 50% HP</label>
     </div>
-    ${unknownStart?`<label>Starting gauge <input id="gStart" type="number" min="0" max="6" step="any" required value="${gaugeStarts.get(arena)??0}"></label>
-    <small>Starting gauge unknown. Editing this estimate restarts the battle.</small>`:''}
-    ${arena.sides.length?`<div id="gSides">${arena.sides.map((side,i)=>`<div class="line"><label><input type="checkbox" data-side="${i}" ${gauge.sides.has(side)?'checked':''}>${esc(side.name)} · Speed ${side.stats.speed}</label>${rankPicker(side,i+1)}</div>`).join('')}</div><small>Include active allies in the estimated refill rate.</small>`:''}
+    ${arena.sides.length?`<div id="gSides">${arena.sides.map((side,i)=>`<div class="line"><label><input type="checkbox" data-side="${i}" ${gauge.sides.has(side)?'checked':''}>${esc(side.name)} · Speed ${side.stats.speed}</label>${rankPicker(side,i+1)}${paralysisControl(side,i+1)}</div>`).join('')}</div><small>Include active allies in the estimated refill rate.</small>`:''}
     <div class="gMeter">
       <b id="gMove" aria-live="polite"></b>
       <div style="display:flex;align-items:baseline;gap:8px"><b id="gAmount"></b> / 6</div>
@@ -1181,7 +1201,6 @@ function renderGauge(){
     <div id="gControls">
       <label><input id="gHalf" type="checkbox">HP ≤ 50%</label>
       <label>Sync countdown <select id="gCount"><option>4</option><option>3</option><option>2</option><option>1</option><option value="0">Sync</option></select></label>
-      ${arena.name==='Tornadus'?'<label><input id="gParalyzed" type="checkbox">Paralyzed</label>':''}
       <button id="gSkip">Skip move</button>
       <button id="gQueue">Queue move</button>
       <button id="gSync" hidden>Queue sync</button>
@@ -1199,16 +1218,7 @@ function renderGauge(){
   }
   renderOrder()
   $('#gArena').onchange=e=>resetGauge(catalog.bosses.find(b=>b.name===e.target.value))
-  if(unknownStart)$('#gStart').onchange=e=>{
-    const input=e.target
-    if(!input.reportValidity()){
-      input.value=gaugeStarts.get(arena)??0
-      return
-    }
-    gaugeStarts.set(arena,input.valueAsNumber)
-    resetGauge(arena)
-  }
-  document.querySelectorAll('#gSides input').forEach(box=>box.onchange=()=>changeGauge(()=>{
+  document.querySelectorAll('#gSides [data-side]').forEach(box=>box.onchange=()=>changeGauge(()=>{
     const side=arena.sides[box.dataset.side]
     if(box.checked)gauge.sides.add(side)
     else gauge.sides.delete(side)
@@ -1240,6 +1250,7 @@ function renderGauge(){
   $('#gHalf').checked=gauge.half
   $('#gHalf').onchange=e=>changeGauge(()=>{
     gauge.half=e.target.checked
+    if(gauge.half&&bar.patterns[arena.name].half_hp.includes('Cleanses Status'))cleanseParalysis()
     transitionSpeed('half_hp')
     document.querySelectorAll('#gauge [data-rank]').forEach(showRank)
     if(gauge.half&&gauge.passive&&bar.patterns[arena.name].half_hp.includes(gauge.passive.weather)){
@@ -1250,11 +1261,14 @@ function renderGauge(){
     if(grantsAcceleration("half_hp"))gauge.boost=gauge.half?accelerationSeconds:0
     renderOrder()
   })
-  if($('#gParalyzed')){
-    $('#gParalyzed').checked=gauge.paralyzed
-    $('#gParalyzed').onchange=e=>changeGauge(()=>{
-      gauge.paralyzed=e.target.checked
-      setupRotation()
+  $('#gauge').onchange=e=>{
+    const box=e.target
+    if(!box.hasAttribute('data-paralysis'))return
+    changeGauge(()=>{
+      const actor=actors[box.dataset.paralysis]
+      if(box.checked)gauge.paralyzed.add(actor)
+      else gauge.paralyzed.delete(actor)
+      if(actor.name==='Tornadus')setupRotation()
     })
   }
   $('#gAuto').checked=gauge.auto
@@ -1263,6 +1277,7 @@ function renderGauge(){
   $('#gSync').onclick=()=>changeGauge(()=>{
     gauge.count=4
     gauge.last='Sync move'
+    if(bar.patterns[arena.name].skills.some(s=>s.startsWith('Sync Cure:')))cleanseParalysis()
   })
   $('#gSkip').onclick=()=>changeGauge(()=>{if(gauge.count)spendMove(true)})
   $('#gQueue').onclick=()=>changeGauge(()=>{if(gauge.amount>=upcoming().cost)spendMove()})
@@ -1275,6 +1290,7 @@ function renderGauge(){
     pauseGauge()
     gauge.half=false
     gauge.phase++
+    if(arena.bars[gauge.phase].patterns[arena.name].start.includes('Cleanses Status'))cleanseParalysis()
     startWeather()
     transitionSpeed('start')
     gauge.uses={}
