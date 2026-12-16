@@ -78,7 +78,6 @@ nav [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px #008875}
 .tag{display:inline-block;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:650;color:var(--link);background:var(--soft)}
 .tag.alt{color:var(--amber);background:var(--warning)}
 #notice:not(:empty){padding:12px;margin-top:12px;background:var(--warning);border-radius:10px}
-#credits{border:0;background:transparent;color:var(--link);padding:11px 3px;text-decoration:underline}
 footer{margin:40px 0;padding:18px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 #forget,a{color:var(--link);text-decoration:underline}
 dialog{color:inherit;border:none;border-radius:18px;width:min(650px,94vw);max-height:87dvh;padding:26px}
@@ -423,8 +422,9 @@ dialog,textarea{background:var(--surface)}
 #mainMenu{position:relative;margin:0;padding:0;border:none;background:transparent}
 #mainMenu summary{cursor:pointer;list-style:none;padding:8px 12px;border:1px solid currentColor;border-radius:10px;font-size:15px}
 #mainMenu summary::-webkit-details-marker{display:none}
-.menuPanel{position:absolute;right:0;top:calc(100% + 6px);width:min(300px,90vw);padding:14px;background:var(--surface);color:var(--text);border-radius:14px;border:1px solid var(--line);box-shadow:0 8px 24px #0003;z-index:50}
-.menuPanel .imports{display:grid;grid-template-columns:1fr;margin-top:12px}
+.menuPanel{max-height:calc(100dvh - 80px);overflow:auto;position:absolute;right:0;top:calc(100% + 6px);width:min(300px,90vw);padding:14px;background:var(--surface);color:var(--text);border-radius:14px;border:1px solid var(--line);box-shadow:0 8px 24px #0003;z-index:50}
+.menuPanel .imports{display:grid;grid-template-columns:1fr;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.menuPanel #credits{width:100%;margin-top:6px}
 .menuPanel .imports>*{width:100%;margin:0}
 .menuPanel #settings,.menuPanel #importBtn,#sourceFilter{width:100%}
 .sourceTeam{border:2px solid var(--muted)}
@@ -451,7 +451,10 @@ dialog,textarea{background:var(--surface)}
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
 <details id="mainMenu"><summary>☰ Menu</summary><div class="menuPanel">
-<button id="settings">Settings</button><div class="imports"><label for="importKind">Import roster</label><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button id="importBtn">Import from Tracker</button><button id="allRoster" hidden>Use all</button></div></div></details><input hidden id="file" type="file" accept=".txt,.json"></div></header>
+<div class="imports"><label for="importKind">Import roster</label><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button id="importBtn">Import from Tracker</button><button id="allRoster" hidden>Use all</button></div>
+<button id="settings" aria-haspopup="dialog">Settings</button>
+<button id="credits" aria-haspopup="dialog">Credits</button>
+</div></details><input hidden id="file" type="file" accept=".txt,.json"></div></header>
 <main class="frame">
 <section id="hero">
 
@@ -463,7 +466,7 @@ dialog,textarea{background:var(--surface)}
 <div id="notice" role="status"></div>
 <div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section><div id="list"></div>
-<footer><button id="credits" aria-haspopup="dialog">Credits &amp; Acknowledgements</button>
+<footer>
 <template id="creditText">
 <h2>Credits &amp; Acknowledgements</h2>
 <p>Legendary Gauntlet Companion would not be possible without the work of the Pokémon Masters EX community.</p>
@@ -1626,7 +1629,7 @@ function details(x){
   }
   modal.showModal();modal.scrollTop=0
 }
-$('#credits').onclick=()=>openEditor($('#creditText').innerHTML)
+$('#credits').onclick=()=>{menu.open=false;openEditor($('#creditText').innerHTML)}
 $('#close').onclick=()=>modal.close()
 // Library entries are independent snapshots. Only active teams reserve pairs.
 function teamIdentity(t){
@@ -1993,18 +1996,11 @@ function settings(){
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<p id="settingsMessage" role="status"></p><button class="primary" id="applySettings">Save settings</button>'+
     '<h3>Tracker catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
-    '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Import your Tracker export to update ownership.</p>'+
-    '<h3>Transfer settings</h3><p>Export the target order. Arena rotation stays in your plan backup.</p>'+
-    '<div class="orderActions"><button id="exportSettings">Export settings</button><button id="importSettings">Import settings</button></div>'+
-    '<input id="settingsFile" type="file" accept=".json" hidden>')
+    '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Import your Tracker export to update ownership.</p>')
   const order=$('#defaultOrder')
   $('#checkCatalog').onclick=async()=>{await catalogReady;checkCatalog(true)}
   updateStatus()
-  const message=$('#settingsMessage')
   order.value=state.defaultTargets.join('')
-  function read(){
-    return {version:1,kind:'gauntlet-settings',defaultTargets:Array.from(order.value,Number)}
-  }
   const darkMode=$('#darkMode')
   darkMode.checked=document.documentElement.dataset.theme==='dark'
   darkMode.onchange=()=>{
@@ -2015,30 +2011,10 @@ function settings(){
     }
   }
   $('#applySettings').onclick=()=>{
-    const config=read()
-    if(!config)return
-    state.defaultTargets=config.defaultTargets
+    state.defaultTargets=Array.from(order.value,Number)
     setup()
     save();modal.close()
     if(tab!==5)render()
-  }
-  $('#exportSettings').onclick=()=>{
-    const config=read()
-    if(config)download('json',JSON.stringify(config,null,2),'gauntlet-settings')
-  }
-  $('#importSettings').onclick=()=>$('#settingsFile').click()
-  $('#settingsFile').onchange=async e=>{
-    const file=e.target.files[0]
-    e.target.value=''
-    if(!file)return
-    try{
-      if(file.size>16384)throw Error()
-      const config=JSON.parse(await file.text())
-      if(config.kind!=='gauntlet-settings'||config.version!==1||
-        !validOrder(config.defaultTargets))throw Error()
-      order.value=config.defaultTargets.join('')
-      message.textContent='Review the imported settings, then save to apply.'
-    }catch{message.textContent='Invalid settings file. Your settings were kept.'}
   }
 }
 const soloSheet='https://docs.google.com/spreadsheets/d/1iDfxrZ9AMQCrSaZDuT0yripAln8QH1QQP9r0g56ANhI'
