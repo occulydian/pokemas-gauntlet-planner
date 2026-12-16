@@ -1064,12 +1064,24 @@ function paralysisControl(actor,index){
   return `<label title="Paralysis mitigation ${rank}"><input type="checkbox" id="${id}" data-paralysis="${index}"
     aria-label="${esc(actor.name)} paralyzed" ${rank===10?'disabled':''} ${gauge.paralyzed.has(actor)?'checked':''}>Paralyzed <small>${note}</small></label>`
 }
+function mitigationPicker(arena){
+  if(!['Cobalion','Uxie'].includes(arena.name))return ''
+  const ranks=arena.name==='Cobalion'?[1,3,5,7,9,10]:[8,9,10]
+  const choices=ranks.map(rank=>`<option value="${rank}" ${rank===paralysisRank(arena)?'selected':''}>${rank===10?'Immune':rank}</option>`)
+  return `<label>Paralysis mitigation <select id="gMitigation">${choices.join('')}</select></label>`
+}
+function setMitigation(rank){
+  const actor=gauge.arena
+  gauge.resistanceGain=rank-actor.condition_mitigation.paralysis
+  if(rank===10)gauge.paralyzed.delete(actor)
+  $('#gParalysis').innerHTML=paralysisControl(actor,0)
+  if($('#gMitigation'))$('#gMitigation').value=rank
+}
 function cleanseParalysis(){
   if(!gauge.paralyzed.delete(gauge.arena))return
   const skills=gauge.arena.bars[gauge.phase].patterns[gauge.arena.name].skills
   const gain=skills.find(s=>s.startsWith('Lessen Affliction '))?.match(/Lessen Affliction (\d+)/)
-  if(gain)gauge.resistanceGain+=Number(gain[1])
-  $('#gParalysis').innerHTML=paralysisControl(gauge.arena,0)
+  setMitigation(Math.min(10,paralysisRank(gauge.arena)+Number(gain?.[1]??0)))
 }
 function baseRate(){
   const speeds=[gauge.arena,...gauge.sides].map(actor=>{
@@ -1186,6 +1198,7 @@ function renderGauge(){
     <p>HP bar ${bar.number} of ${arena.bars.length} · Speed ${bar.stats.speed} · <span id="gRate">${gaugeRate().toFixed(4)}</span> gauge/s</p>
     <div class="gRanks">
       <label>Speed rank ${rankPicker(arena,0)}</label>
+      ${mitigationPicker(arena)}
       <div id="gParalysis">${paralysisControl(arena,0)}</div>
       <label><input type="checkbox" id="gAutoSpeed">Auto-apply Speed at bar start and 50% HP</label>
     </div>
@@ -1261,6 +1274,7 @@ function renderGauge(){
     if(grantsAcceleration("half_hp"))gauge.boost=gauge.half?accelerationSeconds:0
     renderOrder()
   })
+  if($('#gMitigation'))$('#gMitigation').onchange=e=>changeGauge(()=>setMitigation(Number(e.target.value)))
   $('#gauge').onchange=e=>{
     const box=e.target
     if(!box.hasAttribute('data-paralysis'))return
