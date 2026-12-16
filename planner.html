@@ -429,7 +429,7 @@ dialog,textarea{background:var(--surface)}
 <main class="frame">
 <section id="hero">
 
-<div><h1>Legendary Gauntlet Companion</h1>
+<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9</span></h1>
 </div></section>
 <nav id="sections" aria-label="Companion sections"></nav>
 <nav id="subtabs" aria-label="Section views"></nav>
@@ -629,7 +629,7 @@ function recoveryControls(){
   if(tab===4)panel.replaceChildren()
   panel.insertAdjacentHTML('beforeend','<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+
     (recovery('undo')?'<button id="undo">Undo deletion</button>':'')+
-    '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>One CSV backs up both rosters, battles and Saved Teams. Keep the original CSV for restore. Export rotation and target defaults separately in Settings.</small>')
+    '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>One CSV backs up both rosters, battles, drafts, Saved Teams, arena rotation and target order. Keep the original CSV for restore.</small>')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
   $('#backup').onclick=exportPlan
   $('#restore').onclick=()=>$('#planFile').click()
@@ -2486,6 +2486,9 @@ function exportPlan(){
     rows.push([t.boss,statusLabel(t),...names,t.Grids||'',t.Reference||'',t.note||'',kind,t.title||'','',JSON.stringify(t)])
   }
   for(const team of state.teams)addTeam(team,'Battle')
+  for(const draft of Object.values(state.drafts)){
+    if(draft.keys.some(Boolean)||hasTeamDetails(draft))addTeam(draft,'Draft')
+  }
   for(const team of state.library)addTeam(team,'Saved team')
   function add(kind,name,summary,data){
     rows.push([...Array(8).fill(''),kind,name,summary,JSON.stringify(data)])
@@ -2497,7 +2500,8 @@ function exportPlan(){
   for(const key of Object.keys(state.eggRoster||{}))add('Eggmon',byKey.get(key)?.name||key,'',{key})
   for(const card of state.extraCards||[])add('Catalog pair',card.trainerName,card.pokemonName,card)
   add('Backup','Gauntlet Companion','',{
-    version:2,roster:state.roster!=null,eggRoster:state.eggRoster!=null,records:rows.length-1
+    version:3,rotation:state.rotation,defaultTargets:state.defaultTargets,
+    roster:state.roster!=null,eggRoster:state.eggRoster!=null,records:rows.length-1
   })
   const quote=value=>'"'+String(value).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
   const data=rows.map(row=>row.map(quote).join(',')).join('\r\n')
@@ -2532,13 +2536,23 @@ function readBackupCSV(text,check){
   const last=rows.pop()
   check(last[8]==='Backup')
   const config=JSON.parse(last[11])
-  check(config.version===2&&config.records===rows.length-1&&
+  check([2,3].includes(config.version)&&config.records===rows.length-1&&
     typeof config.roster==='boolean'&&typeof config.eggRoster==='boolean')
-  const plan={version:2,teams:[],library:[],extraCards:[],roster:config.roster?{}:null,eggRoster:config.eggRoster?{}:null}
+  const plan={version:config.version,teams:[],library:[],extraCards:[],roster:config.roster?{}:null,eggRoster:config.eggRoster?{}:null}
+  if(config.version===3){
+    check(validRotation(config.rotation)&&validOrder(config.defaultTargets))
+    plan.rotation=config.rotation
+    plan.defaultTargets=config.defaultTargets
+    plan.drafts={}
+  }
   for(const cells of rows.slice(1)){
     const value=JSON.parse(cells[11])
     const {key,level,stars,role,energy,raw}=value
     switch(cells[8]){
+      case 'Draft':
+        check(plan.drafts&&typeof value.boss==='string'&&bosses.includes(value.boss)&&!Object.hasOwn(plan.drafts,value.boss))
+        plan.drafts[value.boss]=value
+        break
       case 'Battle':plan.teams.push(value);break
       case 'Saved team':plan.library.push(value);break
       case 'Sync pair':
@@ -2573,7 +2587,7 @@ async function restore(event){
     const full=!text.startsWith('{')
     await catalogReady
     const plan=full?readBackupCSV(text,check):JSON.parse(text)
-    check(plan.version===(full?2:1)&&(full||validRotation(plan.rotation))&&Array.isArray(plan.teams))
+    check((full||(plan.version===1&&validRotation(plan.rotation)))&&Array.isArray(plan.teams))
     const validBoss=b=>bosses.includes(b)||b==='Unassigned'
     const index=new Map(byKey)
     if(full){
@@ -2615,13 +2629,21 @@ async function restore(event){
       notify('Backup contains duplicate saved teams for the same arena. Current teams were kept.')
       return
     }
-    const message=full?
+    const migration=full&&plan.version===3
+    const drafts={}
+    if(migration){
+      for(const [boss,draft] of Object.entries(plan.drafts))drafts[boss]=readTeam(draft,new Set())
+    }
+    const message=migration?
+      'Replace both rosters, battles, drafts, Saved Teams, rotation and target order? This CSV contains '+teams.length+' battles, '+Object.keys(drafts).length+' drafts and '+library.length+' saved teams.':
+      full?
       'Replace both rosters, battles and Saved Teams? Settings will stay unchanged. This CSV contains '+teams.length+' battles and '+library.length+' saved teams.':
       'Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
     if(!await ask(message,'Restore'))return
     const next={...state,teams,library}
     if(full)Object.assign(next,{roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
     else next.rotation=plan.rotation
+    if(migration)Object.assign(next,{drafts,rotation:plan.rotation,defaultTargets:plan.defaultTargets})
     if(!checkpoint('plan restore'))return
     try{localStorage.setItem(storageKey,JSON.stringify(next))}
     catch{notify('Not enough browser storage to restore. Current data was kept.');return}
@@ -2630,7 +2652,7 @@ async function restore(event){
     localStorage.removeItem(recoveryKey('undo'))
     if(full)addMissing(state.extraCards)
     setup();switchTab(tab)
-    notify(full?'CSV restored. Both rosters, battles and Saved Teams were loaded. Settings were kept.':'Plan restored.')
+    notify(migration?'CSV restored, including drafts, rotation and target order.':full?'CSV restored. Both rosters, battles and Saved Teams were loaded. Settings were kept.':'Plan restored.')
   }catch{notify('Could not restore. Choose an original full CSV backup or a legacy plan JSON with its matching roster. Older CSV reports cannot be restored.')}
 }
 setup()
