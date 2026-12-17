@@ -139,7 +139,8 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .badge{top:3px;left:4px;background:var(--surface)}
 .vacant{border:1px dashed #adc5b8;color:var(--muted)}.vacant span{font-size:22px}
 .newTeam{margin-bottom:14px;border-color:var(--link)}
-.teamCard .slots{grid-auto-rows:108px}
+.teamCard .slots{grid-auto-rows:94px;max-width:408px;margin-inline:auto}
+.teamCard .slotBox .face{width:min(78px,82%)}
 .teamCard .saveTeam{min-width:76px}
 .newTeam .saveTeam:enabled{background:var(--link);color:var(--surface);border-radius:7px}
 .links{padding:2px}
@@ -220,8 +221,8 @@ article>.face{width:64px;height:64px}
   #tools select{flex:1;min-width:0;padding-inline:8px}
 }
 .slotBox{position:relative;min-width:0}
-.slotBox .slot{width:100%;height:100%;padding-top:27px}
-.dropPair{position:absolute;top:0;right:0;width:34px;height:32px;padding:0 0 0 10px;background:transparent;border:0;display:grid;place-items:center;font-size:0}
+.slotBox .slot{width:100%;height:100%;padding:12px 2px 2px}
+.dropPair{position:absolute;top:-2px;right:-2px;width:34px;height:32px;padding:0 0 0 10px;background:transparent;border:0;display:grid;place-items:center;font-size:0}
 .dropPair::before{content:"×";color:white;background:#bd323b;border-radius:5px;width:22px;height:22px;font:700 20px/21px system-ui}
 .dropPair:hover{background:transparent}
 .dropPair:hover::before{background:#991c2c}
