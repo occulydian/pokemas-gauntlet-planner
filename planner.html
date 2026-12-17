@@ -2281,8 +2281,19 @@ function groupCommunity(rows){
     if(!groups.has(id))groups.set(id,{boss:clear.boss,versions:[],selected:0})
     groups.get(id).versions.push(clear)
   }
-  for(const {versions} of groups.values()){
-    versions.sort((a,b)=>Number(a.unverified)-Number(b.unverified))
+  for(const group of groups.values()){
+    const investments=new Map()
+    // Prefer a checked match with known targeting when multiple sources agree.
+    group.versions.sort((a,b)=>Number(a.unverified)-Number(b.unverified)||
+      Number(!!a.review)-Number(!!b.review)||Number(a.uncertain)-Number(b.uncertain))
+    for(const clear of group.versions){
+      const signature=JSON.stringify(clear.units.map(u=>[u.key,u.inv.trim().toUpperCase().replace(/\s+/g,' ')])
+        .sort(([a],[b])=>a.localeCompare(b)))
+      const primary=investments.get(signature)
+      if(primary)primary.sources.push(clear)
+      else investments.set(signature,{...clear,sources:[]})
+    }
+    group.versions=[...investments.values()]
   }
   return [...groups.values()]
 }
@@ -2293,7 +2304,7 @@ function showCommunity(){
   const taken=assignments(),available=$('#communityAvailable').checked
   const candidates=(communityRows||[]).filter(c=>
     (scope==='rotation'?rotation.includes(c.boss):!scope||scope===c.boss)&&
-    c.versions.some(v=>terms.every(term=>v.search.includes(term))))
+    c.versions.some(v=>[v,...v.sources].some(source=>terms.every(term=>source.search.includes(term)))))
   const matches=available?candidates.filter(c=>!communityPairBlocker(c.versions[0],taken)):candidates
   $('#heading').innerHTML='<div><h2>Community Clears</h2><small role="status">'+
     (communityLoading?'Loading clears…':communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
@@ -2318,10 +2329,13 @@ function showCommunity(){
       if(versions.length>1){
         const picker=document.createElement('select')
         picker.className='duoVersion'
-        picker.setAttribute('aria-label','Clear version for '+boss+' · '+versions[0].units.map(u=>u.name).join(' and '))
+        picker.setAttribute('aria-label','Investments for '+boss+' · '+versions[0].units.map(u=>u.name).join(' and '))
         versions.forEach((v,i)=>{
-          const investments=v.units.map(u=>u.inv||'—').join(' + ')
-          picker.add(new Option((i+1)+'/'+versions.length+' · '+investments+' · '+v.credit+(v.unverified?' · Unverified':''),i))
+          const investments=v.units.map(u=>{
+            const x=byKey.get(u.key)
+            return (x?.data?.trainerName||x?.species||u.name)+' '+(u.inv||'—')
+          }).join(' + ')
+          picker.add(new Option((i+1)+'/'+versions.length+' · '+investments+(v.unverified?' · Unverified':''),i))
         })
         picker.selectedIndex=group.selected
         picker.onchange=()=>{group.selected=picker.selectedIndex;displayVersion()}
@@ -2343,6 +2357,9 @@ function showCommunity(){
           }).join('')+
           (c.uncertain?'<small>Target order uncertain</small>':'')+
           (c.review?'<small>Review · '+esc(c.review)+'</small>':'')+
+          (c.sources.length?'<details><summary>Other sources ('+c.sources.length+')</summary>'+
+            c.sources.map(source=>'<div class="line"><small>'+esc(source.credit)+
+              (source.unverified?' · Unverified':'')+(source.review?' · Review':'')+'</small>'+clearLinksHTML(source)+'</div>').join('')+'</details>':'')+
           '<div class="line">'+clearLinksHTML(c)+'<button '+(block?'disabled':'class="primary"')+'>'+
             esc(block||'Add to plan')+'</button></div>'
         details.querySelector('button').onclick=()=>planCommunity(c)
