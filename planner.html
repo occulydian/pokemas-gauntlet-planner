@@ -2308,6 +2308,7 @@ function showCommunity(){
     (scope==='rotation'?rotation.includes(c.boss):!scope||scope===c.boss)&&
     c.versions.some(v=>terms.every(term=>v.search.includes(term))))
   const matches=available?candidates.filter(c=>!communityPairBlocker(c.versions[0],taken)):candidates
+  const showArena=matches.some(group=>group.boss!==matches[0].boss)
   $('#heading').innerHTML='<div><h2>Community Clears</h2><small role="status">'+
     (communityLoading?'Loading clears…':communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
       matches.length+' '+(matches.length===1?'duo':'duos'))+'</small></div>'+
@@ -2326,7 +2327,7 @@ function showCommunity(){
       const {boss,versions}=group
       const card=document.createElement('div')
       card.className='team duo'
-      card.innerHTML='<div class="line"><b>'+esc(boss)+'</b><small></small></div>'
+      card.innerHTML='<div class="line">'+(showArena?'<b>'+esc(boss)+'</b>':'')+'<small></small></div>'
       const credit=card.querySelector('small')
       const details=document.createElement('div')
       details.className='duoDetails'
