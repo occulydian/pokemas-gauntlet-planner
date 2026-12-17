@@ -1904,6 +1904,11 @@ const targets=[1,2,3]
 const legacyTargets=[2,1,3]
 let active=0
 const bosses=catalog.bosses.map(b=>b.name)
+// Keep draft slots free while building. Compact by target rank, not screen position.
+function compactTargets(t){
+  const ordered=targets.map(rank=>t.keys[t.targets.indexOf(rank)]).filter(Boolean)
+  t.keys=t.targets.map(rank=>ordered[rank-1]??null)
+}
 function setup(){
   state.library??=[]
   state.drafts??={}
@@ -1921,6 +1926,8 @@ function setup(){
     t.keys=state.defaultTargets.map(rank=>solo?(rank===1?solo:null):t.keys[previous.indexOf(rank)]??null)
     t.targets=[...state.defaultTargets]
   }
+  state.teams.forEach(compactTargets)
+  state.library.forEach(compactTargets)
 }
 // Tracker stores the five Superawakening levels after the five move levels.
 function levelLabel(level){
@@ -2009,6 +2016,7 @@ function removePair(t,j){
   if(!checkpoint('pair removal','undo'))return
   delete t.members[t.keys[j]]
   t.keys[j]=null
+  if(state.teams.includes(t))compactTargets(t)
   if(!t.keys.some(Boolean)){
     t.status=1
     if(!hasTeamDetails(t))state.teams=state.teams.filter(team=>team!==t)
@@ -2835,6 +2843,7 @@ function teams(){
       const reason=loadBlocker(t,t)
       if(reason)return notify(reason)
       if(!t.keys.some(Boolean))return
+      compactTargets(t)
       delete state.drafts[t.boss]
       state.teams.push(t)
       focusBoss(t.boss)
@@ -2889,6 +2898,7 @@ function picker(t,j){
       if(t.keys[j]&&!checkpoint('pair replacement'))return
       if(t.keys[j])delete t.members[t.keys[j]]
       t.keys[j]=x.key
+      if(state.teams.includes(t))compactTargets(t)
       finish()
     },'<p>No matching pairs.</p>')
   }
@@ -2966,6 +2976,7 @@ function editMember(t,j){
     if(level)t.members[k]={level:level.value,ex:ex?.checked??false,exr:exr?.checked??false}
     const dest=t.targets.indexOf(Number($('#target').value))
     ;[t.keys[j],t.keys[dest]]=[t.keys[dest],t.keys[j]]
+    if(state.teams.includes(t))compactTargets(t)
     finish()
   }
 }
