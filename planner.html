@@ -474,10 +474,9 @@ dialog,textarea{background:var(--surface)}
 #communityFilters label{display:flex;align-items:center;gap:5px}
 #communityFilters input{margin:0}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}.duo{padding:12px}}
-#shareDuo fieldset{min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;margin:12px 0}
-#shareDuo legend{font-weight:650;overflow-wrap:anywhere}
-#shareDuo fieldset label{display:inline-flex;gap:6px;align-items:center;margin:5px;flex-wrap:wrap}
-#shareDuo input[type=checkbox]{width:auto;margin:0}
+#shareDuo .requiredMark{color:var(--danger);font-weight:800}
+#shareDuo .shareSummary{background:var(--inset);padding:10px;border-radius:8px;overflow-wrap:anywhere}
+#shareDuo .shareSummary small{display:block}
 #shareDuo [role=status]{color:var(--link);font-weight:600}
 .duo>.line small{flex:1;overflow-wrap:anywhere}
 .duoStatus{position:relative;margin-left:auto}
@@ -2164,21 +2163,26 @@ function clearLink(value, kind){
 function shareDuo(t){
   const order=t.targets.map((rank,i)=>({rank,x:byKey.get(t.keys[i])})).filter(s=>s.x).sort((a,b)=>a.rank-b.rank)
   if(order.length!==2||!bosses.includes(t.boss))return
-  const formUnits=order.map(({x},i)=>{
+  const units=order.map(({x})=>{
+    if(x.species)return {key:x.key}
     const m=t.members?.[x.key]||{},v=ratingFor(x)
-    const level=m.level||v?.level||''
-    const ex=m.ex??(v?.stars===6),role=m.exr??!!v?.role
-    return '<fieldset><legend>Target '+(i+1)+' · '+esc(x.name)+'</legend>'+
-      (x.species?'<small>Eggmon · '+esc(x.role)+'</small>':
-      '<label>Move level<select required id="shareLevel'+i+'"><option value="">Choose</option>'+
-      Array.from({length:10},(_,j)=>'<option value="'+(j+1)+'" '+(Number(level)===j+1?'selected':'')+'>'+levelLabel(j+1)+'</option>').join('')+'</select></label>'+
-      '<label><input type="checkbox" id="shareEX'+i+'" '+(ex?'checked':'')+'> EX</label>'+
-      (x.data.syncPairRoleEX?'<label><input type="checkbox" id="shareRole'+i+'" '+(role?'checked':'')+'> EX Role</label>':''))+'</fieldset>'
-  }).join('')
-  openEditor('<h2>Share clear · '+esc(t.boss)+'</h2><p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
-    '<form id="shareDuo"><label>Contributor name<input required maxlength="48" name="credit" autocomplete="off"></label>'+
-    formUnits+'<label>Grid · Brybry or PoMaTools<input type="url" required maxlength="4096" name="grid" value="'+esc(t.Grids||'')+'"></label>'+
-    '<label>Video · YouTube or X post<input type="url" required maxlength="4096" name="video" value="'+esc(t.Reference||'')+'"></label>'+
+    return {key:x.key,level:Number(m.level||v?.level),ex:m.ex??(v?.stars===6),
+      exr:!!(x.data.syncPairRoleEX&&(m.exr??v?.role))}
+  })
+  const summary=order.map(({x},i)=>{
+    const u=units[i]
+    const investment=x.species?'Eggmon · '+x.role:
+      [u.level?levelLabel(u.level):'Investment unavailable',u.ex?'EX':'',u.exr?'EX Role':''].filter(Boolean).join(' · ')
+    return 'Target '+(i+1)+' · '+esc(x.name)+'<small>'+esc(investment)+'</small>'
+  }).join('<br>')
+  const mark='<span class="requiredMark" aria-hidden="true">*</span>'
+  openEditor('<h2>Share clear · '+esc(t.boss)+'</h2><form id="shareDuo">'+
+    '<p>'+mark+' Grid and video links are required.</p>'+
+    '<p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
+    '<div class="shareSummary">'+summary+'</div>'+
+    '<label>Contributor name (optional)<input maxlength="48" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
+    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="url" required maxlength="4096" name="grid" value="'+esc(clearLink(t.Grids,'grid'))+'"></label>'+
+    '<label>Video · YouTube or X post '+mark+'<input type="url" required maxlength="4096" name="video" value="'+esc(clearLink(t.Reference,'video'))+'"></label>'+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button')
@@ -2186,15 +2190,14 @@ function shareDuo(t){
     e.preventDefault()
     if(!communityEndpoint||button.disabled)return
     const fields=new FormData(form)
-    const credit=fields.get('credit').trim()
+    const credit=fields.get('credit').trim()||'Anonymous'
     const grid=clearLink(fields.get('grid').trim(),'grid'),video=clearLink(fields.get('video').trim(),'video')
-    if(!credit||/^[=+@'-]|[<>]/.test(credit))return message.textContent='Enter a contributor name without leading symbols.'
+    if(/^[=+@'-]|[<>]/.test(credit))return message.textContent='Enter a contributor name without leading symbols.'
     if(!grid)return message.textContent='Paste an HTTPS Brybry build or PoMaTools team or grid link.'
     if(!video)return message.textContent='Paste an HTTPS YouTube video or X post link.'
-    const units=order.map(({x},i)=>x.species?{key:x.key}:{
-      key:x.key,level:Number($('#shareLevel'+i).value),ex:$('#shareEX'+i).checked,exr:!!$('#shareRole'+i)?.checked
-    })
-    if(units.some(u=>u.exr&&!u.ex))return message.textContent='Select EX before EX Role.'
+    if(units.some(u=>'level' in u&&(!Number.isInteger(u.level)||u.level<1||u.level>10)))
+      return message.textContent='Investment unavailable. Check your roster or update the team in Teams and save it again.'
+    if(units.some(u=>u.exr&&!u.ex))return message.textContent='EX Role requires EX. Update the team in Teams and save it again.'
     button.disabled=true
     message.textContent='Submitting…'
     try{
