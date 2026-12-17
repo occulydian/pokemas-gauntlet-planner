@@ -429,7 +429,7 @@ dialog,textarea{background:var(--surface)}
 .menuPanel #credits{width:100%;margin-top:6px}
 .menuPanel .imports>*{width:100%;margin:0}
 .menuPanel #settings,.menuPanel #importBtn,#sourceFilter{width:100%}
-.sourceTeam{border:2px solid var(--muted)}
+dialog:has(.teamDialogTitle),.sourceTeam{border:2px solid var(--muted)}
 .dragTeam{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;font-size:22px;padding:3px 9px}
 .dragging{opacity:.45}
 .battle{position:relative}
@@ -1764,7 +1764,7 @@ function attachQuickLinks(el,edit){
 function saveToLibrary(t,existing=false){
   if(!t.keys.some(Boolean))return
   const title=existing?t.title:t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')
-  openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2><p>'+esc(savedSummary(t))+'</p>'+
+  openEditor('<h2 class="teamDialogTitle">'+(existing?'Edit saved team':'Save team')+'</h2><p>'+esc(savedSummary(t))+'</p>'+
     '<form><label>Team name<input id="savedName" required maxlength="120" pattern=".*\\S.*" value="'+esc(title.slice(0,120))+'"></label>'+
     linkFields(t,'saved')+
     '<label>Notes<textarea id="savedNote">'+esc(t.note||'')+'</textarea></label>'+
@@ -1891,7 +1891,7 @@ function savedTeams(){
     const sections=Array.from(groups,([boss,buttons])=>
       '<section class="sourceArena"><h3>'+esc(boss)+'</h3>'+buttons.join('')+'</section>')
     const select='<select id="sourceFilter" aria-label="Filter plan by arena"><option value="">All arenas</option>'+options([...groups.keys()])+'</select>'
-    openEditor('<h2>Save from plan</h2>'+(sections.length?select+sections.join(''):'<p>Add pairs to a team first.</p>'))
+    openEditor('<h2 class="teamDialogTitle">Save from plan</h2>'+(sections.length?select+sections.join(''):'<p>Add pairs to a team first.</p>'))
     if(sections.length)$('#sourceFilter').onchange=e=>{
       for(const section of document.querySelectorAll('.sourceArena'))
         section.hidden=!!e.target.value&&section.querySelector('h3').textContent!==e.target.value
@@ -2178,7 +2178,7 @@ function clearLink(value, kind){
 function shareDuo(t){
   const order=t.targets.map((rank,i)=>({rank,x:byKey.get(t.keys[i])})).filter(s=>s.x).sort((a,b)=>a.rank-b.rank)
   if(!bosses.includes(t.boss))return
-  const heading='<h2>Share clear · '+esc(t.boss)+'</h2>'
+  const heading='<h2 class="teamDialogTitle">Share clear · '+esc(t.boss)+'</h2>'
   const notice='<p><strong>Only duos are accepted.</strong> A clear must have exactly two sync pairs.</p>'
   if(t.keys.filter(Boolean).length!==2||order.length!==2||order[0].x.key===order[1].x.key){
     return openEditor(heading+notice+'<p>Choose a saved duo or edit this team before sharing.</p>')
