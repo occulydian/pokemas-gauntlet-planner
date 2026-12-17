@@ -471,7 +471,7 @@ dialog,textarea{background:var(--surface)}
 .duo .line{flex-wrap:wrap;gap:6px}
 .duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
 #communityFilters:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
-#communityFilters label{display:flex;align-items:center;gap:5px}
+#communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
 #communityFilters input{margin:0}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}.duo{padding:12px}}
 #shareDuo .requiredMark{color:var(--danger);font-weight:800}
@@ -502,7 +502,7 @@ dialog,textarea{background:var(--surface)}
 <nav id="subtabs" aria-label="Section views"></nav>
 <div id="trackerIntro"><span>Manage your collection in <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, or plan with all sync pairs at base investment and all Eggmon roles.</span></div>
 <div id="notice" role="status"></div>
-<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label><input type="checkbox" id="communityAvailable">Available only</label></div><div class="pairSort" id="rosterSort" hidden></div></div>
+<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="communityAvailable">Available only</label></div><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section><div id="list"></div>
 <footer>
 <template id="creditText">
@@ -1545,12 +1545,15 @@ function switchTab(i){
   $('#communityFilters').hidden=i!==7
   if(i===7){
     setup()
-    $('#search').placeholder='Search trainers or Pokémon'
+    $('#search').placeholder='Search pairs or contributors'
     const arena=$('#communityArena')
     if(!arena.options.length){
       arena.innerHTML='<option value="rotation">Current rotation</option><option value="">All arenas</option>'+options([...bosses].sort())
       arena.value=soloArenas().length?'rotation':''
     }
+    const sort=$('#communitySort')
+    sort.value=state.communitySort==='arena'?'arena':'pair'
+    sort.onchange=()=>{state.communitySort=sort.value;save();render()}
     arena.onchange=$('#communityAvailable').onchange=render
   }
   const hideTools=[3,5,6].includes(i)
@@ -2330,10 +2333,37 @@ function showCommunity(){
   const list=$('#list'),rotation=soloArenas(),scope=$('#communityArena').value
   const terms=communityText($('#search').value).split(/\s+/).filter(Boolean)
   const taken=assignments(),available=$('#communityAvailable').checked
-  const candidates=(communityRows||[]).filter(c=>
-    (scope==='rotation'?rotation.includes(c.boss):!scope||scope===c.boss)&&
-    c.versions.some(v=>terms.every(term=>v.search.includes(term))))
+  const candidates=[]
+  for(const group of communityRows||[]){
+    if(scope==='rotation'?!rotation.includes(group.boss):scope&&scope!==group.boss)continue
+    const matchesQuery=v=>terms.every(term=>v.search.includes(term)||communityText(v.credit).includes(term))
+    if(!group.versions.some(matchesQuery))continue
+    if(!matchesQuery(group.versions[group.selected]))group.selected=group.versions.findIndex(matchesQuery)
+    candidates.push(group)
+  }
   const matches=available?candidates.filter(c=>!communityPairBlocker(c.versions[0],taken)):candidates
+  const multiple=!scope||scope==='rotation'
+  $('#communitySortLabel').hidden=!multiple
+  if(multiple){
+    const arenaFirst=$('#communitySort').value==='arena'
+    const compare=new Intl.Collator('en',{sensitivity:'base',numeric:true}).compare
+    // Sort on a copy of the names so searching for target 2 never changes targeting.
+    const names=new Map()
+    for(const group of matches){
+      const pair=group.versions[group.selected].units.map(u=>byKey.get(u.key)?.name||u.name)
+      if(terms.length){
+        const score=name=>terms.filter(term=>communityText(name).includes(term)).length
+        if(score(pair[1])>score(pair[0]))pair.reverse()
+      }
+      names.set(group,pair)
+    }
+    matches.sort((a,b)=>{
+      const arena=compare(a.boss,b.boss)
+      if(arenaFirst&&arena)return arena
+      const x=names.get(a),y=names.get(b)
+      return compare(x[0],y[0])||compare(x[1],y[1])||arena
+    })
+  }
   const showArena=matches.some(group=>group.boss!==matches[0].boss)
   $('#heading').innerHTML='<div><h2>Community Clears</h2><small role="status">'+
     (communityLoading?'Loading clears…':communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
