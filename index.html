@@ -2277,6 +2277,9 @@ function communityBlocker(clear,taken){
   return communityPairBlocker(clear,taken)||
     (state.rotation.includes(clear.boss)?'':'Select '+clear.boss+' in Teams first')
 }
+function visibleClearReview(clear){
+  return clear.review.split(', ').filter(note=>note!=='Move level differs from grid').join(', ')
+}
 function planCommunity(clear){
   if(communityBlocker(clear,assignments()))return
   const t=newTeam(clear.boss)
@@ -2289,7 +2292,7 @@ function planCommunity(clear){
   t.Grids=clear.grid
   t.Reference=clear.video
   t.note=[clear.unverified?'Unverified':'',clear.credit,clear.units.map(u=>u.name+' '+u.inv).join(' + '),
-    clear.uncertain?'Target order uncertain':'',clear.review].filter(Boolean).join(' · ')
+    clear.uncertain?'Target order uncertain':'',visibleClearReview(clear)].filter(Boolean).join(' · ')
   loadTeam(t)
 }
 function groupCommunity(rows){
@@ -2397,6 +2400,7 @@ function showCommunity(){
       card.append(details)
       function displayVersion(){
         const c=versions[group.selected],block=communityBlocker(c,taken)
+        const review=visibleClearReview(c)
         credit.textContent='By '+c.credit
         tip.hidden=true
         badge.setAttribute('aria-expanded','false')
@@ -2409,12 +2413,11 @@ function showCommunity(){
         details.innerHTML=
           c.units.map(u=>{
             const x=byKey.get(u.key)
-            const detail=u.level?levelLabel(u.level)+u.inv.slice(u.level.length).replace(' EX R',' · EX Role').replace(/ EX\b/,' · EX'):u.inv
             return '<div class="duoUnit">'+(x?portrait(x,u.level,u.exr,u.ex):'')+
-              '<div><strong>'+esc(x?.name||u.name)+'</strong><small>'+esc(detail)+'</small></div></div>'
+              '<div><strong>'+esc(x?.name||u.name)+'</strong><small>'+esc(u.inv)+'</small></div></div>'
           }).join('')+
           (c.uncertain?'<small>Target order uncertain</small>':'')+
-          (c.review?'<small>Review · '+esc(c.review)+'</small>':'')+
+          (review?'<small>Review · '+esc(review)+'</small>':'')+
           (versions.length>1?'<details class="duoOptions"><summary>Other investments</summary>'+
             versions.map((v,i)=>{
               if(i===group.selected)return ''
