@@ -363,8 +363,8 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 .savedLinks .quickLink{flex:1}
 @media(max-width:420px){.quickLink a,.quickLink button{font-size:11px}}
 
-.themeControl{display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:14px}
-.themeControl input{width:20px;height:20px;margin:0;accent-color:#168471}
+.themeControl{display:flex;align-items:center;gap:8px;margin:14px 0}
+.themeControl input{cursor:pointer;width:20px;height:20px;margin:0;accent-color:#168471}
 dialog,textarea{background:var(--surface)}
 .pairSort:not([hidden]){display:flex;align-items:center;gap:6px}
 .pairSort select{margin:0;flex:1;padding-inline:9px}
@@ -2056,7 +2056,7 @@ $('#commander').onclick=()=>{
 }
 function settings(){
   const orders=['123','132','213','231','312','321']
-  openEditor('<h2>Companion settings</h2><label class="themeControl"><input type="checkbox" id="darkMode">Dark mode</label><label class="themeControl"><input type="checkbox" id="showCommander">Display Gauntlet Commander</label><label>Target order<select id="defaultOrder">'+
+  openEditor('<h2>Companion settings</h2><div class="themeControl"><input type="checkbox" id="darkMode" aria-labelledby="darkModeText"><span id="darkModeText">Dark mode</span></div><div class="themeControl"><input type="checkbox" id="showCommander" aria-labelledby="showCommanderText"><span id="showCommanderText">Display Gauntlet Commander</span></div><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<p id="settingsMessage" role="status"></p>'+
