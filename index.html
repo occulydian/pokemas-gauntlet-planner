@@ -448,6 +448,19 @@ dialog,textarea{background:var(--surface)}
 @media(min-width:901px){.mPair{grid-row:span 6;flex-direction:column;padding:0 0 8px}}
 
 @media(max-width:600px){.teamSort{grid-column:1/-1}.run:has(.dragTeam){gap:4px}}
+#commander:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px auto 0;padding:0;border:0;background:transparent;color:white;font-size:15px}
+.commanderArt{position:relative;display:block;width:92px;height:90px}
+.commanderArt .face{position:absolute;border-radius:50%;overflow:hidden;border:2px solid #ffda89;left:0;top:0;width:84px;height:84px;font-size:22px}
+.commanderArt .face img{width:178%;height:178%;left:-21%;top:-64%}
+.commanderArt .face+.face{inset:auto 0 0 auto;width:48px;height:48px;border-color:#155651;visibility:hidden}
+.commanderArt .face+.face.loaded{visibility:visible;background:#5698ae}
+.commanderArt .face+.face img{width:246%;height:246%;left:-144%;top:-144%}
+.commanderEmpty{display:grid;place-items:center;width:84px;height:84px;border:2px dashed #ffffff99;border-radius:50%;font-size:34px;background:#ffffff0c}
+#commanderSearch{width:100%;margin:12px 0;font-size:16px}
+#commanderChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:6px}
+#commanderChoices button{display:grid;justify-items:center;align-content:start;gap:6px;padding:9px 4px;white-space:normal;font-size:13px}
+#commanderChoices button[aria-pressed=true]{outline:2px solid var(--link);outline-offset:-2px}
+#commanderMore{width:100%;margin-top:10px}
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
@@ -460,6 +473,7 @@ dialog,textarea{background:var(--surface)}
 <section id="hero">
 
 <div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9</span></h1>
+<button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 </div></section>
 <nav id="sections" aria-label="Companion sections"></nav>
 <nav id="subtabs" aria-label="Section views"></nav>
@@ -1551,6 +1565,7 @@ function searchText(x){
   return rosterText.get(x)
 }
 function render(){
+  renderCommander()
   syncImportControls()
   const roster=state.roster
   $('#trackerIntro').hidden=tab===5||(Boolean(roster)&&tab!==0)
@@ -1990,9 +2005,59 @@ function validRotation(rotation){
 function newTeam(boss){
   return {boss,keys:[null,null,null],targets:[...(state.defaultTargets??targets)]}
 }
+function renderCommander(){
+  const button=$('#commander'),slot=$('#commanderSlot')
+  button.hidden=!state.showCommander
+  if(button.hidden)return
+  const pair=byKey.get(state.commanderKey)
+  const selected=pair?.data?pair:null
+  button.setAttribute('aria-label',selected?'Change Gauntlet Commander, '+selected.name:'Choose Gauntlet Commander')
+  // Tracker composites include stars. Frame the face and partner separately using the same cached image.
+  const art=selected?portrait(selected,0,false):''
+  if(slot.commanderArt===art)return
+  slot.commanderArt=art
+  slot.className=selected?'commanderArt':'commanderEmpty'
+  slot.innerHTML=selected?art+art:'+'
+}
+$('#commander').onclick=()=>{
+  openEditor('<h2>Gauntlet Commander</h2>'+
+    (state.commanderKey?'<button id="removeCommander">Remove commander</button>':'')+
+    '<input type="search" id="commanderSearch" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon">'+
+    '<div id="commanderChoices"></div><button id="commanderMore" hidden>Show more</button>')
+  const search=$('#commanderSearch'),choices=$('#commanderChoices'),more=$('#commanderMore')
+  const pairs=[...catalog.pairs].sort((a,b)=>a.name.localeCompare(b.name))
+  let results,index
+  function select(key){
+    state.commanderKey=key
+    save();renderCommander();modal.close()
+  }
+  function append(){
+    const batch=results.slice(index,index+40)
+    index+=batch.length
+    choices.insertAdjacentHTML('beforeend',batch.map(pair=>
+      '<button data-key="'+esc(pair.key)+'" aria-pressed="'+(pair.key===state.commanderKey)+'">'+
+      portrait(pair,0,false)+'<span>'+esc(pair.name)+'</span></button>').join(''))
+    more.hidden=index>=results.length
+  }
+  function filter(){
+    const terms=search.value.toLowerCase().trim().split(/\s+/)
+    results=pairs.filter(pair=>terms.every(term=>pair.name.toLowerCase().includes(term)))
+    index=0
+    choices.textContent=results.length?'':'No matching sync pairs.'
+    append()
+  }
+  choices.onclick=e=>{
+    const button=e.target.closest('button[data-key]')
+    if(button)select(button.dataset.key)
+  }
+  if($('#removeCommander'))$('#removeCommander').onclick=()=>select(null)
+  more.onclick=append
+  search.oninput=searchHandler(filter)
+  filter()
+}
 function settings(){
   const orders=['123','132','213','231','312','321']
-  openEditor('<h2>Companion settings</h2><label class="themeControl"><input type="checkbox" id="darkMode">Dark mode</label><label>Target order<select id="defaultOrder">'+
+  openEditor('<h2>Companion settings</h2><label class="themeControl"><input type="checkbox" id="darkMode">Dark mode</label><label class="themeControl"><input type="checkbox" id="showCommander">Display Gauntlet Commander</label><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<p id="settingsMessage" role="status"></p><button class="primary" id="applySettings">Save settings</button>'+
@@ -2001,6 +2066,7 @@ function settings(){
   const order=$('#defaultOrder')
   $('#checkCatalog').onclick=async()=>{await catalogReady;checkCatalog(true)}
   updateStatus()
+  $('#showCommander').checked=!!state.showCommander
   order.value=state.defaultTargets.join('')
   const darkMode=$('#darkMode')
   darkMode.checked=document.documentElement.dataset.theme==='dark'
@@ -2012,6 +2078,8 @@ function settings(){
     }
   }
   $('#applySettings').onclick=()=>{
+    state.showCommander=$('#showCommander').checked
+    renderCommander()
     state.defaultTargets=Array.from(order.value,Number)
     setup()
     save();modal.close()
