@@ -61,7 +61,7 @@ function doPost(e){
   try{
     const sheet=database(),last=sheet.getLastRow()
     const cache=CacheService.getScriptCache(),bucket='recent'+Math.floor(Date.now()/60000)
-    if(Number(cache.get(bucket))>=30)return reply({error:'Submission limit reached. Try again in a minute.'})
+    if(Number(cache.get(bucket))>=10)return reply({error:'Submission limit reached. Try again in a minute.'})
     const rows=sheet.getRange(1,1,last,10).getDisplayValues()
     if(rows.some(r=>r[0]===row[0]&&((r[8]===row[8]&&r[9]===row[9])||(r[8]===row[9]&&r[9]===row[8]))))
       return reply({error:'This duo already has a clear for that arena.'})

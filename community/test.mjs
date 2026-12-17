@@ -10,8 +10,10 @@ const sheet={
     setNumberFormat:()=>({setValues:([r])=>rows.push([...r])})
   })
 }
-const ctx={SpreadsheetApp:{openById:()=>({getSheetById:()=>sheet}),flush(){}},
-  CacheService:{getScriptCache:()=>({get:()=>null,put(){}})},
+let now=0
+const cache=new Map()
+const ctx={Date:{now:()=>now},SpreadsheetApp:{openById:()=>({getSheetById:()=>sheet}),flush(){}},
+  CacheService:{getScriptCache:()=>({get:key=>cache.get(key)??null,put:(key,value)=>cache.set(key,value)})},
   LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
   ContentService:{createTextOutput:s=>({setMimeType:()=>JSON.parse(s)}),MimeType:{}}}
 const rows=[runInNewContext(code+'\nschema',ctx)]
@@ -24,7 +26,7 @@ for(const bad of [{credit:' =IMPORTXML()'},{units:[]},{units:[data.units[0],data
  {grid:'https://pokemon.brybry.ch/masters/duo.html?pair=123'},{grid:'https://pomatools.github.io@evil.org/#/team?v0=123456'}])
  assert(send({...data,...bad}).error)
 assert(send(data).ok)
-assert(send({...data,units:[...data.units].reverse()}).error)
+assert.equal(send({...data,units:[...data.units].reverse()}).error,'This duo already has a clear for that arena.')
 assert.equal(rows.length,2)
 assert.equal(ctx.doGet()[1][21],'Unverified')
 rows[1][21]='Verified'
@@ -32,4 +34,11 @@ assert.equal(ctx.doGet()[1][21],'Verified')
 rows[1][21]='Hidden'
 assert.equal(ctx.doGet().length,1)
 assert.equal(ctx.clearLink('https://youtu.be/NIAie464Pno?si=abc&t=50','video'),'https://www.youtube.com/watch?v=NIAie464Pno&t=50')
+const otherArenas=runInNewContext('arenas',ctx).filter(boss=>boss!==data.boss)
+for(const boss of otherArenas.slice(0,9))assert(send({...data,boss}).ok)
+const next={...data,boss:otherArenas[9]}
+assert.match(send(next).error,/Submission limit reached/)
+assert.equal(rows.length,11)
+now=60000
+assert(send(next).ok)
 console.log('Community submission and moderation tests passed')
