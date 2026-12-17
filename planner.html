@@ -2252,7 +2252,7 @@ function parseCommunity(text){
     const grid=clearLink(rawGrid,'grid'),video=clearLink(rawVideo,'video')
     const verification=(row[21]||'').trim().toLowerCase()
     if(!grid||!video||verification==='hidden')continue
-    const unverified=verification!=='verified'&&(row[16]==='Community'||!!verification)
+    const unverified=verification!=='verified'&&(!!verification||(header[21]==='verification'&&row[16]==='Community'))
     const units=[[k1,name1,inv1],[k2,name2,inv2]].map(([key,name,inv])=>({
       key,name,inv,level:inv.match(/^(10|[1-9])\b/)?.[1]||'',ex:/\bEX\b/.test(inv),exr:/\bEX R\b/.test(inv)
     }))

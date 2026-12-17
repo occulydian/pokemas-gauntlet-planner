@@ -6,16 +6,16 @@
 <h2>Owner setup</h2>
 <p>Only the owner needs to do this. The script lets anyone read clear records and submit a duo. Verification stays in Google Sheets.</p>
 <ol>
-<li>Back up the <a href="https://docs.google.com/spreadsheets/d/10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA/edit">database</a>. Change public editing to Viewer. Keep only trusted editors. Keep the first tab with ID 0 dedicated to public clears. Leave column V empty.</li>
-<li><button id="copy">Copy Apps Script</button> or <a href="Code.txt">open the code</a>. Review the code before authorizing it.</li>
-<li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">a new standalone Apps Script project</a> under the owner's account. Replace Code.gs with the copied code and save. Keep the project private.</li>
-<li>Select <b>setupCommunity</b> and click <b>Run</b>. Google requests access to spreadsheets. This script uses the Companion database ID and adds the verification dropdown in V.</li>
-<li>Choose <b>Deploy → New deployment → Web app</b>. Set Execute as to <b>Me</b> and access to <b>Anyone</b>, including anonymous users. Deploy. Only share the resulting public web app URL ending in <code>/exec</code>.</li>
-<li>Connect that URL as <code>communityEndpoint</code> in both Companion pages. Once the new feed works signed out, change the database's general access to <b>Restricted</b>. The clear records served by the web app remain public.</li>
+<li>Keep the <a href="https://docs.google.com/spreadsheets/d/10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA/edit">database</a> editable only by trusted moderators. Anyone with edit access can approve clears. Leave the existing data and column V in place for setup.</li>
+<li><button id="copy">Copy Apps Script</button> or <a href="Code.txt">open the code</a>. In <a href="https://script.google.com/home">Apps Script</a>, open the existing private Companion project. Replace the entire contents of Code.gs and save.</li>
+<li>Choose <b>Deploy → Manage deployments → Edit → New version → Deploy</b> for the existing web app. Keep its current URL and access settings. Submissions pause until the next step.</li>
+<li>Select <b>setupCommunity</b> and click <b>Run</b> as the owner. Allow spreadsheet and trigger permissions. Setup makes a backup before migration, keeps existing verified clears on the original tab, moves pending clears to Unverified, archives any hidden rows and installs the checkbox trigger. The backup link is in the execution log. You can rerun setup safely.</li>
+<li>Confirm both tabs exist and refresh Community Clears. Once the web app works signed out, you can restrict access to the spreadsheet. The app serves both lists publicly.</li>
 </ol>
 <h2>Review submissions</h2>
-<p>Filter column V by Unverified. Check the credit, video, grid, pair investment and target order. Select Verified to remove the warning or Hidden to remove the clear from the feed. Refresh Community Clears to see changes. Existing imports retain their prior review labels.</p>
-<p>Names are self-reported. Link checks cannot verify video content. Anonymous requests consume Google quotas. The service limits successful submissions to 10 per minute across all users on a best-effort basis and rejects repeat duos for an arena. Disable the deployment to stop access if needed.</p>
+<p>Open <b>Unverified</b>. Check the contributor, video, grid, investments and target order. Tick <b>Approve</b> in column A. The script copies the clear to <b>Verified</b>, checks the copy and removes the pending row. Refresh the Companion to see the green check. If a checked row remains, check Apps Script executions and retry by unticking and ticking it again.</p>
+<p>To remove a clear from public results, move its data to a separate private archive and delete its original row. Leaving a checkbox unchecked keeps the submission visible as unverified.</p>
+<p>Names are self-reported. Link checks cannot verify video content. Anonymous requests consume Google quotas. The service limits successful submissions to 30 per minute across all users on a best-effort basis and rejects repeat duos for an arena. Disable the deployment to stop access if needed.</p>
 <script>
 const button=document.querySelector('button')
 button.onclick=async()=>{
