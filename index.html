@@ -472,7 +472,6 @@ dialog,textarea{background:var(--surface)}
 .duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
 #communityFilters:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
-#communityFilters input{margin:0}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}.duo{padding:12px}}
 #shareDuo .requiredMark{color:var(--danger);font-weight:800}
 #shareDuo .shareSummary{background:var(--inset);padding:10px;border-radius:8px;overflow-wrap:anywhere}
@@ -502,7 +501,7 @@ dialog,textarea{background:var(--surface)}
 <nav id="subtabs" aria-label="Section views"></nav>
 <div id="trackerIntro"><span>Manage your collection in <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, or plan with all sync pairs at base investment and all Eggmon roles.</span></div>
 <div id="notice" role="status"></div>
-<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="communityAvailable">Available only</label></div><div class="pairSort" id="rosterSort" hidden></div></div>
+<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label></div><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section><div id="list"></div>
 <footer>
 <template id="creditText">
@@ -1554,7 +1553,7 @@ function switchTab(i){
     const sort=$('#communitySort')
     sort.value=state.communitySort==='arena'?'arena':'pair'
     sort.onchange=()=>{state.communitySort=sort.value;save();render()}
-    arena.onchange=$('#communityAvailable').onchange=render
+    arena.onchange=render
   }
   const hideTools=[3,5,6].includes(i)
   $('#tools').hidden=hideTools
@@ -2332,7 +2331,7 @@ function showCommunity(){
   if(!communityRows&&!communityError&&!communityLoading)fetchCommunity()
   const list=$('#list'),rotation=soloArenas(),scope=$('#communityArena').value
   const terms=communityText($('#search').value).split(/\s+/).filter(Boolean)
-  const taken=assignments(),available=$('#communityAvailable').checked
+  const taken=assignments()
   const candidates=[]
   for(const group of communityRows||[]){
     if(scope==='rotation'?!rotation.includes(group.boss):scope&&scope!==group.boss)continue
@@ -2341,7 +2340,7 @@ function showCommunity(){
     if(!matchesQuery(group.versions[group.selected]))group.selected=group.versions.findIndex(matchesQuery)
     candidates.push(group)
   }
-  const matches=available?candidates.filter(c=>!communityPairBlocker(c.versions[0],taken)):candidates
+  const matches=candidates.filter(c=>!communityPairBlocker(c.versions[0],taken))
   const multiple=!scope||scope==='rotation'
   $('#communitySortLabel').hidden=!multiple
   if(multiple){
@@ -2373,7 +2372,7 @@ function showCommunity(){
   list.replaceChildren()
   if(!matches.length&&communityRows)list.innerHTML='<p class="duoEmpty">'+
     (!rotation.length&&scope==='rotation'?'Select arenas in Teams or choose All arenas.':
-      available&&candidates.length?'No available duos. Turn off Available only to see which pairs are outside your roster, already allocated or need review.':
+      candidates.length?'No available duos. Matching pairs are outside your roster, already allocated or need review.':
       'No matching duos. Try another pair or change the filters.')+'</p>'
   if(matches.length&&!rotation.length)list.innerHTML='<small class="duoEmpty">Select arenas in Teams to add clears to your plan.</small>'
   let shown=0
