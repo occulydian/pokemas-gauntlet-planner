@@ -448,10 +448,10 @@ dialog,textarea{background:var(--surface)}
 @media(min-width:901px){.mPair{grid-row:span 6;flex-direction:column;padding:0 0 8px}}
 
 @media(max-width:600px){.teamSort{grid-column:1/-1}.run:has(.dragTeam){gap:4px}}
-#commander:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px auto 0;padding:0;border:0;background:transparent;color:white;font-size:15px}
-.commanderArt{display:block;line-height:0}
-.commanderArt .face{width:92px;height:92px;font-size:22px;line-height:1}
-.commanderEmpty{display:grid;place-items:center;width:84px;height:84px;border:2px dashed #ffffff99;border-radius:50%;font-size:34px;background:#ffffff0c}
+#commander:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px auto 10px;padding:0;border:0;background:transparent;color:var(--text);font-size:15px}
+#commanderSlot{display:grid;place-items:center;width:92px;height:92px;box-sizing:border-box}
+.commanderArt .face{width:100%;height:100%;font-size:22px;line-height:1}
+.commanderEmpty{border:2px dashed var(--muted);border-radius:10px;font-size:34px;background:var(--surface);color:var(--link)}
 #commanderSearch{width:100%;margin:12px 0;font-size:16px}
 #commanderChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:6px}
 #commanderChoices button{display:grid;justify-items:center;align-content:start;gap:6px;padding:9px 4px;white-space:normal;font-size:13px}
@@ -469,8 +469,8 @@ dialog,textarea{background:var(--surface)}
 <section id="hero">
 
 <div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9</span></h1>
-<button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 </div></section>
+<button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 <nav id="sections" aria-label="Companion sections"></nav>
 <nav id="subtabs" aria-label="Section views"></nav>
 <div id="trackerIntro"><span>Manage your collection in <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, or plan with all sync pairs at base investment and all Eggmon roles.</span></div>
@@ -2056,7 +2056,7 @@ function settings(){
   openEditor('<h2>Companion settings</h2><label class="themeControl"><input type="checkbox" id="darkMode">Dark mode</label><label class="themeControl"><input type="checkbox" id="showCommander">Display Gauntlet Commander</label><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
-    '<p id="settingsMessage" role="status"></p><button class="primary" id="applySettings">Save settings</button>'+
+    '<p id="settingsMessage" role="status"></p>'+
     '<h3>Tracker catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
     '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Import your Tracker export to update ownership.</p>')
   const order=$('#defaultOrder')
@@ -2073,12 +2073,15 @@ function settings(){
       $('#settingsMessage').textContent='Theme changed for this session only. Browser storage is unavailable.'
     }
   }
-  $('#applySettings').onclick=()=>{
-    state.showCommander=$('#showCommander').checked
+  $('#showCommander').onchange=e=>{
+    state.showCommander=e.target.checked
+    save()
     renderCommander()
+  }
+  order.onchange=()=>{
     state.defaultTargets=Array.from(order.value,Number)
     setup()
-    save();modal.close()
+    save()
     if(tab!==5)render()
   }
 }
