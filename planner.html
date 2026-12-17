@@ -470,6 +470,12 @@ dialog,textarea{background:var(--surface)}
 #communityFilters label{display:flex;align-items:center;gap:5px}
 #communityFilters input{margin:0}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}.duo{padding:12px}}
+#shareDuo fieldset{min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+#shareDuo legend{font-weight:650;overflow-wrap:anywhere}
+#shareDuo fieldset label{display:inline-flex;gap:6px;align-items:center;margin:5px;flex-wrap:wrap}
+#shareDuo input[type=checkbox]{width:auto;margin:0}
+#shareDuo [role=status]{color:var(--link);font-weight:600}
+.unverified{align-self:flex-start;background:#ffdf93;color:#553400;padding:4px 9px;border-radius:6px;font-weight:700;font-size:13px}
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
@@ -1813,6 +1819,7 @@ function savedCard(t,into){
     (links?'<div class="savedLinks">'+links+'</div>':'')+(t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
     (blocked?'<small>'+esc(blocked)+'</small>':'')+
     '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'+
+    (!into&&bosses.includes(t.boss)&&t.keys.filter(Boolean).length===2?'<button class="shareSaved">Share clear</button>':'')+
     (into?'':'<button class="editSaved">Edit</button><button class="deleteSaved">Delete</button>')+'</div></section>'
 }
 function arenaFilters(select,refresh){
@@ -1833,6 +1840,8 @@ function displaySaved(container,search,into){
     el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
     if(into)return
     attachQuickLinks(el,()=>saveToLibrary(t,true))
+    const share=el.querySelector('.shareSaved')
+    if(share)share.onclick=()=>shareDuo(t)
     el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
     el.querySelector('.deleteSaved').onclick=async()=>{
       if(!await ask('Delete “'+t.title+'” from Saved Teams? Active battles will stay unchanged.','Delete'))return
@@ -2110,27 +2119,107 @@ function settings(){
     if(tab!==5)render()
   }
 }
+// Paste the owner's deployed /exec URL here. Leave empty for the public read-only feed.
+const communityEndpoint=''
+// Begin community link rules
+// Shared by the static Companion and Apps Script. No network requests or redirects.
+function clearLink(value, kind){
+  if(typeof value!=='string'||value.length>4096||!/^https:\/\/[!-~]+$/.test(value)||/[<>"'\\]/.test(value))return ''
+  if(kind==='grid'){
+    const bry=value.match(/^https:\/\/pokemon\.brybry\.ch\/masters\/duo\.html\?([a-zA-Z0-9_=%&+.-]+)$/)
+    if(bry&&/(?:^|&)pair=\d+(?:&|$)/.test(bry[1])&&/(?:^|&)build=[\w%+=.-]+(?:&|$)/.test(bry[1]))return value
+    const poma=value.match(/^https:\/\/(?:pomatools\.github\.io\/(?:PoMaTools\/)?#\/|(?:www\.)?pomatools\.site\/#\/|ng-pomatools\.web\.app\/)(team|pairs\/\d+\/\d+|sync)\?([\w%&=+.,~:/-]+)$/)
+    if(!poma)return ''
+    const params=poma[2]
+    if(/(?:^|&)data=[\w%+=.-]+(?:&|$)/.test(params))return value
+    if(poma[1]==='team')return /(?:^|&)v[012]=\d{6,12}(?:&|$)/.test(params)?value:''
+    return /(?:^|&)g=[\w%+=.-]+(?:&|$)/.test(params)?value:''
+  }
+  const post=value.match(/^https:\/\/(?:www\.)?x\.com\/(\w{1,15}|i\/web)\/status\/(\d{1,22})(?:\/video\/\d+)?\/?(?:[?#].*)?$/)
+  if(post)return 'https://x.com/'+post[1]+'/status/'+post[2]
+  const watch=value.match(/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^#]*&)?v=|(?:shorts|live)\/)|youtu\.be\/)([\w-]{11})(?:[?#&].*)?$/)
+  if(!watch)return ''
+  const time=value.match(/[?&#](?:t|start)=([^&#]*)/)
+  if(time&&!/^(?:\d{1,7}|(?:\d+h)?(?:\d+m)?(?:\d+s)?)$/.test(time[1]))return ''
+  return 'https://www.youtube.com/watch?v='+watch[1]+(time?.[1]?'&t='+time[1]:'')
+}
+// End community link rules
+function shareDuo(t){
+  const order=t.targets.map((rank,i)=>({rank,x:byKey.get(t.keys[i])})).filter(s=>s.x).sort((a,b)=>a.rank-b.rank)
+  if(order.length!==2||!bosses.includes(t.boss))return
+  const formUnits=order.map(({x},i)=>{
+    const m=t.members?.[x.key]||{},v=ratingFor(x)
+    const level=m.level||v?.level||''
+    const ex=m.ex??(v?.stars===6),role=m.exr??!!v?.role
+    return '<fieldset><legend>Target '+(i+1)+' · '+esc(x.name)+'</legend>'+
+      (x.species?'<small>Eggmon · '+esc(x.role)+'</small>':
+      '<label>Move level<select required id="shareLevel'+i+'"><option value="">Choose</option>'+
+      Array.from({length:10},(_,j)=>'<option value="'+(j+1)+'" '+(Number(level)===j+1?'selected':'')+'>'+levelLabel(j+1)+'</option>').join('')+'</select></label>'+
+      '<label><input type="checkbox" id="shareEX'+i+'" '+(ex?'checked':'')+'> EX</label>'+
+      (x.data.syncPairRoleEX?'<label><input type="checkbox" id="shareRole'+i+'" '+(role?'checked':'')+'> EX Role</label>':''))+'</fieldset>'
+  }).join('')
+  openEditor('<h2>Share clear · '+esc(t.boss)+'</h2><p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
+    '<form id="shareDuo"><label>Contributor name<input required maxlength="48" name="credit" autocomplete="off"></label>'+
+    formUnits+'<label>Grid · Brybry or PoMaTools<input type="url" required maxlength="4096" name="grid" value="'+esc(t.Grids||'')+'"></label>'+
+    '<label>Video · YouTube or X post<input type="url" required maxlength="4096" name="video" value="'+esc(t.Reference||'')+'"></label>'+
+    '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
+    '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
+  const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button')
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    if(!communityEndpoint||button.disabled)return
+    const fields=new FormData(form)
+    const credit=fields.get('credit').trim()
+    const grid=clearLink(fields.get('grid').trim(),'grid'),video=clearLink(fields.get('video').trim(),'video')
+    if(!credit||/^[=+@'-]|[<>]/.test(credit))return message.textContent='Enter a contributor name without leading symbols.'
+    if(!grid)return message.textContent='Paste an HTTPS Brybry build or PoMaTools team or grid link.'
+    if(!video)return message.textContent='Paste an HTTPS YouTube video or X post link.'
+    const units=order.map(({x},i)=>x.species?{key:x.key}:{
+      key:x.key,level:Number($('#shareLevel'+i).value),ex:$('#shareEX'+i).checked,exr:!!$('#shareRole'+i)?.checked
+    })
+    if(units.some(u=>u.exr&&!u.ex))return message.textContent='Select EX before EX Role.'
+    button.disabled=true
+    message.textContent='Submitting…'
+    try{
+      const res=await fetch(communityEndpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+        body:JSON.stringify({boss:t.boss,credit,units,grid,video}),signal:AbortSignal.timeout(35000)})
+      if(!res.ok)throw Error()
+      const response=await res.json()
+      if(response.error)return message.textContent=response.error
+      if(response.ok!==true)throw Error()
+      communityRows=null
+      communityError=false
+      if(form.isConnected&&modal.open)modal.close()
+      notify('Clear submitted · Unverified')
+      if(tab===7)showCommunity()
+    }catch{
+      message.textContent='Could not confirm submission. Refresh Community Clears before retrying.'
+    }finally{button.disabled=false}
+  }
+}
+
 const communitySheet='https://docs.google.com/spreadsheets/d/10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA'
 let communityRows=null,communityLoading=false,communityError=false
 const communityText=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 function parseCommunity(text){
-  const rows=quotedRows(text,ok=>{if(!ok)throw Error('Invalid CSV')})
+  const rows=Array.isArray(text)?text:quotedRows(text,ok=>{if(!ok)throw Error('Invalid CSV')})
   const header=rows.shift()
   const columns='arena contributor pair1 investment1 pair2 investment2 grid_url video_url pair1_key pair2_key status review_reason source_row source_pair1 source_pair2 source_sheet_id source_tab first_target original_grid1 original_grid2 target_order_status'.split(' ')
-  if(!columns.every((name,i)=>header?.[i]===name))throw Error('Unexpected community sheet')
+  if(!columns.every((name,i)=>header?.[i]===name)||header.length>22||(header[21]&&header[21]!=='verification'))throw Error('Unexpected community sheet')
   const result=[]
   for(const row of rows){
-    const [boss,credit,name1,inv1,name2,inv2,grid,video,k1,k2,status,reason]=row
-    if(row.length!==columns.length||!bosses.includes(boss)||!credit||!name1||!name2)continue
-    // Only accept the team and video routes used by the curated sheet.
-    if(!/^https:\/\/(?:pomatools\.github\.io\/(?:PoMaTools\/)?#\/team|(?:www\.)?pomatools\.site\/#\/team|ng-pomatools\.web\.app\/team)\?[^\s]+$/.test(grid)||
-       !/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(?:&t=[\dhms.]+)?$/.test(video))continue
+    const [boss,credit,name1,inv1,name2,inv2,rawGrid,rawVideo,k1,k2,status,reason]=row
+    if(row.length!==header.length||!bosses.includes(boss)||!credit||!name1||!name2)continue
+    const grid=clearLink(rawGrid,'grid'),video=clearLink(rawVideo,'video')
+    const verification=(row[21]||'').trim().toLowerCase()
+    if(!grid||!video||verification==='hidden')continue
+    const unverified=verification!=='verified'&&(row[16]==='Community'||!!verification)
     const units=[[k1,name1,inv1],[k2,name2,inv2]].map(([key,name,inv])=>({
       key,name,inv,level:inv.match(/^(10|[1-9])\b/)?.[1]||'',ex:/\bEX\b/.test(inv),exr:/\bEX R\b/.test(inv)
     }))
     if(row[17]==='pair2')units.reverse()
     const search=communityText([name1,name2,row[13],row[14],byKey.get(k1)?.name,byKey.get(k2)?.name].join(' '))
-    result.push({boss,credit,units,grid,video,search,uncertain:row[20]!=='confirmed',
+    result.push({boss,credit,units,grid,video,search,unverified,uncertain:row[20]!=='confirmed',
       review:status==='matched'?'':reason||'Check source details'})
   }
   if(!result.length)throw Error('No valid clears')
@@ -2141,10 +2230,10 @@ async function fetchCommunity(){
   communityLoading=true
   communityError=false
   try{
-    const response=await fetch(communitySheet+'/gviz/tq?tqx=out:csv&gid=0&headers=1&range=A:U',
+    const response=await fetch(communityEndpoint||communitySheet+'/gviz/tq?tqx=out:csv&gid=0&headers=1&range=A:V',
       {cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(25000)})
     if(!response.ok)throw Error('Sheet unavailable')
-    communityRows=parseCommunity(await response.text())
+    communityRows=parseCommunity(communityEndpoint?await response.json():await response.text())
   }catch{communityError=true}
   finally{
     communityLoading=false
@@ -2170,7 +2259,7 @@ function planCommunity(clear){
   t.title=clear.credit+' duo'
   t.Grids=clear.grid
   t.Reference=clear.video
-  t.note=[clear.credit,clear.units.map(u=>u.name+' '+u.inv).join(' + '),
+  t.note=[clear.unverified?'Unverified':'',clear.credit,clear.units.map(u=>u.name+' '+u.inv).join(' + '),
     clear.uncertain?'Target order uncertain':'',clear.review].filter(Boolean).join(' · ')
   loadTeam(t)
 }
@@ -2198,6 +2287,7 @@ function showCommunity(){
       const card=document.createElement('div'),block=communityBlocker(c,taken)
       card.className='team duo'
       card.innerHTML='<div class="line"><b>'+esc(c.boss)+'</b><small>By '+esc(c.credit)+'</small></div>'+
+        (c.unverified?'<span class="unverified">⚠ Unverified</span>':'')+
         c.units.map(u=>{
           const x=byKey.get(u.key)
           const detail=u.level?levelLabel(u.level)+u.inv.slice(u.level.length).replace(' EX R',' · EX Role').replace(/ EX\b/,' · EX'):u.inv

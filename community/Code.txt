@@ -1,0 +1,4720 @@
+// Standalone Google Apps Script. Deploy as the spreadsheet owner, never as a bound public editor.
+const sheetId='10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA'
+const schema='arena contributor pair1 investment1 pair2 investment2 grid_url video_url pair1_key pair2_key status review_reason source_row source_pair1 source_pair2 source_sheet_id source_tab first_target original_grid1 original_grid2 target_order_status verification'.split(' ')
+function database(){
+  const sheet=SpreadsheetApp.openById(sheetId).getSheetById(0)
+  const header=sheet.getRange(1,1,1,22).getValues()[0]
+  if(!schema.every((s,i)=>header[i]===s))throw Error('Check database columns A:V')
+  return sheet
+}
+function setupCommunity(){
+  const sheet=SpreadsheetApp.openById(sheetId).getSheetById(0)
+  const header=sheet.getRange(1,1,1,22).getValues()[0]
+  if(!schema.slice(0,21).every((s,i)=>header[i]===s)||header[21]&&header[21]!=='verification')throw Error('Unexpected headers')
+  if(!header[21]){
+    if(!sheet.getRange('V:V').isBlank())throw Error('Column V must be empty')
+    sheet.getRange('V1').setValue('verification')
+  }
+  sheet.getRange('V2:V').setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInList(['Unverified','Verified','Hidden'],true).setAllowInvalid(false).build())
+}
+function reply(data){
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON)
+}
+function doGet(){
+  const sheet=database()
+  const rows=sheet.getRange(1,1,sheet.getLastRow(),22).getDisplayValues()
+  // Never expose additional tabs, arbitrary columns, internal IDs or secondary URLs.
+  const data=rows.slice(1).filter(r=>r[0]&&r[21].trim().toLowerCase()!=='hidden')
+  for(const r of data)for(const i of [12,15,18,19])r[i]=''
+  return reply([schema,...data])
+}
+function submissionRow(data){
+  const {boss,credit,units}=data
+  if(!arenas.includes(boss)||typeof credit!=='string'||!credit.trim()||credit.length>48||
+    /^[=+@'-]/.test(credit.trim())||/[\x00-\x1f\x7f<>\u202a-\u202e\u2066-\u2069]/.test(credit))return
+  if(!Array.isArray(units)||units.length!==2)return
+  const grid=clearLink(data.grid,'grid'),video=clearLink(data.video,'video')
+  if(!grid||!video)return
+  const ids=new Set(),fields=[]
+  for(const u of units){
+    if(!u||typeof u.key!=='string'||!Object.prototype.hasOwnProperty.call(cards,u.key))return
+    const [name,id,role]=cards[u.key]
+    if(ids.has(id))return
+    ids.add(id)
+    if(!role&&(!Number.isInteger(u.level)||u.level<1||u.level>10||
+      typeof u.ex!=='boolean'||typeof u.exr!=='boolean'||(u.exr&&!u.ex)))return
+    fields.push(name,role||String(u.level)+(u.ex?' EX':'')+(u.exr?' R':''))
+  }
+  // Verification, source, names and target order are generated here. Never accept them from the client.
+  return [boss,credit.trim(),...fields,grid,video,units[0].key,units[1].key,
+    'matched','','','','','','Community','pair1','','','confirmed','Unverified']
+}
+function doPost(e){
+  let row
+  try{
+    if(e.postData.contents.length<=12000)row=submissionRow(JSON.parse(e.postData.contents))
+  }catch{}
+  if(!row)return reply({error:'Check your name, arena, duo, investments and links.'})
+  const lock=LockService.getScriptLock()
+  if(!lock.tryLock(5000))return reply({error:'Busy. Please retry shortly.'})
+  try{
+    const sheet=database(),last=sheet.getLastRow()
+    const cache=CacheService.getScriptCache(),bucket='recent'+Math.floor(Date.now()/60000)
+    if(Number(cache.get(bucket))>=30)return reply({error:'Submission limit reached. Try again in a minute.'})
+    const rows=sheet.getRange(1,1,last,10).getDisplayValues()
+    if(rows.some(r=>r[0]===row[0]&&((r[8]===row[8]&&r[9]===row[9])||(r[8]===row[9]&&r[9]===row[8]))))
+      return reply({error:'This duo already has a clear for that arena.'})
+    if(last===sheet.getMaxRows())sheet.insertRowAfter(last)
+    sheet.getRange(last+1,1,1,22).setNumberFormat('@').setValues([row])
+    SpreadsheetApp.flush()
+    cache.put(bucket,String(Number(cache.get(bucket))+1),60)
+    return reply({ok:true})
+  }finally{lock.releaseLock()}
+}
+
+// Shared by the static Companion and Apps Script. No network requests or redirects.
+function clearLink(value, kind){
+  if(typeof value!=='string'||value.length>4096||!/^https:\/\/[!-~]+$/.test(value)||/[<>"'\\]/.test(value))return ''
+  if(kind==='grid'){
+    const bry=value.match(/^https:\/\/pokemon\.brybry\.ch\/masters\/duo\.html\?([a-zA-Z0-9_=%&+.-]+)$/)
+    if(bry&&/(?:^|&)pair=\d+(?:&|$)/.test(bry[1])&&/(?:^|&)build=[\w%+=.-]+(?:&|$)/.test(bry[1]))return value
+    const poma=value.match(/^https:\/\/(?:pomatools\.github\.io\/(?:PoMaTools\/)?#\/|(?:www\.)?pomatools\.site\/#\/|ng-pomatools\.web\.app\/)(team|pairs\/\d+\/\d+|sync)\?([\w%&=+.,~:/-]+)$/)
+    if(!poma)return ''
+    const params=poma[2]
+    if(/(?:^|&)data=[\w%+=.-]+(?:&|$)/.test(params))return value
+    if(poma[1]==='team')return /(?:^|&)v[012]=\d{6,12}(?:&|$)/.test(params)?value:''
+    return /(?:^|&)g=[\w%+=.-]+(?:&|$)/.test(params)?value:''
+  }
+  const post=value.match(/^https:\/\/(?:www\.)?x\.com\/(\w{1,15}|i\/web)\/status\/(\d{1,22})(?:\/video\/\d+)?\/?(?:[?#].*)?$/)
+  if(post)return 'https://x.com/'+post[1]+'/status/'+post[2]
+  const watch=value.match(/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^#]*&)?v=|(?:shorts|live)\/)|youtu\.be\/)([\w-]{11})(?:[?#&].*)?$/)
+  if(!watch)return ''
+  const time=value.match(/[?&#](?:t|start)=([^&#]*)/)
+  if(time&&!/^(?:\d{1,7}|(?:\d+h)?(?:\d+m)?(?:\d+s)?)$/.test(time[1]))return ''
+  return 'https://www.youtube.com/watch?v='+watch[1]+(time?.[1]?'&t='+time[1]:'')
+}
+
+const arenas=["Azelf","Cobalion","Cresselia","Entei","Latias","Latios","Moltres","Raikou","Regirock","Registeel","Tapu Bulu","Terrakion","Tornadus","Uxie"]
+const cards={
+ "010|0174": [
+  "Kris (Academy) & Igglybuff",
+  "10018400000",
+  ""
+ ],
+ "018|0259": [
+  "Brendan (Academy) & Marshtomp",
+  "10019400000",
+  ""
+ ],
+ "039|0585": [
+  "Rosa (Academy) & Deerling",
+  "10101420000",
+  ""
+ ],
+ "039|0585|2": [
+  "Rosa (Academy) & Deerling",
+  "10101420001",
+  ""
+ ],
+ "043|0131": [
+  "Iris (Academy) & Lapras",
+  "10092410000",
+  ""
+ ],
+ "093|0205": [
+  "Jasmine (Academy) & Forretress",
+  "10113420000",
+  ""
+ ],
+ "099|0157": [
+  "Morty (Academy) & Typhlosion",
+  "10148410000",
+  ""
+ ],
+ "102|0474": [
+  "Gladion (Academy) & Porygon-Z",
+  "10119400000",
+  ""
+ ],
+ "119|0967": [
+  "Marnie (Academy) & Cyclizar",
+  "10245420000",
+  ""
+ ],
+ "144|0823": [
+  "Sonia (Academy) & Corviknight",
+  "10259410000",
+  ""
+ ],
+ "157|0892": [
+  "Victor (Academy) & Urshifu",
+  "10242410000",
+  ""
+ ],
+ "157|0892|2": [
+  "Victor (Academy) & Urshifu",
+  "10242410001",
+  ""
+ ],
+ "159|0499": [
+  "Hugh (Academy) & Pignite",
+  "10147400000",
+  ""
+ ],
+ "184|0628": [
+  "Rei (Academy) & Braviary",
+  "10290400000",
+  ""
+ ],
+ "206|0323": [
+  "Kabu (Academy) & Camerupt",
+  "10252400000",
+  ""
+ ],
+ "237|0164": [
+  "Perrin (Academy) & Noctowl",
+  "10338400000",
+  ""
+ ],
+ "001|0025": [
+  "Player & Pikachu",
+  "18000000000",
+  ""
+ ],
+ "001|0255": [
+  "Player & Torchic",
+  "18000020000",
+  ""
+ ],
+ "001|0791": [
+  "Player & Solgaleo",
+  "18000120000",
+  ""
+ ],
+ "001|0638": [
+  "Player & Cobalion",
+  "18000020531",
+  ""
+ ],
+ "001|0377": [
+  "Player & Regirock",
+  "18000020521",
+  ""
+ ],
+ "001|0481": [
+  "Player & Mesprit",
+  "18000020641",
+  ""
+ ],
+ "001|0379": [
+  "Player & Registeel",
+  "18000020711",
+  ""
+ ],
+ "001|0869": [
+  "Player & Alcremie",
+  "18000020981",
+  ""
+ ],
+ "001|0869|2": [
+  "Player & Alcremie",
+  "18000020981",
+  ""
+ ],
+ "001|0243": [
+  "Player & Raikou",
+  "18000020961",
+  ""
+ ],
+ "001|0794": [
+  "Player & Buzzwole",
+  "18000021011",
+  ""
+ ],
+ "001|0803": [
+  "Player & Poipole",
+  "18000021021",
+  ""
+ ],
+ "002|0095": [
+  "Brock & Onix",
+  "10015000000",
+  ""
+ ],
+ "002|0248": [
+  "Brock (Sygna Suit) & Tyranitar",
+  "10015010000",
+  ""
+ ],
+ "002|0141": [
+  "Brock & Kabutops",
+  "10015000001",
+  ""
+ ],
+ "002|0095|2": [
+  "Brock (Arc Suit) & Onix",
+  "10015900000",
+  ""
+ ],
+ "003|0121": [
+  "Misty & Starmie",
+  "10110000000",
+  ""
+ ],
+ "003|0054": [
+  "Misty (Swimsuit) & Psyduck",
+  "10110010000",
+  ""
+ ],
+ "003|0134": [
+  "Misty (Sygna Suit) & Vaporeon",
+  "10110100000",
+  ""
+ ],
+ "003|0121|2": [
+  "Misty (Arc Suit) & Starmie",
+  "10110900000",
+  ""
+ ],
+ "003|0055": [
+  "Misty & Golduck",
+  "10110010001",
+  ""
+ ],
+ "004|0101": [
+  "Lt. Surge & Electrode",
+  "10035000000",
+  ""
+ ],
+ "004|0026": [
+  "Lt. Surge & Raichu",
+  "10035000001",
+  ""
+ ],
+ "005|0045": [
+  "Erika & Vileplume",
+  "10008000000",
+  ""
+ ],
+ "005|0764": [
+  "Erika (Holiday 2020) & Comfey",
+  "10008400000",
+  ""
+ ],
+ "005|0114": [
+  "Erika & Tangela",
+  "10008000001",
+  ""
+ ],
+ "005|0470": [
+  "Erika (Sygna Suit) & Leafeon",
+  "10008100000",
+  ""
+ ],
+ "005|0754": [
+  "Erika (Palentine's 2025) & Lurantis",
+  "10008410000",
+  ""
+ ],
+ "006|0078": [
+  "Blaine & Rapidash",
+  "10059000000",
+  ""
+ ],
+ "007|0131": [
+  "Lorelei & Lapras",
+  "10005000000",
+  ""
+ ],
+ "007|0091": [
+  "Lorelei & Cloyster",
+  "10005000001",
+  ""
+ ],
+ "008|0068": [
+  "Bruno & Machamp",
+  "10057000000",
+  ""
+ ],
+ "008|0095": [
+  "Bruno & Onix",
+  "10057000001",
+  ""
+ ],
+ "009|0094": [
+  "Agatha & Gengar",
+  "10061000000",
+  ""
+ ],
+ "009|0024": [
+  "Agatha & Arbok",
+  "10061000001",
+  ""
+ ],
+ "010|0160": [
+  "Kris & Feraligatr",
+  "10018000000",
+  ""
+ ],
+ "010|0245": [
+  "Kris (Sygna Suit) & Suicune",
+  "10018100000",
+  ""
+ ],
+ "010|0135": [
+  "Kris & Jolteon",
+  "10018000001",
+  ""
+ ],
+ "011|0015": [
+  "Bugsy & Beedrill",
+  "10045000000",
+  ""
+ ],
+ "011|0123": [
+  "Bugsy & Scyther",
+  "10045900000",
+  ""
+ ],
+ "011|0402": [
+  "Bugsy (Holiday 2024) & Kricketune",
+  "10045400000",
+  ""
+ ],
+ "012|0241": [
+  "Whitney & Miltank",
+  "10026000000",
+  ""
+ ],
+ "012|0586": [
+  "Whitney (Holiday 2022) & Sawsbuck",
+  "10026400000",
+  ""
+ ],
+ "012|0040": [
+  "Whitney & Wigglytuff",
+  "10026000001",
+  ""
+ ],
+ "012|0203": [
+  "Whitney & Girafarig",
+  "10026000002",
+  ""
+ ],
+ "013|0087": [
+  "Pryce & Dewgong",
+  "10032000000",
+  ""
+ ],
+ "014|0230": [
+  "Clair & Kingdra",
+  "10028000000",
+  ""
+ ],
+ "014|0780": [
+  "Clair (New Year's 2024) & Drampa",
+  "10028400000",
+  ""
+ ],
+ "015|0168": [
+  "Janine & Ariados",
+  "10060000000",
+  ""
+ ],
+ "015|0169": [
+  "Janine & Crobat",
+  "10060000001",
+  ""
+ ],
+ "016|0178": [
+  "Will & Xatu",
+  "10047000000",
+  ""
+ ],
+ "016|0080": [
+  "Will & Slowbro",
+  "10047000001",
+  ""
+ ],
+ "017|0229": [
+  "Karen & Houndoom",
+  "10062000000",
+  ""
+ ],
+ "017|0197": [
+  "Karen & Umbreon",
+  "10062000001",
+  ""
+ ],
+ "018|0254": [
+  "Brendan & Sceptile",
+  "10019000000",
+  ""
+ ],
+ "018|0381": [
+  "Brendan (Sygna Suit) & Latios",
+  "10019100000",
+  ""
+ ],
+ "018|0277": [
+  "Brendan & Swellow",
+  "10019000001",
+  ""
+ ],
+ "018|0383": [
+  "Brendan (Champion) & Groudon",
+  "10019900000",
+  ""
+ ],
+ "018|0373": [
+  "Brendan & Salamence",
+  "10019000002",
+  ""
+ ],
+ "019|0476": [
+  "Roxanne & Probopass",
+  "10044000000",
+  ""
+ ],
+ "019|0867": [
+  "Roxanne (Fall 2023) & Runerigus",
+  "10044400000",
+  ""
+ ],
+ "020|0297": [
+  "Brawly & Hariyama",
+  "10043000000",
+  ""
+ ],
+ "021|0324": [
+  "Flannery & Torkoal",
+  "10029000000",
+  ""
+ ],
+ "021|0219": [
+  "Flannery (Special Costume) & Magcargo",
+  "10029400000",
+  ""
+ ],
+ "022|0289": [
+  "Norman & Slaking",
+  "10009000000",
+  ""
+ ],
+ "023|0279": [
+  "Winona & Pelipper",
+  "10042000000",
+  ""
+ ],
+ "023|0334": [
+  "Winona & Altaria",
+  "10042000001",
+  ""
+ ],
+ "024|0338": [
+  "Tate & Solrock",
+  "10031000000",
+  ""
+ ],
+ "024|0385": [
+  "Tate (Summer 2023) & Jirachi",
+  "10031400000",
+  ""
+ ],
+ "025|0337": [
+  "Liza & Lunatone",
+  "10030000000",
+  ""
+ ],
+ "025|0797": [
+  "Liza (Summer 2023) & Celesteela",
+  "10030400000",
+  ""
+ ],
+ "026|0477": [
+  "Phoebe & Dusknoir",
+  "10049000000",
+  ""
+ ],
+ "026|0563": [
+  "Phoebe (Fall 2023) & Cofagrigus",
+  "10049400000",
+  ""
+ ],
+ "026|0302": [
+  "Phoebe & Sableye",
+  "10049000001",
+  ""
+ ],
+ "027|0373": [
+  "Drake & Salamence",
+  "10094000000",
+  ""
+ ],
+ "028|0127": [
+  "Noland & Pinsir",
+  "10046000000",
+  ""
+ ],
+ "028|0291": [
+  "Noland & Ninjask",
+  "10046000001",
+  ""
+ ],
+ "029|0395": [
+  "Barry & Empoleon",
+  "10099000000",
+  ""
+ ],
+ "029|0407": [
+  "Barry & Roserade",
+  "10099000001",
+  ""
+ ],
+ "029|0214": [
+  "Barry (Special Costume) & Heracross",
+  "10099400000",
+  ""
+ ],
+ "029|0419": [
+  "Barry & Floatzel",
+  "10099000002",
+  ""
+ ],
+ "029|0392": [
+  "Barry & Infernape",
+  "10099000003",
+  ""
+ ],
+ "030|0409": [
+  "Roark & Rampardos",
+  "10038000000",
+  ""
+ ],
+ "031|0407": [
+  "Gardenia & Roserade",
+  "10027000000",
+  ""
+ ],
+ "031|0781": [
+  "Gardenia (Summer 2024) & Dhelmise",
+  "10027400000",
+  ""
+ ],
+ "032|0308": [
+  "Maylene & Medicham",
+  "10050000000",
+  ""
+ ],
+ "033|0419": [
+  "Crasher Wake & Floatzel",
+  "10010000000",
+  ""
+ ],
+ "034|0460": [
+  "Candice & Abomasnow",
+  "10025000000",
+  ""
+ ],
+ "034|0478": [
+  "Candice & Froslass",
+  "10025000001",
+  ""
+ ],
+ "034|0555": [
+  "Candice (Palentine's 2024) & Darmanitan",
+  "10025400000",
+  ""
+ ],
+ "035|0392": [
+  "Flint & Infernape",
+  "10006000000",
+  ""
+ ],
+ "035|0078": [
+  "Flint & Rapidash",
+  "10006000001",
+  ""
+ ],
+ "036|0437": [
+  "Thorton & Bronzong",
+  "10041000000",
+  ""
+ ],
+ "036|0462": [
+  "Thorton & Magnezone",
+  "10041000001",
+  ""
+ ],
+ "036|0486": [
+  "Thorton & Regigigas",
+  "10041000002",
+  ""
+ ],
+ "037|0242": [
+  "Cheryl & Blissey",
+  "10023000000",
+  ""
+ ],
+ "037|0321": [
+  "Cheryl & Wailord",
+  "10023000001",
+  ""
+ ],
+ "038|0059": [
+  "Marley & Arcanine",
+  "10097000000",
+  ""
+ ],
+ "038|0492": [
+  "Marley (Palentine's 2025) & Shaymin",
+  "10097400000",
+  ""
+ ],
+ "039|0497": [
+  "Rosa & Serperior",
+  "10101000000",
+  ""
+ ],
+ "039|0225": [
+  "Rosa (Holiday 2019) & Delibird",
+  "10101100000",
+  ""
+ ],
+ "039|0502": [
+  "Rosa & Dewott",
+  "10101000001",
+  ""
+ ],
+ "039|0492": [
+  "Rosa (Special Costume) & Shaymin",
+  "10101410000",
+  ""
+ ],
+ "039|0648": [
+  "Rosa (Champion) & Meloetta",
+  "10101900000",
+  ""
+ ],
+ "040|0537": [
+  "Clay & Seismitoad",
+  "10033000000",
+  ""
+ ],
+ "041|0581": [
+  "Skyla & Swanna",
+  "10016000000",
+  ""
+ ],
+ "041|0468": [
+  "Skyla (Holiday 2020) & Togekiss",
+  "10016400000",
+  ""
+ ],
+ "041|0641": [
+  "Skyla (Anniversary 2022) & Tornadus",
+  "10016500000",
+  ""
+ ],
+ "041|0521": [
+  "Skyla & Unfezant",
+  "10016000001",
+  ""
+ ],
+ "041|0189": [
+  "Skyla (Summer 2025) & Jumpluff",
+  "10016420000",
+  ""
+ ],
+ "042|0615": [
+  "Brycen & Cryogonal",
+  "10040000000",
+  ""
+ ],
+ "042|0365": [
+  "Brycen & Walrein",
+  "10040000001",
+  ""
+ ],
+ "043|0612": [
+  "Iris & Haxorus",
+  "10092000000",
+  ""
+ ],
+ "043|0635": [
+  "Iris (Alt.) & Hydreigon",
+  "10092800000",
+  ""
+ ],
+ "043|0804": [
+  "Iris (Fall 2022) & Naganadel",
+  "10092400000",
+  ""
+ ],
+ "043|0621": [
+  "Iris & Druddigon",
+  "10092000001",
+  ""
+ ],
+ "044|0545": [
+  "Roxie & Scolipede",
+  "10011000000",
+  ""
+ ],
+ "044|0849": [
+  "Roxie (Sygna Suit) & Toxtricity",
+  "10011100000",
+  ""
+ ],
+ "044|0569": [
+  "Roxie & Garbodor",
+  "10011000001",
+  ""
+ ],
+ "045|0565": [
+  "Marlon & Carracosta",
+  "10052000000",
+  ""
+ ],
+ "046|0609": [
+  "Shauntal & Chandelure",
+  "10024000000",
+  ""
+ ],
+ "046|0478": [
+  "Shauntal (Fall 2024) & Froslass",
+  "10024400000",
+  ""
+ ],
+ "047|0534": [
+  "Marshal & Conkeldurr",
+  "10063000000",
+  ""
+ ],
+ "048|0699": [
+  "Grant & Aurorus",
+  "10053000000",
+  ""
+ ],
+ "049|0448": [
+  "Korrina & Lucario",
+  "10012000000",
+  ""
+ ],
+ "049|0802": [
+  "Korrina (Sygna Suit) & Marshadow",
+  "10012100000",
+  ""
+ ],
+ "049|0701": [
+  "Korrina & Hawlucha",
+  "10012000001",
+  ""
+ ],
+ "049|0448|2": [
+  "Korrina (Arc Suit) & Lucario",
+  "10012900000",
+  ""
+ ],
+ "049|0067": [
+  "Korrina & Machoke",
+  "10012000002",
+  ""
+ ],
+ "050|0071": [
+  "Ramos & Victreebel",
+  "10037000000",
+  ""
+ ],
+ "051|0713": [
+  "Wulfric & Avalugg",
+  "10022000000",
+  ""
+ ],
+ "052|0693": [
+  "Siebold & Clawitzer",
+  "10096000000",
+  ""
+ ],
+ "052|0224": [
+  "Siebold (Holiday 2019) & Octillery",
+  "10096100000",
+  ""
+ ],
+ "053|0681": [
+  "Wikstrom & Aegislash",
+  "10055000000",
+  ""
+ ],
+ "054|0026": [
+  "Hau & Raichu",
+  "10098000000",
+  ""
+ ],
+ "054|0785": [
+  "Hau (Sygna Suit) & Tapu Koko",
+  "10098100000",
+  ""
+ ],
+ "054|0740": [
+  "Hau & Crabominable",
+  "10098000001",
+  ""
+ ],
+ "054|0727": [
+  "Hau & Incineroar",
+  "10098000002",
+  ""
+ ],
+ "054|0128": [
+  "Hau & Tauros",
+  "10098000003",
+  ""
+ ],
+ "054|0026|2": [
+  "Hau (Arc Suit) & Raichu",
+  "10098900000",
+  ""
+ ],
+ "055|0777": [
+  "Sophocles & Togedemaru",
+  "10036000000",
+  ""
+ ],
+ "055|0076": [
+  "Sophocles & Golem",
+  "10036000001",
+  ""
+ ],
+ "056|0210": [
+  "Mina & Granbull",
+  "10034000000",
+  ""
+ ],
+ "056|0788": [
+  "Mina (Sygna Suit) & Tapu Fini",
+  "10034100000",
+  ""
+ ],
+ "057|0745": [
+  "Olivia & Lycanroc",
+  "10051000000",
+  ""
+ ],
+ "057|0703": [
+  "Olivia & Carbink",
+  "10051000001",
+  ""
+ ],
+ "058|0750": [
+  "Hapu & Mudsdale",
+  "10013000000",
+  ""
+ ],
+ "059|0733": [
+  "Kahili & Toucannon",
+  "10058000000",
+  ""
+ ],
+ "059|0630": [
+  "Kahili & Mandibuzz",
+  "10058000001",
+  ""
+ ],
+ "060|0284": [
+  "Viola & Masquerain",
+  "10039000000",
+  ""
+ ],
+ "060|0666": [
+  "Viola (Holiday 2023) & Vivillon",
+  "10039400000",
+  ""
+ ],
+ "061|0053": [
+  "Nanu & Persian",
+  "10056000000",
+  ""
+ ],
+ "062|0169": [
+  "Koga & Crobat",
+  "10054000000",
+  ""
+ ],
+ "063|0770": [
+  "Acerola & Palossand",
+  "10007000000",
+  ""
+ ],
+ "063|0778": [
+  "Acerola (Fall 2020) & Mimikyu",
+  "10007400000",
+  ""
+ ],
+ "063|0354": [
+  "Acerola & Banette",
+  "10007000001",
+  ""
+ ],
+ "063|0787": [
+  "Acerola (Sygna Suit) & Tapu Bulu",
+  "10007100000",
+  ""
+ ],
+ "063|0593": [
+  "Acerola (Summer 2024) & Jellicent",
+  "10007410000",
+  ""
+ ],
+ "064|0508": [
+  "Cheren & Stoutland",
+  "10014010000",
+  ""
+ ],
+ "064|0641": [
+  "Cheren (Champion) & Tornadus",
+  "10014900000",
+  ""
+ ],
+ "064|0509": [
+  "Cheren & Purrloin",
+  "10014010001",
+  ""
+ ],
+ "064|0510": [
+  "Cheren & Liepard",
+  "10014010002",
+  ""
+ ],
+ "065|0018": [
+  "Blue & Pidgeot",
+  "10021000000",
+  ""
+ ],
+ "065|0009": [
+  "Blue (Sygna Suit) & Blastoise",
+  "10021010000",
+  ""
+ ],
+ "065|0142": [
+  "Blue (Classic) & Aerodactyl",
+  "10021800000",
+  ""
+ ],
+ "065|0059": [
+  "Blue & Arcanine",
+  "10021900000",
+  ""
+ ],
+ "065|0103": [
+  "Blue & Exeggutor",
+  "10021000001",
+  ""
+ ],
+ "065|0145": [
+  "Blue (Champion) & Zapdos",
+  "10021900001",
+  ""
+ ],
+ "065|0006": [
+  "Blue (Classic) & Charizard",
+  "10021800001",
+  ""
+ ],
+ "065|0065": [
+  "Blue & Alakazam",
+  "10021000002",
+  ""
+ ],
+ "065|0018|2": [
+  "Blue (Arc Suit) & Pidgeot",
+  "10021910000",
+  ""
+ ],
+ "065|0149": [
+  "Blue (Anniversary 2026) & Dragonite",
+  "10021400000",
+  ""
+ ],
+ "066|0154": [
+  "Lyra & Meganium",
+  "10002000000",
+  ""
+ ],
+ "066|0039": [
+  "Lyra (Summer 2020) & Jigglypuff",
+  "10002400000",
+  ""
+ ],
+ "066|0251": [
+  "Lyra (Sygna Suit) & Celebi",
+  "10002100000",
+  ""
+ ],
+ "066|0134": [
+  "Lyra & Vaporeon",
+  "10002000001",
+  ""
+ ],
+ "066|0231": [
+  "Lyra (Special Costume) & Phanpy",
+  "10002410000",
+  ""
+ ],
+ "066|0244": [
+  "Lyra (Champion) & Entei",
+  "10002900000",
+  ""
+ ],
+ "066|0183": [
+  "Lyra (Special Costume) & Marill",
+  "10002410001",
+  ""
+ ],
+ "067|0503": [
+  "Hilbert & Samurott",
+  "10020000000",
+  ""
+ ],
+ "067|0262": [
+  "Hilbert (Fall 2020) & Mightyena",
+  "10020400000",
+  ""
+ ],
+ "067|0649": [
+  "Hilbert (Sygna Suit) & Genesect",
+  "10020100000",
+  ""
+ ],
+ "067|0471": [
+  "Hilbert & Glaceon",
+  "10020000008",
+  ""
+ ],
+ "067|0642": [
+  "Hilbert & Thundurus",
+  "10020000001",
+  ""
+ ],
+ "067|0646": [
+  "Hilbert (Champion) & Kyurem",
+  "10020900000",
+  ""
+ ],
+ "068|0500": [
+  "Hilda & Emboar",
+  "10004000000",
+  ""
+ ],
+ "068|0719": [
+  "Hilda (Special Costume) & Diancie",
+  "10004400000",
+  ""
+ ],
+ "068|0853": [
+  "Hilda (Summer 2022) & Grapploct",
+  "10004410000",
+  ""
+ ],
+ "068|0494": [
+  "Hilda (Sygna Suit) & Victini",
+  "10004100000",
+  ""
+ ],
+ "068|0470": [
+  "Hilda & Leafeon",
+  "10004000008",
+  ""
+ ],
+ "068|0641": [
+  "Hilda & Tornadus",
+  "10004000001",
+  ""
+ ],
+ "068|1010": [
+  "Hilda (Champion) & Iron Leaves",
+  "10004900000",
+  ""
+ ],
+ "068|0619": [
+  "Hilda & Mienfoo",
+  "10004000004",
+  ""
+ ],
+ "069|0523": [
+  "Elesa & Zebstrika",
+  "10106000000",
+  ""
+ ],
+ "069|0479": [
+  "Elesa (Sygna Suit) & Rotom",
+  "10106100000",
+  ""
+ ],
+ "069|0587": [
+  "Elesa (Classic) & Emolga",
+  "10106800000",
+  ""
+ ],
+ "069|0595": [
+  "Elesa & Joltik",
+  "10106000001",
+  ""
+ ],
+ "069|0176": [
+  "Elesa (Palentine's 2023) & Togetic",
+  "10106400000",
+  ""
+ ],
+ "069|0642": [
+  "Elesa (Sygna Suit (Alt.)) & Thundurus",
+  "10106110000",
+  ""
+ ],
+ "070|0579": [
+  "Caitlin & Reuniclus",
+  "10095000000",
+  ""
+ ],
+ "070|0302": [
+  "Caitlin (Fall 2021) & Sableye",
+  "10095400000",
+  ""
+ ],
+ "071|0678": [
+  "Calem & Meowstic",
+  "10003000000",
+  ""
+ ],
+ "071|0658": [
+  "Calem (Champion) & Greninja",
+  "10003900000",
+  ""
+ ],
+ "071|0653": [
+  "Calem & Fennekin",
+  "10003000001",
+  ""
+ ],
+ "071|0700": [
+  "Calem & Sylveon",
+  "10003000008",
+  ""
+ ],
+ "071|0655": [
+  "Calem (Sygna Suit) & Delphox",
+  "10003100000",
+  ""
+ ],
+ "072|0362": [
+  "Glacia & Glalie",
+  "10153000000",
+  ""
+ ],
+ "073|0510": [
+  "Grimsley & Liepard",
+  "10048000000",
+  ""
+ ],
+ "073|0319": [
+  "Grimsley (Sygna Suit) & Sharpedo",
+  "10048100000",
+  ""
+ ],
+ "073|0625": [
+  "Grimsley (Kimono) & Bisharp",
+  "10048800000",
+  ""
+ ],
+ "073|0359": [
+  "Grimsley (Kimono) & Absol",
+  "10048800001",
+  ""
+ ],
+ "073|0430": [
+  "Grimsley & Honchkrow",
+  "10048000001",
+  ""
+ ],
+ "074|0150": [
+  "Giovanni & Mewtwo",
+  "10140000000",
+  ""
+ ],
+ "074|0034": [
+  "Giovanni (Sygna Suit) & Nidoking",
+  "10140100000",
+  ""
+ ],
+ "074|0053": [
+  "Giovanni (Classic) & Persian",
+  "10140800000",
+  ""
+ ],
+ "074|0112": [
+  "Giovanni & Rhydon",
+  "10140000001",
+  ""
+ ],
+ "074|0033": [
+  "Giovanni & Nidorino",
+  "10140000002",
+  ""
+ ],
+ "074|0799": [
+  "Giovanni (Sygna Suit (Alt.)) & Guzzlord",
+  "10140110000",
+  ""
+ ],
+ "075|0157": [
+  "Ethan & Typhlosion",
+  "10112000000",
+  ""
+ ],
+ "075|0249": [
+  "Ethan (Sygna Suit) & Lugia",
+  "10112100000",
+  ""
+ ],
+ "075|0250": [
+  "Ethan & Ho-Oh",
+  "10112000001",
+  ""
+ ],
+ "075|0249|2": [
+  "Ethan (Arc Suit) & Lugia",
+  "10112900000",
+  ""
+ ],
+ "075|0243": [
+  "Ethan (Champion) & Raikou",
+  "10112910000",
+  ""
+ ],
+ "075|0130": [
+  "Ethan & Gyarados",
+  "10112000002",
+  ""
+ ],
+ "076|0133": [
+  "Leaf & Eevee",
+  "10017000000",
+  ""
+ ],
+ "076|0003": [
+  "Leaf (Sygna Suit) & Venusaur",
+  "10017100000",
+  ""
+ ],
+ "076|0146": [
+  "Leaf (Champion) & Moltres",
+  "10017900000",
+  ""
+ ],
+ "076|0036": [
+  "Leaf & Clefable",
+  "10017000001",
+  ""
+ ],
+ "076|0009": [
+  "Leaf & Blastoise",
+  "10017000002",
+  ""
+ ],
+ "076|0015": [
+  "Leaf & Beedrill",
+  "10017000003",
+  ""
+ ],
+ "077|0149": [
+  "Lance & Dragonite",
+  "10111000000",
+  ""
+ ],
+ "077|0130": [
+  "Lance (New Year's 2021) & Gyarados",
+  "10111400000",
+  ""
+ ],
+ "077|0148": [
+  "Lance & Dragonair",
+  "10111000001",
+  ""
+ ],
+ "077|0230": [
+  "Lance & Kingdra",
+  "10111000002",
+  ""
+ ],
+ "077|0149|2": [
+  "Lance (Arc Suit) & Dragonite",
+  "10111900000",
+  ""
+ ],
+ "077|0006": [
+  "Lance & Charizard",
+  "10111000003",
+  ""
+ ],
+ "077|0142": [
+  "Lance & Aerodactyl",
+  "10111000004",
+  ""
+ ],
+ "078|0445": [
+  "Cynthia & Garchomp",
+  "10091000000",
+  ""
+ ],
+ "078|0784": [
+  "Cynthia (Sygna Suit) & Kommo-o",
+  "10091010000",
+  ""
+ ],
+ "078|0487": [
+  "Cynthia (Sygna Suit (Renegade)) & Giratina",
+  "10091200000",
+  ""
+ ],
+ "078|0423": [
+  "Cynthia & Gastrodon",
+  "10091000001",
+  ""
+ ],
+ "078|0448": [
+  "Cynthia (Sygna Suit (Aura)) & Lucario",
+  "10091100000",
+  ""
+ ],
+ "078|0445|2": [
+  "Cynthia (Arc Suit) & Garchomp",
+  "10091900000",
+  ""
+ ],
+ "078|0442": [
+  "Cynthia & Spiritomb",
+  "10091000002",
+  ""
+ ],
+ "078|0350": [
+  "Cynthia (Summer 2025) & Milotic",
+  "10091400000",
+  ""
+ ],
+ "078|0471": [
+  "Cynthia & Glaceon",
+  "10091000003",
+  ""
+ ],
+ "079|0745": [
+  "Kukui & Lycanroc",
+  "10001000000",
+  ""
+ ],
+ "080|0384": [
+  "Zinnia & Rayquaza",
+  "10129000000",
+  ""
+ ],
+ "080|0373": [
+  "Zinnia & Salamence",
+  "10129000001",
+  ""
+ ],
+ "080|0828": [
+  "Zinnia (Special Costume) & Thievul",
+  "10129400000",
+  ""
+ ],
+ "081|0376": [
+  "Steven & Metagross",
+  "10090000000",
+  ""
+ ],
+ "081|0028": [
+  "Steven (Summer 2020) & Sandslash",
+  "10090400000",
+  ""
+ ],
+ "081|0384": [
+  "Steven (Anniversary 2021) & Rayquaza",
+  "10090500000",
+  ""
+ ],
+ "081|0386": [
+  "Steven (Sygna Suit) & Deoxys",
+  "10090100000",
+  ""
+ ],
+ "081|0508": [
+  "Steven (Special Costume) & Stoutland",
+  "10090410000",
+  ""
+ ],
+ "081|0346": [
+  "Steven & Cradily",
+  "10090000001",
+  ""
+ ],
+ "081|0376|2": [
+  "Steven (Arc Suit) & Metagross",
+  "10090900000",
+  ""
+ ],
+ "081|0227": [
+  "Steven & Skarmory",
+  "10090000002",
+  ""
+ ],
+ "082|0151": [
+  "Professor Oak & Mew",
+  "10137000000",
+  ""
+ ],
+ "082|0033": [
+  "Professor Oak & Nidorino",
+  "10137000001",
+  ""
+ ],
+ "083|0700": [
+  "Valerie & Sylveon",
+  "10157000000",
+  ""
+ ],
+ "083|0303": [
+  "Valerie & Mawile",
+  "10157000001",
+  ""
+ ],
+ "084|0006": [
+  "Red (Sygna Suit) & Charizard",
+  "10000000000",
+  ""
+ ],
+ "084|0143": [
+  "Red & Snorlax",
+  "10000800000",
+  ""
+ ],
+ "084|0025": [
+  "Red (Sygna Suit (Thunderbolt)) & Pikachu",
+  "10000100000",
+  ""
+ ],
+ "084|0144": [
+  "Red (Champion) & Articuno",
+  "10000900000",
+  ""
+ ],
+ "084|0003": [
+  "Red & Venusaur",
+  "10000800001",
+  ""
+ ],
+ "084|0006|2": [
+  "Red (Anniversary 2025) & Charizard",
+  "10000400000",
+  ""
+ ],
+ "084|0025|2": [
+  "Red (1996) & Pikachu",
+  "10365000000",
+  ""
+ ],
+ "085|0065": [
+  "Sabrina & Alakazam",
+  "10114000000",
+  ""
+ ],
+ "085|0433": [
+  "Sabrina (New Year's 2022) & Chingling",
+  "10114400000",
+  ""
+ ],
+ "085|0065|2": [
+  "Sabrina (Arc Suit) & Alakazam",
+  "10114900000",
+  ""
+ ],
+ "086|0429": [
+  "Fantina & Mismagius",
+  "10151000000",
+  ""
+ ],
+ "086|0477": [
+  "Fantina & Dusknoir",
+  "10151000001",
+  ""
+ ],
+ "087|0758": [
+  "Plumeria & Salazzle",
+  "10121000000",
+  ""
+ ],
+ "087|0094": [
+  "Plumeria & Gengar",
+  "10121000001",
+  ""
+ ],
+ "088|0768": [
+  "Guzma & Golisopod",
+  "10125000000",
+  ""
+ ],
+ "088|0794": [
+  "Guzma (Special Costume) & Buzzwole",
+  "10125400000",
+  ""
+ ],
+ "088|0168": [
+  "Guzma & Ariados",
+  "10125000001",
+  ""
+ ],
+ "089|0695": [
+  "Clemont & Heliolisk",
+  "10131000000",
+  ""
+ ],
+ "089|0082": [
+  "Clemont & Magneton",
+  "10131000001",
+  ""
+ ],
+ "090|0350": [
+  "Wallace & Milotic",
+  "10127000000",
+  ""
+ ],
+ "090|0806": [
+  "Wallace (New Year's 2024) & Blacephalon",
+  "10127400000",
+  ""
+ ],
+ "091|0250": [
+  "Silver & Ho-Oh",
+  "10133000000",
+  ""
+ ],
+ "091|0160": [
+  "Silver & Feraligatr",
+  "10133000001",
+  ""
+ ],
+ "091|0215": [
+  "Silver (Sygna Suit) & Sneasel",
+  "10133100000",
+  ""
+ ],
+ "091|0248": [
+  "Silver (Champion) & Tyranitar",
+  "10133900000",
+  ""
+ ],
+ "091|0169": [
+  "Silver & Crobat",
+  "10133000002",
+  ""
+ ],
+ "091|0250|2": [
+  "Silver (Arc Suit) & Ho-Oh",
+  "10133910000",
+  ""
+ ],
+ "092|0475": [
+  "Wally & Gallade",
+  "10128000000",
+  ""
+ ],
+ "092|0282": [
+  "Wally (Sygna Suit) & Gardevoir",
+  "10128100000",
+  ""
+ ],
+ "092|0301": [
+  "Wally & Delcatty",
+  "10128000001",
+  ""
+ ],
+ "092|0334": [
+  "Wally & Altaria",
+  "10128000002",
+  ""
+ ],
+ "093|0208": [
+  "Jasmine & Steelix",
+  "10113000000",
+  ""
+ ],
+ "093|0797": [
+  "Jasmine (Special Costume) & Celesteela",
+  "10113400000",
+  ""
+ ],
+ "093|0181": [
+  "Jasmine (Holiday 2022) & Ampharos",
+  "10113410000",
+  ""
+ ],
+ "093|0081": [
+  "Jasmine & Magnemite",
+  "10113000001",
+  ""
+ ],
+ "094|0389": [
+  "Dawn & Torterra",
+  "10116000000",
+  ""
+ ],
+ "094|0869": [
+  "Dawn (Palentine's 2021) & Alcremie",
+  "10116400000",
+  ""
+ ],
+ "094|0488": [
+  "Dawn (Sygna Suit) & Cresselia",
+  "10116100000",
+  ""
+ ],
+ "094|0741": [
+  "Dawn (New Year's 2023) & Oricorio",
+  "10116410000",
+  ""
+ ],
+ "094|0413": [
+  "Dawn & Wormadam",
+  "10116000001",
+  ""
+ ],
+ "094|0395": [
+  "Dawn & Empoleon",
+  "10116000002",
+  ""
+ ],
+ "094|0484": [
+  "Dawn (Champion) & Palkia",
+  "10116900000",
+  ""
+ ],
+ "095|0542": [
+  "Burgh & Leavanny",
+  "10170000000",
+  ""
+ ],
+ "095|0175": [
+  "Burgh (Spring 2021) & Togepi",
+  "10170400000",
+  ""
+ ],
+ "096|0655": [
+  "Serena & Delphox",
+  "10130000000",
+  ""
+ ],
+ "096|0547": [
+  "Serena (Palentine's 2021) & Whimsicott",
+  "10130400000",
+  ""
+ ],
+ "096|0718": [
+  "Serena (Sygna Suit) & Zygarde",
+  "10130100000",
+  ""
+ ],
+ "096|0658": [
+  "Serena (Champion) & Greninja",
+  "10130900000",
+  ""
+ ],
+ "096|0661": [
+  "Serena & Fletchling",
+  "10130000001",
+  ""
+ ],
+ "096|0658|2": [
+  "Serena (Anniversary 2026) & Greninja",
+  "10130410000",
+  ""
+ ],
+ "097|0024": [
+  "Jessie & Arbok",
+  "10240000000",
+  ""
+ ],
+ "098|0336": [
+  "Lucy & Seviper",
+  "10198000000",
+  ""
+ ],
+ "099|0426": [
+  "Morty & Drifblim",
+  "10148000000",
+  ""
+ ],
+ "099|0429": [
+  "Morty & Mismagius",
+  "10148000001",
+  ""
+ ],
+ "099|0354": [
+  "Morty (Fall 2021) & Banette",
+  "10148400000",
+  ""
+ ],
+ "099|0250": [
+  "Morty (Sygna Suit) & Ho-Oh",
+  "10148100000",
+  ""
+ ],
+ "099|0092": [
+  "Morty & Gastly",
+  "10148000002",
+  ""
+ ],
+ "100|0484": [
+  "Cyrus & Palkia",
+  "10194000000",
+  ""
+ ],
+ "100|0491": [
+  "Cyrus (Sygna Suit) & Darkrai",
+  "10194100000",
+  ""
+ ],
+ "100|0461": [
+  "Cyrus & Weavile",
+  "10194000001",
+  ""
+ ],
+ "101|0795": [
+  "Lusamine & Pheromosa",
+  "10120000000",
+  ""
+ ],
+ "101|0800": [
+  "Lusamine (Sygna Suit) & Necrozma",
+  "10120100000",
+  ""
+ ],
+ "101|0549": [
+  "Lusamine & Lilligant",
+  "10120000001",
+  ""
+ ],
+ "101|0350": [
+  "Lusamine & Milotic",
+  "10120000002",
+  ""
+ ],
+ "101|0793": [
+  "Lusamine (Sygna Suit (Alt.)) & Nihilego",
+  "10120110000",
+  ""
+ ],
+ "102|0773": [
+  "Gladion & Silvally",
+  "10119000000",
+  ""
+ ],
+ "102|0042": [
+  "Gladion & Golbat",
+  "10119000001",
+  ""
+ ],
+ "102|0801": [
+  "Gladion (Sygna Suit) & Magearna",
+  "10119100000",
+  ""
+ ],
+ "102|0461": [
+  "Gladion & Weavile",
+  "10119000002",
+  ""
+ ],
+ "102|0773|2": [
+  "Gladion (Arc Suit) & Silvally",
+  "10119900000",
+  ""
+ ],
+ "103|0035": [
+  "Lillie & Clefairy",
+  "10118000000",
+  ""
+ ],
+ "103|0743": [
+  "Lillie (New Year's 2021) & Ribombee",
+  "10118400000",
+  ""
+ ],
+ "103|0792": [
+  "Lillie (Anniversary 2021) & Lunala",
+  "10118500000",
+  ""
+ ],
+ "103|0855": [
+  "Lillie (Special Costume) & Polteageist",
+  "10118410000",
+  ""
+ ],
+ "103|0764": [
+  "Lillie & Comfey",
+  "10118000001",
+  ""
+ ],
+ "103|0791": [
+  "Lillie (Anniversary 2024) & Solgaleo",
+  "10118510000",
+  ""
+ ],
+ "103|0730": [
+  "Lillie (Holiday 2024) & Primarina",
+  "10118420000",
+  ""
+ ],
+ "104|0110": [
+  "James & Weezing",
+  "10241000000",
+  ""
+ ],
+ "105|0405": [
+  "Volkner & Luxray",
+  "10115000000",
+  ""
+ ],
+ "105|0466": [
+  "Volkner (New Year's 2022) & Electivire",
+  "10115400000",
+  ""
+ ],
+ "105|0026": [
+  "Volkner & Raichu",
+  "10115000001",
+  ""
+ ],
+ "106|0051": [
+  "Molayne & Dugtrio",
+  "10183000000",
+  ""
+ ],
+ "107|0334": [
+  "Lisia & Altaria",
+  "10215000000",
+  ""
+ ],
+ "107|0078": [
+  "Lisia (New Year's 2023) & Rapidash",
+  "10215400000",
+  ""
+ ],
+ "108|0637": [
+  "Alder & Volcarona",
+  "10132000000",
+  ""
+ ],
+ "108|0637|2": [
+  "Alder (Arc Suit) & Volcarona",
+  "10132900000",
+  ""
+ ],
+ "109|0628": [
+  "Nate & Braviary",
+  "10100000000",
+  ""
+ ],
+ "109|0612": [
+  "Nate (Champion) & Haxorus",
+  "10100900000",
+  ""
+ ],
+ "110|0518": [
+  "Bianca & Musharna",
+  "10102000000",
+  ""
+ ],
+ "110|0640": [
+  "Bianca (Champion) & Virizion",
+  "10102900000",
+  ""
+ ],
+ "110|0609": [
+  "Bianca & Chandelure",
+  "10102000001",
+  ""
+ ],
+ "111|0888": [
+  "Gloria & Zacian",
+  "10243000000",
+  ""
+ ],
+ "111|0818": [
+  "Gloria (Summer 2021) & Inteleon",
+  "10243400000",
+  ""
+ ],
+ "111|0892": [
+  "Gloria (Dojo Uniform) & Urshifu",
+  "10243800000",
+  ""
+ ],
+ "111|0811": [
+  "Gloria & Thwackey",
+  "10243000001",
+  ""
+ ],
+ "111|0815": [
+  "Gloria (Alt. 2) & Cinderace",
+  "10243810000",
+  ""
+ ],
+ "111|0815|2": [
+  "Gloria (Anniversary 2025) & Cinderace",
+  "10243410000",
+  ""
+ ],
+ "112|0644": [
+  "N & Zekrom",
+  "10089000000",
+  ""
+ ],
+ "112|0643": [
+  "N (Anniversary 2021) & Reshiram",
+  "10089400000",
+  ""
+ ],
+ "112|0571": [
+  "N (Summer 2022) & Zoroark",
+  "10089410000",
+  ""
+ ],
+ "112|0561": [
+  "N & Sigilyph",
+  "10089000001",
+  ""
+ ],
+ "112|0646": [
+  "N (Sygna Suit) & Kyurem",
+  "10089100000",
+  ""
+ ],
+ "112|0571|2": [
+  "N (Arc Suit) & Zoroark",
+  "10089900000",
+  ""
+ ],
+ "112|0567": [
+  "N & Archeops",
+  "10089000002",
+  ""
+ ],
+ "112|0645": [
+  "N & Landorus",
+  "10089000003",
+  ""
+ ],
+ "113|0260": [
+  "May & Swampert",
+  "10126000000",
+  ""
+ ],
+ "113|0428": [
+  "May (Spring 2021) & Lopunny",
+  "10126400000",
+  ""
+ ],
+ "113|0380": [
+  "May (Anniversary 2022) & Latias",
+  "10126500000",
+  ""
+ ],
+ "113|0257": [
+  "May (Sygna Suit) & Blaziken",
+  "10126100000",
+  ""
+ ],
+ "113|0320": [
+  "May & Wailmer",
+  "10126000001",
+  ""
+ ],
+ "113|0382": [
+  "May (Champion) & Kyogre",
+  "10126900000",
+  ""
+ ],
+ "114|0763": [
+  "Mallow & Tsareena",
+  "10124000000",
+  ""
+ ],
+ "114|0842": [
+  "Mallow (Palentine's 2023) & Appletun",
+  "10124400000",
+  ""
+ ],
+ "114|0756": [
+  "Mallow & Shiinotic",
+  "10124000001",
+  ""
+ ],
+ "115|0717": [
+  "Lysandre & Yveltal",
+  "10196000000",
+  ""
+ ],
+ "115|0721": [
+  "Lysandre (Sygna Suit) & Volcanion",
+  "10196100000",
+  ""
+ ],
+ "115|1004": [
+  "Lysandre (Sygna Suit (Alt.)) & Chi-Yu",
+  "10196110000",
+  ""
+ ],
+ "116|0716": [
+  "Professor Sycamore & Xerneas",
+  "10136000000",
+  ""
+ ],
+ "116|0001": [
+  "Professor Sycamore & Bulbasaur",
+  "10136000001",
+  ""
+ ],
+ "116|0673": [
+  "Professor Sycamore (Holiday 2023) & Gogoat",
+  "10136400000",
+  ""
+ ],
+ "116|0004": [
+  "Professor Sycamore & Charmander",
+  "10136000003",
+  ""
+ ],
+ "117|0862": [
+  "Piers & Obstagoon",
+  "10256000000",
+  ""
+ ],
+ "117|0849": [
+  "Piers (Sygna Suit) & Toxtricity",
+  "10256100000",
+  ""
+ ],
+ "117|0435": [
+  "Piers & Skuntank",
+  "10256000001",
+  ""
+ ],
+ "118|0006": [
+  "Leon & Charizard",
+  "10247000000",
+  ""
+ ],
+ "118|0890": [
+  "Leon (Sygna Suit) & Eternatus",
+  "10247100000",
+  ""
+ ],
+ "118|0898": [
+  "Leon (Holiday 2021) & Calyrex",
+  "10247400000",
+  ""
+ ],
+ "118|0887": [
+  "Leon (Alt.) & Dragapult",
+  "10247800000",
+  ""
+ ],
+ "118|0006|2": [
+  "Leon (Arc Suit) & Charizard",
+  "10247900000",
+  ""
+ ],
+ "118|0537": [
+  "Leon & Seismitoad",
+  "10247000001",
+  ""
+ ],
+ "119|0877": [
+  "Marnie & Morpeko",
+  "10245000000",
+  ""
+ ],
+ "119|0861": [
+  "Marnie (Summer 2021) & Grimmsnarl",
+  "10245400000",
+  ""
+ ],
+ "119|0303": [
+  "Marnie (Palentine's 2022) & Mawile",
+  "10245410000",
+  ""
+ ],
+ "119|0454": [
+  "Marnie & Toxicroak",
+  "10245000001",
+  ""
+ ],
+ "119|0146": [
+  "Marnie (Champion) & Moltres",
+  "10245900000",
+  ""
+ ],
+ "119|0560": [
+  "Marnie & Scrafty",
+  "10245000002",
+  ""
+ ],
+ "119|0815": [
+  "Marnie & Cinderace",
+  "10245000003",
+  ""
+ ],
+ "119|0510": [
+  "Marnie & Liepard",
+  "10245000004",
+  ""
+ ],
+ "119|0861|2": [
+  "Marnie (Alt.) & Grimmsnarl",
+  "10245800000",
+  ""
+ ],
+ "120|0282": [
+  "Diantha & Gardevoir",
+  "10158000000",
+  ""
+ ],
+ "120|0647": [
+  "Diantha (Special Costume) & Keldeo",
+  "10158400000",
+  ""
+ ],
+ "120|0719": [
+  "Diantha (Sygna Suit) & Diancie",
+  "10158100000",
+  ""
+ ],
+ "120|0697": [
+  "Diantha & Tyrantrum",
+  "10158000001",
+  ""
+ ],
+ "120|0282|2": [
+  "Diantha (Arc Suit) & Gardevoir",
+  "10158900000",
+  ""
+ ],
+ "121|0724": [
+  "Selene & Decidueye",
+  "10123000000",
+  ""
+ ],
+ "121|0197": [
+  "Selene & Umbreon",
+  "10123000001",
+  ""
+ ],
+ "121|0212": [
+  "Selene (Special Costume) & Scizor",
+  "10123400000",
+  ""
+ ],
+ "121|0793": [
+  "Selene (Alt.) & Nihilego",
+  "10123800000",
+  ""
+ ],
+ "121|0800": [
+  "Selene (Champion) & Necrozma",
+  "10123900000",
+  ""
+ ],
+ "121|0730": [
+  "Selene & Primarina",
+  "10123000002",
+  ""
+ ],
+ "121|0745": [
+  "Selene & Lycanroc",
+  "10123000003",
+  ""
+ ],
+ "122|0730": [
+  "Elio & Primarina",
+  "10122000000",
+  ""
+ ],
+ "122|0196": [
+  "Elio & Espeon",
+  "10122000001",
+  ""
+ ],
+ "122|0805": [
+  "Elio (Alt.) & Stakataka",
+  "10122800000",
+  ""
+ ],
+ "122|0800": [
+  "Elio (Champion) & Necrozma",
+  "10122900000",
+  ""
+ ],
+ "122|0724": [
+  "Elio & Decidueye",
+  "10122000002",
+  ""
+ ],
+ "123|0884": [
+  "Raihan & Duraludon",
+  "10257000000",
+  ""
+ ],
+ "123|0330": [
+  "Raihan (Anniversary 2022) & Flygon",
+  "10257400000",
+  ""
+ ],
+ "123|0526": [
+  "Raihan & Gigalith",
+  "10257000001",
+  ""
+ ],
+ "123|0844": [
+  "Raihan (New Year's 2025) & Sandaconda",
+  "10257410000",
+  ""
+ ],
+ "124|0646": [
+  "Ghetsis & Kyurem",
+  "10195000000",
+  ""
+ ],
+ "124|1002": [
+  "Ghetsis (Sygna Suit) & Chien-Pao",
+  "10195100000",
+  ""
+ ],
+ "125|0834": [
+  "Nessa & Drednaw",
+  "10249000000",
+  ""
+ ],
+ "125|0875": [
+  "Nessa (Holiday 2021) & Eiscue",
+  "10249400000",
+  ""
+ ],
+ "125|0847": [
+  "Nessa & Barraskewda",
+  "10249000001",
+  ""
+ ],
+ "126|0865": [
+  "Bea & Sirfetch'd",
+  "10250000000",
+  ""
+ ],
+ "126|0584": [
+  "Bea (Palentine's 2022) & Vanilluxe",
+  "10250400000",
+  ""
+ ],
+ "126|0237": [
+  "Bea & Hitmontop",
+  "10250000001",
+  ""
+ ],
+ "126|0068": [
+  "Bea (Alt.) & Machamp",
+  "10250800000",
+  ""
+ ],
+ "127|0383": [
+  "Maxie & Groudon",
+  "10192000000",
+  ""
+ ],
+ "127|1003": [
+  "Maxie (Fall 2026) & Ting-Lu",
+  "10192400000",
+  ""
+ ],
+ "128|0382": [
+  "Archie & Kyogre",
+  "10193000000",
+  ""
+ ],
+ "128|1001": [
+  "Archie (Fall 2026) & Wo-Chien",
+  "10193400000",
+  ""
+ ],
+ "129|0752": [
+  "Lana & Araquanid",
+  "10160000000",
+  ""
+ ],
+ "129|0786": [
+  "Lana (Sygna Suit) & Tapu Lele",
+  "10160100000",
+  ""
+ ],
+ "129|0171": [
+  "Lana & Lanturn",
+  "10160000001",
+  ""
+ ],
+ "129|0091": [
+  "Lana & Cloyster",
+  "10160000002",
+  ""
+ ],
+ "129|0977": [
+  "Lana (New Year’s 2026) & Dondozo",
+  "10160400000",
+  ""
+ ],
+ "130|0105": [
+  "Kiawe & Marowak",
+  "10149000000",
+  ""
+ ],
+ "130|0059": [
+  "Kiawe & Arcanine",
+  "10149000001",
+  ""
+ ],
+ "131|0740": [
+  "Hala & Crabominable",
+  "10161000000",
+  ""
+ ],
+ "132|0727": [
+  "The Masked Royal & Incineroar",
+  "10117000000",
+  ""
+ ],
+ "133|0530": [
+  "Ingo & Excadrill",
+  "10108000000",
+  ""
+ ],
+ "133|0617": [
+  "Ingo (Special Costume) & Accelgor",
+  "10108400000",
+  ""
+ ],
+ "133|0609": [
+  "Ingo (Sygna Suit) & Chandelure",
+  "10108100000",
+  ""
+ ],
+ "133|0525": [
+  "Ingo & Boldore",
+  "10108000001",
+  ""
+ ],
+ "134|0567": [
+  "Emmet & Archeops",
+  "10109000000",
+  ""
+ ],
+ "134|0589": [
+  "Emmet (Special Costume) & Escavalier",
+  "10109400000",
+  ""
+ ],
+ "134|0604": [
+  "Emmet (Sygna Suit) & Eelektross",
+  "10109100000",
+  ""
+ ],
+ "134|0533": [
+  "Emmet & Gurdurr",
+  "10109000001",
+  ""
+ ],
+ "135|0244": [
+  "Evelyn & Entei",
+  "10205000000",
+  ""
+ ],
+ "136|0720": [
+  "Lear & Hoopa",
+  "10066010000",
+  ""
+ ],
+ "136|1000": [
+  "Lear (Sygna Suit) & Gholdengo",
+  "10066100000",
+  ""
+ ],
+ "136|0553": [
+  "Lear & Krookodile",
+  "10066010001",
+  ""
+ ],
+ "137|0197": [
+  "Rachel & Umbreon",
+  "10067010000",
+  ""
+ ],
+ "137|0999": [
+  "Rachel & Gimmighoul",
+  "10067010001",
+  ""
+ ],
+ "138|0430": [
+  "Sawyer & Honchkrow",
+  "10068010000",
+  ""
+ ],
+ "138|0999": [
+  "Sawyer & Gimmighoul",
+  "10068010001",
+  ""
+ ],
+ "139|0277": [
+  "Falkner & Swellow",
+  "10150000000",
+  ""
+ ],
+ "139|0018": [
+  "Falkner & Pidgeot",
+  "10150000001",
+  ""
+ ],
+ "139|0164": [
+  "Falkner & Noctowl",
+  "10150000002",
+  ""
+ ],
+ "140|0359": [
+  "Sidney & Absol",
+  "10135000000",
+  ""
+ ],
+ "141|0889": [
+  "Hop & Zamazenta",
+  "10244000000",
+  ""
+ ],
+ "141|0145": [
+  "Hop (Champion) & Zapdos",
+  "10244900000",
+  ""
+ ],
+ "141|0812": [
+  "Hop & Rillaboom",
+  "10244000001",
+  ""
+ ],
+ "141|0871": [
+  "Hop & Pincurchin",
+  "10244000002",
+  ""
+ ],
+ "141|0888": [
+  "Hop & Zacian",
+  "10244000003",
+  ""
+ ],
+ "142|0094": [
+  "Allister & Gengar",
+  "10251000000",
+  ""
+ ],
+ "142|0711": [
+  "Allister (Fall 2022) & Gourgeist",
+  "10251400000",
+  ""
+ ],
+ "143|0398": [
+  "Darach & Staraptor",
+  "10159000000",
+  ""
+ ],
+ "144|0835": [
+  "Sonia & Yamper",
+  "10259000000",
+  ""
+ ],
+ "144|0763": [
+  "Sonia (Special Costume) & Tsareena",
+  "10259400000",
+  ""
+ ],
+ "145|0483": [
+  "Lucas & Dialga",
+  "10162000000",
+  ""
+ ],
+ "145|0136": [
+  "Lucas & Flareon",
+  "10162000001",
+  ""
+ ],
+ "145|0389": [
+  "Lucas & Torterra",
+  "10162000002",
+  ""
+ ],
+ "145|0483|2": [
+  "Lucas (Champion) & Dialga",
+  "10162900000",
+  ""
+ ],
+ "146|0416": [
+  "Aaron & Vespiquen",
+  "10152000000",
+  ""
+ ],
+ "146|0269": [
+  "Aaron & Dustox",
+  "10152000001",
+  ""
+ ],
+ "147|0450": [
+  "Bertha & Hippowdon",
+  "10154000000",
+  ""
+ ],
+ "148|0203": [
+  "Lucian & Girafarig",
+  "10176000000",
+  ""
+ ],
+ "149|0858": [
+  "Bede & Hatterene",
+  "10246000000",
+  ""
+ ],
+ "149|0144": [
+  "Bede (Champion) & Articuno",
+  "10246900000",
+  ""
+ ],
+ "149|0818": [
+  "Bede & Inteleon",
+  "10246000001",
+  ""
+ ],
+ "149|1006": [
+  "Bede (Sygna Suit) & Iron Valiant",
+  "10246100000",
+  ""
+ ],
+ "149|0303": [
+  "Bede & Mawile",
+  "10246000002",
+  ""
+ ],
+ "149|0078": [
+  "Bede (Alt.) & Rapidash",
+  "10246800000",
+  ""
+ ],
+ "149|0857": [
+  "Bede & Hattrem",
+  "10246000003",
+  ""
+ ],
+ "150|0453": [
+  "Looker & Croagunk",
+  "10217000000",
+  ""
+ ],
+ "151|0323": [
+  "Courtney & Camerupt",
+  "10222000000",
+  ""
+ ],
+ "152|0025": [
+  "Ash & Pikachu",
+  "10264000000",
+  ""
+ ],
+ "153|0645": [
+  "Nita & Landorus",
+  "10204000000",
+  ""
+ ],
+ "154|0028": [
+  "Naomi (Sightseer) & Sandslash",
+  "10651780000",
+  ""
+ ],
+ "155|0839": [
+  "Gordie & Coalossal",
+  "10254000000",
+  ""
+ ],
+ "155|0689": [
+  "Gordie & Barbaracle",
+  "10254000001",
+  ""
+ ],
+ "156|0131": [
+  "Melony & Lapras",
+  "10255000000",
+  ""
+ ],
+ "156|0873": [
+  "Melony & Frosmoth",
+  "10255000001",
+  ""
+ ],
+ "157|0812": [
+  "Victor & Rillaboom",
+  "10242000000",
+  ""
+ ],
+ "157|0897": [
+  "Victor & Spectrier",
+  "10242000001",
+  ""
+ ],
+ "157|0820": [
+  "Victor (Palentine's 2024) & Greedent",
+  "10242400000",
+  ""
+ ],
+ "158|0093": [
+  "Helena (Hex Maniac) & Haunter",
+  "10652680000",
+  ""
+ ],
+ "159|0626": [
+  "Hugh & Bouffalant",
+  "10147000000",
+  ""
+ ],
+ "159|0521": [
+  "Hugh & Unfezant",
+  "10147000001",
+  ""
+ ],
+ "160|0601": [
+  "Colress & Klinklang",
+  "10191000000",
+  ""
+ ],
+ "161|0184": [
+  "Kali (Furisode Girl) & Azumarill",
+  "10653680000",
+  ""
+ ],
+ "162|0652": [
+  "Shauna & Chesnaught",
+  "10139000000",
+  ""
+ ],
+ "162|0707": [
+  "Shauna (Special Costume) & Klefki",
+  "10139400000",
+  ""
+ ],
+ "162|0301": [
+  "Shauna & Delcatty",
+  "10139000001",
+  ""
+ ],
+ "162|0700": [
+  "Shauna & Sylveon",
+  "10139000002",
+  ""
+ ],
+ "163|0143": [
+  "Anabel & Snorlax",
+  "10178000000",
+  ""
+ ],
+ "164|0169": [
+  "Emma & Crobat",
+  "10220000000",
+  ""
+ ],
+ "165|0591": [
+  "Ball Guy & Amoonguss",
+  "10282000000",
+  ""
+ ],
+ "165|0101": [
+  "Ball Guy (Sygna Suit) & Electrode",
+  "10282100000",
+  ""
+ ],
+ "165|0100": [
+  "Ball Guy & Voltorb",
+  "10282000001",
+  ""
+ ],
+ "166|0470": [
+  "Adaman & Leafeon",
+  "10284000000",
+  ""
+ ],
+ "166|0134": [
+  "Adaman & Vaporeon",
+  "10284000001",
+  ""
+ ],
+ "166|0901": [
+  "Adaman (Special Costume) & Ursaluna",
+  "10284400000",
+  ""
+ ],
+ "166|0700": [
+  "Adaman (Palentine's 2026) & Sylveon",
+  "10284410000",
+  ""
+ ],
+ "167|0471": [
+  "Irida & Glaceon",
+  "10285000000",
+  ""
+ ],
+ "167|0136": [
+  "Irida & Flareon",
+  "10285000001",
+  ""
+ ],
+ "167|0571": [
+  "Irida (Special Costume) & Zoroark",
+  "10285400000",
+  ""
+ ],
+ "167|0157": [
+  "Irida (Anniversary 2025) & Typhlosion",
+  "10285410000",
+  ""
+ ],
+ "168|0245": [
+  "Eusine & Suicune",
+  "10216000000",
+  ""
+ ],
+ "169|0879": [
+  "Rose & Copperajah",
+  "10262000000",
+  ""
+ ],
+ "169|0863": [
+  "Rose & Perrserker",
+  "10262000001",
+  ""
+ ],
+ "170|0569": [
+  "Oleana & Garbodor",
+  "10263000000",
+  ""
+ ],
+ "171|0561": [
+  "Olympia & Sigilyph",
+  "10175000000",
+  ""
+ ],
+ "172|0691": [
+  "Drasna & Dragalge",
+  "10155000000",
+  ""
+ ],
+ "173|0923": [
+  "Nemona & Pawmot",
+  "10289000000",
+  ""
+ ],
+ "173|0745": [
+  "Nemona & Lycanroc",
+  "10289000001",
+  ""
+ ],
+ "173|0985": [
+  "Nemona (Sygna Suit) & Scream Tail",
+  "10289100000",
+  ""
+ ],
+ "173|0912": [
+  "Nemona & Quaxly",
+  "10289000002",
+  ""
+ ],
+ "174|0378": [
+  "Dana & Regice",
+  "10206000000",
+  ""
+ ],
+ "175|0745": [
+  "Paulo & Lycanroc",
+  "10064010000",
+  ""
+ ],
+ "176|0136": [
+  "Tina & Flareon",
+  "10105010000",
+  ""
+ ],
+ "177|0229": [
+  "Archer & Houndoom",
+  "10141000000",
+  ""
+ ],
+ "178|0024": [
+  "Ariana & Arbok",
+  "10142000000",
+  ""
+ ],
+ "179|0110": [
+  "Petrel & Weezing",
+  "10143000000",
+  ""
+ ],
+ "180|0042": [
+  "Proton & Golbat",
+  "10144000000",
+  ""
+ ],
+ "181|0486": [
+  "Palmer & Regigigas",
+  "10134000000",
+  ""
+ ],
+ "182|0227": [
+  "Argenta & Skarmory",
+  "10203000000",
+  ""
+ ],
+ "183|0503": [
+  "Akari & Samurott",
+  "10291000000",
+  ""
+ ],
+ "183|0439": [
+  "Akari & Mime Jr.",
+  "10291000001",
+  ""
+ ],
+ "183|0490": [
+  "Akari (Summer 2026) & Manaphy",
+  "10291400000",
+  ""
+ ],
+ "184|0724": [
+  "Rei & Decidueye",
+  "10290000000",
+  ""
+ ],
+ "185|0505": [
+  "Lenora & Watchog",
+  "10169000000",
+  ""
+ ],
+ "186|0776": [
+  "Ryuki & Turtonator",
+  "10190000000",
+  ""
+ ],
+ "187|0700": [
+  "Penny & Sylveon",
+  "10293000000",
+  ""
+ ],
+ "187|0133": [
+  "Penny & Eevee",
+  "10293000001",
+  ""
+ ],
+ "187|0991": [
+  "Penny (Holiday 2026) & Iron Bundle",
+  "10293400000",
+  ""
+ ],
+ "188|0133": [
+  "Elaine & Eevee",
+  "10269000000",
+  ""
+ ],
+ "189|0133": [
+  "Eve (Poké Kid) & Eevee",
+  "10656000000",
+  ""
+ ],
+ "190|0685": [
+  "Katherine (Furisode Girl) & Slurpuff",
+  "10658000000",
+  ""
+ ],
+ "191|0939": [
+  "Iono & Bellibolt",
+  "10296000000",
+  ""
+ ],
+ "191|0940": [
+  "Iono & Wattrel",
+  "10296000001",
+  ""
+ ],
+ "191|0987": [
+  "Iono (Fall 2024) & Flutter Mane",
+  "10296400000",
+  ""
+ ],
+ "191|0941": [
+  "Iono & Kilowattrel",
+  "10296000002",
+  ""
+ ],
+ "191|1021": [
+  "Iono (Sygna Suit) & Raging Bolt",
+  "10296100000",
+  ""
+ ],
+ "192|0975": [
+  "Grusha & Cetitan",
+  "10294000000",
+  ""
+ ],
+ "192|0614": [
+  "Grusha & Beartic",
+  "10294000001",
+  ""
+ ],
+ "193|0025": [
+  "Chase & Pikachu",
+  "10279000000",
+  ""
+ ],
+ "193|0133": [
+  "Chase & Eevee",
+  "10279000001",
+  ""
+ ],
+ "194|0025": [
+  "Petey (Poké Kid) & Pikachu",
+  "10657000000",
+  ""
+ ],
+ "195|0448": [
+  "Riley & Lucario",
+  "10156000000",
+  ""
+ ],
+ "196|0970": [
+  "Geeta & Glimmora",
+  "10295000000",
+  ""
+ ],
+ "196|0970|2": [
+  "Geeta (Arc Suit) & Glimmora",
+  "10295900000",
+  ""
+ ],
+ "197|0342": [
+  "Tierno & Crawdaunt",
+  "10180000000",
+  ""
+ ],
+ "197|0663": [
+  "Tierno & Talonflame",
+  "10180000001",
+  ""
+ ],
+ "198|0272": [
+  "Dahlia & Ludicolo",
+  "10202000000",
+  ""
+ ],
+ "199|0175": [
+  "Volo & Togepi",
+  "10297000000",
+  ""
+ ],
+ "199|0443": [
+  "Volo & Gible",
+  "10297000001",
+  ""
+ ],
+ "199|0487": [
+  "Volo (Alt.) & Giratina",
+  "10359000000",
+  ""
+ ],
+ "200|0981": [
+  "Jacq & Farigiraf",
+  "10298000000",
+  ""
+ ],
+ "200|0750": [
+  "Jacq & Mudsdale",
+  "10298000001",
+  ""
+ ],
+ "201|0980": [
+  "Rika & Clodsire",
+  "10302000000",
+  ""
+ ],
+ "201|0340": [
+  "Rika & Whiscash",
+  "10302000001",
+  ""
+ ],
+ "201|0195": [
+  "Rika (Palentine's 2026) & Quagsire",
+  "10302400000",
+  ""
+ ],
+ "201|0984": [
+  "Rika & Great Tusk",
+  "10302000002",
+  ""
+ ],
+ "202|0571": [
+  "Brycen-Man & Zoroark",
+  "10301000000",
+  ""
+ ],
+ "203|0528": [
+  "Bellelba & Swoobat",
+  "10300000000",
+  ""
+ ],
+ "204|0959": [
+  "Poppy & Tinkaton",
+  "10303000000",
+  ""
+ ],
+ "204|0208": [
+  "Poppy (New Year's 2025) & Steelix",
+  "10303400000",
+  ""
+ ],
+ "204|0990": [
+  "Poppy & Iron Treads",
+  "10303000001",
+  ""
+ ],
+ "205|0982": [
+  "Larry & Dudunsparce",
+  "10304000000",
+  ""
+ ],
+ "205|0916": [
+  "Larry & Oinkologne",
+  "10304000001",
+  ""
+ ],
+ "205|0973": [
+  "Larry (Special Costume) & Flamigo",
+  "10304400000",
+  ""
+ ],
+ "205|0775": [
+  "Larry (Special Costume 2) & Komala",
+  "10304410000",
+  ""
+ ],
+ "206|0851": [
+  "Kabu & Centiskorch",
+  "10252000000",
+  ""
+ ],
+ "206|0324": [
+  "Kabu & Torkoal",
+  "10252000001",
+  ""
+ ],
+ "206|0038": [
+  "Kabu & Ninetales",
+  "10252000002",
+  ""
+ ],
+ "207|0080": [
+  "Klara & Slowbro",
+  "10272000000",
+  ""
+ ],
+ "208|0199": [
+  "Avery & Slowking",
+  "10273000000",
+  ""
+ ],
+ "209|0286": [
+  "Greta & Breloom",
+  "10199000000",
+  ""
+ ],
+ "210|0943": [
+  "Arven & Mabosstiff",
+  "10317000000",
+  ""
+ ],
+ "210|0932": [
+  "Arven & Nacli",
+  "10317000001",
+  ""
+ ],
+ "210|0952": [
+  "Arven (Holiday 2025) & Scovillain",
+  "10317400000",
+  ""
+ ],
+ "210|0819": [
+  "Arven & Skwovet",
+  "10317000002",
+  ""
+ ],
+ "211|0640": [
+  "Morgan & Virizion",
+  "10207000000",
+  ""
+ ],
+ "212|0663": [
+  "Malva & Talonflame",
+  "10177000000",
+  ""
+ ],
+ "213|0062": [
+  "Chuck & Poliwrath",
+  "10171000000",
+  ""
+ ],
+ "214|0671": [
+  "Trevor & Florges",
+  "10181000000",
+  ""
+ ],
+ "215|0983": [
+  "Giacomo & Kingambit",
+  "10327000000",
+  ""
+ ],
+ "216|0914": [
+  "Clavell & Quaquaval",
+  "10318000000",
+  ""
+ ],
+ "216|0906": [
+  "Clavell (Alt.) & Sprigatito",
+  "10318800000",
+  ""
+ ],
+ "217|0979": [
+  "Eri & Annihilape",
+  "10330000000",
+  ""
+ ],
+ "218|0471": [
+  "Sina & Glaceon",
+  "10187000000",
+  ""
+ ],
+ "219|0196": [
+  "Dexio & Espeon",
+  "10188000000",
+  ""
+ ],
+ "220|0830": [
+  "Milo & Eldegoss",
+  "10248000000",
+  ""
+ ],
+ "221|0281": [
+  "Blossom (Furisode Girl) & Kirlia",
+  "10351000000",
+  ""
+ ],
+ "222|0936": [
+  "Mela & Armarouge",
+  "10320000000",
+  ""
+ ],
+ "223|0966": [
+  "Atticus & Revavroom",
+  "10328000000",
+  ""
+ ],
+ "224|1007": [
+  "Juliana & Koraidon",
+  "10287000000",
+  ""
+ ],
+ "224|0906": [
+  "Juliana & Sprigatito",
+  "10287000001",
+  ""
+ ],
+ "224|1024": [
+  "Juliana (Anniversary 2026) & Terapagos",
+  "10287400000",
+  ""
+ ],
+ "224|0358": [
+  "Juliana & Chimecho",
+  "10287000002",
+  ""
+ ],
+ "225|1008": [
+  "Florian & Miraidon",
+  "10286000000",
+  ""
+ ],
+ "225|0915": [
+  "Florian & Lechonk",
+  "10286000001",
+  ""
+ ],
+ "225|0909": [
+  "Florian & Fuecoco",
+  "10286000002",
+  ""
+ ],
+ "225|1017": [
+  "Florian (Anniversary 2026) & Ogerpon",
+  "10286400000",
+  ""
+ ],
+ "225|0469": [
+  "Florian (Alt.) & Yanmega",
+  "10286800000",
+  ""
+ ],
+ "226|0927": [
+  "Ortega & Dachsbun",
+  "10329000000",
+  ""
+ ],
+ "227|0210": [
+  "Lacey & Granbull",
+  "10352000000",
+  ""
+ ],
+ "227|0869": [
+  "Lacey & Alcremie",
+  "10352000001",
+  ""
+ ],
+ "227|0547": [
+  "Lacey (Fall 2025) & Whimsicott",
+  "10352400000",
+  ""
+ ],
+ "228|0735": [
+  "Ilima & Gumshoos",
+  "10182000000",
+  ""
+ ],
+ "229|0953": [
+  "Teddy (Hiker) & Rellor",
+  "10364000000",
+  ""
+ ],
+ "230|0637": [
+  "Benga & Volcarona",
+  "10212000000",
+  ""
+ ],
+ "231|0591": [
+  "Clive & Amoonguss",
+  "10358000000",
+  ""
+ ],
+ "232|0103": [
+  "Samson Oak & Exeggutor",
+  "10138000000",
+  ""
+ ],
+ "233|1013": [
+  "Carmine & Sinistcha",
+  "10356000000",
+  ""
+ ],
+ "233|0541": [
+  "Carmine & Swadloon",
+  "10356000001",
+  ""
+ ],
+ "233|1025": [
+  "Carmine (Sygna Suit) & Pecharunt",
+  "10356100000",
+  ""
+ ],
+ "233|0262": [
+  "Carmine (Alt.) & Mightyena",
+  "10356800000",
+  ""
+ ],
+ "234|1019": [
+  "Kieran & Hydrapple",
+  "10357000000",
+  ""
+ ],
+ "234|0162": [
+  "Kieran (Sygna Suit) & Furret",
+  "10357100000",
+  ""
+ ],
+ "235|0549": [
+  "Arezu & Lilligant",
+  "10312000000",
+  ""
+ ],
+ "235|0902": [
+  "Arezu (Summer 2026) & Basculegion",
+  "10312400000",
+  ""
+ ],
+ "236|0446": [
+  "Mai & Munchlax",
+  "10311000000",
+  ""
+ ],
+ "237|0058": [
+  "Perrin & Growlithe",
+  "10338000000",
+  ""
+ ],
+ "238|0512": [
+  "Cilan & Simisage",
+  "10107000000",
+  ""
+ ],
+ "239|0514": [
+  "Chili & Simisear",
+  "10145000000",
+  ""
+ ],
+ "240|0516": [
+  "Cress & Simipour",
+  "10146000000",
+  ""
+ ],
+ "241|0748": [
+  "Miriam & Toxapex",
+  "10336000000",
+  ""
+ ],
+ "241|0871": [
+  "Miriam & Pincurchin",
+  "10336000001",
+  ""
+ ],
+ "242|0683": [
+  "Linnea (Furisode Girl) & Aromatisse",
+  "10363000000",
+  ""
+ ],
+ "243|0185": [
+  "Brassius & Sudowoodo",
+  "10337000000",
+  ""
+ ],
+ "244|0998": [
+  "Hassel & Baxcalibur",
+  "10335000000",
+  ""
+ ],
+ "245|1018": [
+  "Drayton & Archaludon",
+  "10360000000",
+  ""
+ ],
+ "246|0094": [
+  "Raifort & Gengar",
+  "10348000000",
+  ""
+ ],
+ "247|0464": [
+  "Sabi & Rhyperior",
+  "10315000000",
+  ""
+ ],
+ "248|0160": [
+  "Harmony & Feraligatr",
+  "10366000000",
+  ""
+ ],
+ "249|0154": [
+  "Urbain & Meganium",
+  "10367000000",
+  ""
+ ],
+ "249|0713": [
+  "Urbain & Avalugg",
+  "10367000001",
+  ""
+ ],
+ "250|0144": [
+  "Brandon & Articuno",
+  "10201000000",
+  ""
+ ],
+ "251|0432": [
+  "Mars & Purugly",
+  "10225000000",
+  ""
+ ],
+ "252|0435": [
+  "Jupiter & Skuntank",
+  "10226000000",
+  ""
+ ],
+ "253|0454": [
+  "Saturn & Toxicroak",
+  "10227000000",
+  ""
+ ],
+ "254|0323": [
+  "Tabitha & Camerupt",
+  "10221000000",
+  ""
+ ],
+ "255|0319": [
+  "Shelly & Sharpedo",
+  "10224000000",
+  ""
+ ],
+ "256|0319": [
+  "Matt & Sharpedo",
+  "10223000000",
+  ""
+ ],
+ "257|0308": [
+  "Dendra & Medicham",
+  "10346000000",
+  ""
+ ],
+ "258|0500": [
+  "Paxton & Emboar",
+  "10368000000",
+  ""
+ ],
+ "egg-aerodactyl-physical-strike": [
+  "Aerodactyl (Physical Strike)",
+  "egg-aerodactyl-physical-strike",
+  "Strike"
+ ],
+ "egg-aerodactyl-support": [
+  "Aerodactyl (Support)",
+  "egg-aerodactyl-support",
+  "Support"
+ ],
+ "egg-aerodactyl-tech": [
+  "Aerodactyl (Tech)",
+  "egg-aerodactyl-tech",
+  "Tech"
+ ],
+ "egg-alakazam-special-strike": [
+  "Alakazam (Special Strike)",
+  "egg-alakazam-special-strike",
+  "Strike"
+ ],
+ "egg-abra-special-strike": [
+  "Abra (Strike)",
+  "egg-alakazam-special-strike",
+  "Strike"
+ ],
+ "egg-alakazam-support": [
+  "Alakazam (Support)",
+  "egg-alakazam-support",
+  "Support"
+ ],
+ "egg-abra-support": [
+  "Abra (Support)",
+  "egg-alakazam-support",
+  "Support"
+ ],
+ "egg-alakazam-tech": [
+  "Alakazam (Tech)",
+  "egg-alakazam-tech",
+  "Tech"
+ ],
+ "egg-abra-tech": [
+  "Abra (Tech)",
+  "egg-alakazam-tech",
+  "Tech"
+ ],
+ "egg-arbok-physical-strike": [
+  "Arbok (Physical Strike)",
+  "egg-arbok-physical-strike",
+  "Strike"
+ ],
+ "egg-arbok-support": [
+  "Arbok (Support)",
+  "egg-arbok-support",
+  "Support"
+ ],
+ "egg-arbok-tech": [
+  "Arbok (Tech)",
+  "egg-arbok-tech",
+  "Tech"
+ ],
+ "egg-arcanine-physical-strike": [
+  "Arcanine (Physical Strike)",
+  "egg-arcanine-physical-strike",
+  "Strike"
+ ],
+ "egg-arcanine-support": [
+  "Arcanine (Support)",
+  "egg-arcanine-support",
+  "Support"
+ ],
+ "egg-arcanine-tech": [
+  "Arcanine (Tech)",
+  "egg-arcanine-tech",
+  "Tech"
+ ],
+ "egg-beedrill-physical-strike": [
+  "Beedrill (Physical Strike)",
+  "egg-beedrill-physical-strike",
+  "Strike"
+ ],
+ "egg-beedrill-support": [
+  "Beedrill (Support)",
+  "egg-beedrill-support",
+  "Support"
+ ],
+ "egg-beedrill-tech": [
+  "Beedrill (Tech)",
+  "egg-beedrill-tech",
+  "Tech"
+ ],
+ "egg-blastoise-special-strike": [
+  "Blastoise (Special Strike)",
+  "egg-blastoise-special-strike",
+  "Strike"
+ ],
+ "egg-blastoise-support": [
+  "Blastoise (Support)",
+  "egg-blastoise-support",
+  "Support"
+ ],
+ "egg-blastoise-tech": [
+  "Blastoise (Tech)",
+  "egg-blastoise-tech",
+  "Tech"
+ ],
+ "egg-butterfree-special-strike": [
+  "Butterfree (Special Strike)",
+  "egg-butterfree-special-strike",
+  "Strike"
+ ],
+ "egg-butterfree-support": [
+  "Butterfree (Support)",
+  "egg-butterfree-support",
+  "Support"
+ ],
+ "egg-butterfree-tech": [
+  "Butterfree (Tech)",
+  "egg-butterfree-tech",
+  "Tech"
+ ],
+ "egg-chansey-physical-strike": [
+  "Chansey (Physical Strike)",
+  "egg-chansey-physical-strike",
+  "Strike"
+ ],
+ "egg-chansey-support": [
+  "Chansey (Support)",
+  "egg-chansey-support",
+  "Support"
+ ],
+ "egg-chansey-tech": [
+  "Chansey (Tech)",
+  "egg-chansey-tech",
+  "Tech"
+ ],
+ "egg-charizard-special-strike": [
+  "Charizard (Special Strike)",
+  "egg-charizard-special-strike",
+  "Strike"
+ ],
+ "egg-charizard-support": [
+  "Charizard (Support)",
+  "egg-charizard-support",
+  "Support"
+ ],
+ "egg-charizard-tech": [
+  "Charizard (Tech)",
+  "egg-charizard-tech",
+  "Tech"
+ ],
+ "egg-clefable-special-strike": [
+  "Clefable (Special Strike)",
+  "egg-clefable-special-strike",
+  "Strike"
+ ],
+ "egg-clefable-support": [
+  "Clefable (Support)",
+  "egg-clefable-support",
+  "Support"
+ ],
+ "egg-clefable-tech": [
+  "Clefable (Tech)",
+  "egg-clefable-tech",
+  "Tech"
+ ],
+ "egg-cloyster-special-strike": [
+  "Cloyster (Special Strike)",
+  "egg-cloyster-special-strike",
+  "Strike"
+ ],
+ "egg-cloyster-support": [
+  "Cloyster (Support)",
+  "egg-cloyster-support",
+  "Support"
+ ],
+ "egg-cloyster-tech": [
+  "Cloyster (Tech)",
+  "egg-cloyster-tech",
+  "Tech"
+ ],
+ "egg-dewgong-special-strike": [
+  "Dewgong (Special Strike)",
+  "egg-dewgong-special-strike",
+  "Strike"
+ ],
+ "egg-dewgong-support": [
+  "Dewgong (Support)",
+  "egg-dewgong-support",
+  "Support"
+ ],
+ "egg-dewgong-tech": [
+  "Dewgong (Tech)",
+  "egg-dewgong-tech",
+  "Tech"
+ ],
+ "egg-dragonite-physical-strike": [
+  "Dragonite (Physical Strike)",
+  "egg-dragonite-physical-strike",
+  "Strike"
+ ],
+ "egg-dragonite-support": [
+  "Dragonite (Support)",
+  "egg-dragonite-support",
+  "Support"
+ ],
+ "egg-dragonite-tech": [
+  "Dragonite (Tech)",
+  "egg-dragonite-tech",
+  "Tech"
+ ],
+ "egg-dugtrio-physical-strike": [
+  "Dugtrio (Physical Strike)",
+  "egg-dugtrio-physical-strike",
+  "Strike"
+ ],
+ "egg-dugtrio-support": [
+  "Dugtrio (Support)",
+  "egg-dugtrio-support",
+  "Support"
+ ],
+ "egg-dugtrio-tech": [
+  "Dugtrio (Tech)",
+  "egg-dugtrio-tech",
+  "Tech"
+ ],
+ "egg-electabuzz-physical-strike": [
+  "Electabuzz (Physical Strike)",
+  "egg-electabuzz-physical-strike",
+  "Strike"
+ ],
+ "egg-electabuzz-support": [
+  "Electabuzz (Support)",
+  "egg-electabuzz-support",
+  "Support"
+ ],
+ "egg-electabuzz-tech": [
+  "Electabuzz (Tech)",
+  "egg-electabuzz-tech",
+  "Tech"
+ ],
+ "egg-electrode-special-strike": [
+  "Electrode (Special Strike)",
+  "egg-electrode-special-strike",
+  "Strike"
+ ],
+ "egg-electrode-support": [
+  "Electrode (Support)",
+  "egg-electrode-support",
+  "Support"
+ ],
+ "egg-electrode-tech": [
+  "Electrode (Tech)",
+  "egg-electrode-tech",
+  "Tech"
+ ],
+ "egg-espeon-tech": [
+  "Espeon (Tech)",
+  "egg-espeon-tech",
+  "Tech"
+ ],
+ "egg-exeggutor-special-strike": [
+  "Exeggutor (Special Strike)",
+  "egg-exeggutor-special-strike",
+  "Strike"
+ ],
+ "egg-exeggutor-support": [
+  "Exeggutor (Support)",
+  "egg-exeggutor-support",
+  "Support"
+ ],
+ "egg-exeggutor-tech": [
+  "Exeggutor (Tech)",
+  "egg-exeggutor-tech",
+  "Tech"
+ ],
+ "egg-farfetch-d-physical-strike": [
+  "Farfetch'd (Physical Strike)",
+  "egg-farfetch-d-physical-strike",
+  "Strike"
+ ],
+ "egg-farfetch-d-support": [
+  "Farfetch'd (Support)",
+  "egg-farfetch-d-support",
+  "Support"
+ ],
+ "egg-farfetch-d-tech": [
+  "Farfetch'd (Tech)",
+  "egg-farfetch-d-tech",
+  "Tech"
+ ],
+ "egg-fearow-physical-strike": [
+  "Fearow (Physical Strike)",
+  "egg-fearow-physical-strike",
+  "Strike"
+ ],
+ "egg-fearow-support": [
+  "Fearow (Support)",
+  "egg-fearow-support",
+  "Support"
+ ],
+ "egg-fearow-tech": [
+  "Fearow (Tech)",
+  "egg-fearow-tech",
+  "Tech"
+ ],
+ "egg-flareon-tech": [
+  "Flareon (Tech)",
+  "egg-flareon-tech",
+  "Tech"
+ ],
+ "egg-fuecoco-special-strike": [
+  "Fuecoco (Special Strike)",
+  "egg-fuecoco-special-strike",
+  "Strike"
+ ],
+ "egg-fuecoco-support": [
+  "Fuecoco (Support)",
+  "egg-fuecoco-support",
+  "Support"
+ ],
+ "egg-fuecoco-tech": [
+  "Fuecoco (Tech)",
+  "egg-fuecoco-tech",
+  "Tech"
+ ],
+ "egg-gengar-special-strike": [
+  "Gengar (Special Strike)",
+  "egg-gengar-special-strike",
+  "Strike"
+ ],
+ "egg-gengar-support": [
+  "Gengar (Support)",
+  "egg-gengar-support",
+  "Support"
+ ],
+ "egg-gengar-tech": [
+  "Gengar (Tech)",
+  "egg-gengar-tech",
+  "Tech"
+ ],
+ "egg-glaceon-tech": [
+  "Glaceon (Tech)",
+  "egg-glaceon-tech",
+  "Tech"
+ ],
+ "egg-golbat-special-strike": [
+  "Golbat (Special Strike)",
+  "egg-golbat-special-strike",
+  "Strike"
+ ],
+ "egg-golbat-support": [
+  "Golbat (Support)",
+  "egg-golbat-support",
+  "Support"
+ ],
+ "egg-golbat-tech": [
+  "Golbat (Tech)",
+  "egg-golbat-tech",
+  "Tech"
+ ],
+ "egg-golduck-special-strike": [
+  "Golduck (Special Strike)",
+  "egg-golduck-special-strike",
+  "Strike"
+ ],
+ "egg-golduck-support": [
+  "Golduck (Support)",
+  "egg-golduck-support",
+  "Support"
+ ],
+ "egg-golduck-tech": [
+  "Golduck (Tech)",
+  "egg-golduck-tech",
+  "Tech"
+ ],
+ "egg-golem-physical-strike": [
+  "Golem (Physical Strike)",
+  "egg-golem-physical-strike",
+  "Strike"
+ ],
+ "egg-golem-support": [
+  "Golem (Support)",
+  "egg-golem-support",
+  "Support"
+ ],
+ "egg-golem-tech": [
+  "Golem (Tech)",
+  "egg-golem-tech",
+  "Tech"
+ ],
+ "egg-grookey-physical-strike": [
+  "Grookey (Physical Strike)",
+  "egg-grookey-physical-strike",
+  "Strike"
+ ],
+ "egg-grookey-support": [
+  "Grookey (Support)",
+  "egg-grookey-support",
+  "Support"
+ ],
+ "egg-grookey-tech": [
+  "Grookey (Tech)",
+  "egg-grookey-tech",
+  "Tech"
+ ],
+ "egg-gyarados-special-strike": [
+  "Gyarados (Special Strike)",
+  "egg-gyarados-special-strike",
+  "Strike"
+ ],
+ "egg-gyarados-support": [
+  "Gyarados (Support)",
+  "egg-gyarados-support",
+  "Support"
+ ],
+ "egg-gyarados-tech": [
+  "Gyarados (Tech)",
+  "egg-gyarados-tech",
+  "Tech"
+ ],
+ "egg-hitmonchan-support": [
+  "Hitmonchan (Support)",
+  "egg-hitmonchan-support",
+  "Support"
+ ],
+ "egg-hitmonlee-physical-strike": [
+  "Hitmonlee (Physical Strike)",
+  "egg-hitmonlee-physical-strike",
+  "Strike"
+ ],
+ "egg-hitmontop-tech": [
+  "Hitmontop (Tech)",
+  "egg-hitmontop-tech",
+  "Tech"
+ ],
+ "egg-hypno-special-strike": [
+  "Hypno (Special Strike)",
+  "egg-hypno-special-strike",
+  "Strike"
+ ],
+ "egg-hypno-support": [
+  "Hypno (Support)",
+  "egg-hypno-support",
+  "Support"
+ ],
+ "egg-hypno-tech": [
+  "Hypno (Tech)",
+  "egg-hypno-tech",
+  "Tech"
+ ],
+ "egg-igglybuff-physical-strike": [
+  "Igglybuff (Physical Strike)",
+  "egg-igglybuff-physical-strike",
+  "Strike"
+ ],
+ "egg-igglybuff-support": [
+  "Igglybuff (Support)",
+  "egg-igglybuff-support",
+  "Support"
+ ],
+ "egg-igglybuff-tech": [
+  "Igglybuff (Tech)",
+  "egg-igglybuff-tech",
+  "Tech"
+ ],
+ "egg-jolteon-tech": [
+  "Jolteon (Tech)",
+  "egg-jolteon-tech",
+  "Tech"
+ ],
+ "egg-jynx-special-strike": [
+  "Jynx (Special Strike)",
+  "egg-jynx-special-strike",
+  "Strike"
+ ],
+ "egg-jynx-support": [
+  "Jynx (Support)",
+  "egg-jynx-support",
+  "Support"
+ ],
+ "egg-jynx-tech": [
+  "Jynx (Tech)",
+  "egg-jynx-tech",
+  "Tech"
+ ],
+ "egg-kabutops-special-strike": [
+  "Kabutops (Special Strike)",
+  "egg-kabutops-special-strike",
+  "Strike"
+ ],
+ "egg-kabutops-support": [
+  "Kabutops (Support)",
+  "egg-kabutops-support",
+  "Support"
+ ],
+ "egg-kabutops-tech": [
+  "Kabutops (Tech)",
+  "egg-kabutops-tech",
+  "Tech"
+ ],
+ "egg-kakuna-physical-strike": [
+  "Kakuna (Physical Strike)",
+  "egg-kakuna-physical-strike",
+  "Strike"
+ ],
+ "egg-kakuna-support": [
+  "Kakuna (Support)",
+  "egg-kakuna-support",
+  "Support"
+ ],
+ "egg-kakuna-tech": [
+  "Kakuna (Tech)",
+  "egg-kakuna-tech",
+  "Tech"
+ ],
+ "egg-kangaskhan-physical-strike": [
+  "Kangaskhan (Physical Strike)",
+  "egg-kangaskhan-physical-strike",
+  "Strike"
+ ],
+ "egg-kangaskhan-support": [
+  "Kangaskhan (Support)",
+  "egg-kangaskhan-support",
+  "Support"
+ ],
+ "egg-kangaskhan-tech": [
+  "Kangaskhan (Tech)",
+  "egg-kangaskhan-tech",
+  "Tech"
+ ],
+ "egg-lapras-special-strike": [
+  "Lapras (Special Strike)",
+  "egg-lapras-special-strike",
+  "Strike"
+ ],
+ "egg-lapras-support": [
+  "Lapras (Support)",
+  "egg-lapras-support",
+  "Support"
+ ],
+ "egg-lapras-tech": [
+  "Lapras (Tech)",
+  "egg-lapras-tech",
+  "Tech"
+ ],
+ "egg-leafeon-tech": [
+  "Leafeon (Tech)",
+  "egg-leafeon-tech",
+  "Tech"
+ ],
+ "egg-lickitung-physical-strike": [
+  "Lickitung (Physical Strike)",
+  "egg-lickitung-physical-strike",
+  "Strike"
+ ],
+ "egg-lickitung-support": [
+  "Lickitung (Support)",
+  "egg-lickitung-support",
+  "Support"
+ ],
+ "egg-lickitung-tech": [
+  "Lickitung (Tech)",
+  "egg-lickitung-tech",
+  "Tech"
+ ],
+ "egg-machamp-physical-strike": [
+  "Machamp (Physical Strike)",
+  "egg-machamp-physical-strike",
+  "Strike"
+ ],
+ "egg-machamp-support": [
+  "Machamp (Support)",
+  "egg-machamp-support",
+  "Support"
+ ],
+ "egg-machamp-tech": [
+  "Machamp (Tech)",
+  "egg-machamp-tech",
+  "Tech"
+ ],
+ "egg-magmar-special-strike": [
+  "Magmar (Special Strike)",
+  "egg-magmar-special-strike",
+  "Strike"
+ ],
+ "egg-magmar-support": [
+  "Magmar (Support)",
+  "egg-magmar-support",
+  "Support"
+ ],
+ "egg-magmar-tech": [
+  "Magmar (Tech)",
+  "egg-magmar-tech",
+  "Tech"
+ ],
+ "egg-magneton-special-strike": [
+  "Magneton (Special Strike)",
+  "egg-magneton-special-strike",
+  "Strike"
+ ],
+ "egg-magneton-support": [
+  "Magneton (Support)",
+  "egg-magneton-support",
+  "Support"
+ ],
+ "egg-magneton-tech": [
+  "Magneton (Tech)",
+  "egg-magneton-tech",
+  "Tech"
+ ],
+ "egg-marowak-physical-strike": [
+  "Marowak (Physical Strike)",
+  "egg-marowak-physical-strike",
+  "Strike"
+ ],
+ "egg-marowak-support": [
+  "Marowak (Support)",
+  "egg-marowak-support",
+  "Support"
+ ],
+ "egg-marowak-tech": [
+  "Marowak (Tech)",
+  "egg-marowak-tech",
+  "Tech"
+ ],
+ "egg-muk-special-strike": [
+  "Muk (Special Strike)",
+  "egg-muk-special-strike",
+  "Strike"
+ ],
+ "egg-muk-support": [
+  "Muk (Support)",
+  "egg-muk-support",
+  "Support"
+ ],
+ "egg-muk-tech": [
+  "Muk (Tech)",
+  "egg-muk-tech",
+  "Tech"
+ ],
+ "egg-nidoking-physical-strike": [
+  "Nidoking (Physical Strike)",
+  "egg-nidoking-physical-strike",
+  "Strike"
+ ],
+ "egg-nidoking-support": [
+  "Nidoking (Support)",
+  "egg-nidoking-support",
+  "Support"
+ ],
+ "egg-nidoking-tech": [
+  "Nidoking (Tech)",
+  "egg-nidoking-tech",
+  "Tech"
+ ],
+ "egg-nidoqueen-physical-strike": [
+  "Nidoqueen (Physical Strike)",
+  "egg-nidoqueen-physical-strike",
+  "Strike"
+ ],
+ "egg-nidoqueen-support": [
+  "Nidoqueen (Support)",
+  "egg-nidoqueen-support",
+  "Support"
+ ],
+ "egg-nidoqueen-tech": [
+  "Nidoqueen (Tech)",
+  "egg-nidoqueen-tech",
+  "Tech"
+ ],
+ "egg-ninetales-special-strike": [
+  "Ninetales (Special Strike)",
+  "egg-ninetales-special-strike",
+  "Strike"
+ ],
+ "egg-ninetales-support": [
+  "Ninetales (Support)",
+  "egg-ninetales-support",
+  "Support"
+ ],
+ "egg-ninetales-tech": [
+  "Ninetales (Tech)",
+  "egg-ninetales-tech",
+  "Tech"
+ ],
+ "egg-omastar-special-strike": [
+  "Omastar (Special Strike)",
+  "egg-omastar-special-strike",
+  "Strike"
+ ],
+ "egg-omastar-support": [
+  "Omastar (Support)",
+  "egg-omastar-support",
+  "Support"
+ ],
+ "egg-omastar-tech": [
+  "Omastar (Tech)",
+  "egg-omastar-tech",
+  "Tech"
+ ],
+ "egg-onix-physical-strike": [
+  "Onix (Physical Strike)",
+  "egg-onix-physical-strike",
+  "Strike"
+ ],
+ "egg-onix-support": [
+  "Onix (Support)",
+  "egg-onix-support",
+  "Support"
+ ],
+ "egg-onix-tech": [
+  "Onix (Tech)",
+  "egg-onix-tech",
+  "Tech"
+ ],
+ "egg-parasect-physical-strike": [
+  "Parasect (Physical Strike)",
+  "egg-parasect-physical-strike",
+  "Strike"
+ ],
+ "egg-parasect-support": [
+  "Parasect (Support)",
+  "egg-parasect-support",
+  "Support"
+ ],
+ "egg-parasect-tech": [
+  "Parasect (Tech)",
+  "egg-parasect-tech",
+  "Tech"
+ ],
+ "egg-perrserker-special-strike": [
+  "Perrserker (Special Strike)",
+  "egg-perrserker-special-strike",
+  "Strike"
+ ],
+ "egg-perrserker-support": [
+  "Perrserker (Support)",
+  "egg-perrserker-support",
+  "Support"
+ ],
+ "egg-perrserker-tech": [
+  "Perrserker (Tech)",
+  "egg-perrserker-tech",
+  "Tech"
+ ],
+ "egg-persian-alola-form-special-strike": [
+  "Persian (Alola Form) (Special Strike)",
+  "egg-persian-alola-form-special-strike",
+  "Strike"
+ ],
+ "egg-persian-alola-form-support": [
+  "Persian (Alola Form) (Support)",
+  "egg-persian-alola-form-support",
+  "Support"
+ ],
+ "egg-persian-alola-form-tech": [
+  "Persian (Alola Form) (Tech)",
+  "egg-persian-alola-form-tech",
+  "Tech"
+ ],
+ "egg-persian-physical-strike": [
+  "Persian (Physical Strike)",
+  "egg-persian-physical-strike",
+  "Strike"
+ ],
+ "egg-persian-support": [
+  "Persian (Support)",
+  "egg-persian-support",
+  "Support"
+ ],
+ "egg-persian-tech": [
+  "Persian (Tech)",
+  "egg-persian-tech",
+  "Tech"
+ ],
+ "egg-pidgeot-special-strike": [
+  "Pidgeot (Special Strike)",
+  "egg-pidgeot-special-strike",
+  "Strike"
+ ],
+ "egg-pidgeot-support": [
+  "Pidgeot (Support)",
+  "egg-pidgeot-support",
+  "Support"
+ ],
+ "egg-pidgeot-tech": [
+  "Pidgeot (Tech)",
+  "egg-pidgeot-tech",
+  "Tech"
+ ],
+ "egg-pinsir-physical-strike": [
+  "Pinsir (Physical Strike)",
+  "egg-pinsir-physical-strike",
+  "Strike"
+ ],
+ "egg-pinsir-support": [
+  "Pinsir (Support)",
+  "egg-pinsir-support",
+  "Support"
+ ],
+ "egg-pinsir-tech": [
+  "Pinsir (Tech)",
+  "egg-pinsir-tech",
+  "Tech"
+ ],
+ "egg-porygon-special-strike": [
+  "Porygon (Special Strike)",
+  "egg-porygon-special-strike",
+  "Strike"
+ ],
+ "egg-porygon-support": [
+  "Porygon (Support)",
+  "egg-porygon-support",
+  "Support"
+ ],
+ "egg-porygon-tech": [
+  "Porygon (Tech)",
+  "egg-porygon-tech",
+  "Tech"
+ ],
+ "egg-primeape-physical-strike": [
+  "Primeape (Physical Strike)",
+  "egg-primeape-physical-strike",
+  "Strike"
+ ],
+ "egg-primeape-support": [
+  "Primeape (Support)",
+  "egg-primeape-support",
+  "Support"
+ ],
+ "egg-primeape-tech": [
+  "Primeape (Tech)",
+  "egg-primeape-tech",
+  "Tech"
+ ],
+ "egg-quaxly-special-strike": [
+  "Quaxly (Special Strike)",
+  "egg-quaxly-special-strike",
+  "Strike"
+ ],
+ "egg-quaxly-support": [
+  "Quaxly (Support)",
+  "egg-quaxly-support",
+  "Support"
+ ],
+ "egg-quaxly-tech": [
+  "Quaxly (Tech)",
+  "egg-quaxly-tech",
+  "Tech"
+ ],
+ "egg-raichu-special-strike": [
+  "Raichu (Special Strike)",
+  "egg-raichu-special-strike",
+  "Strike"
+ ],
+ "egg-raichu-support": [
+  "Raichu (Support)",
+  "egg-raichu-support",
+  "Support"
+ ],
+ "egg-raichu-tech": [
+  "Raichu (Tech)",
+  "egg-raichu-tech",
+  "Tech"
+ ],
+ "egg-rapidash-physical-strike": [
+  "Rapidash (Physical Strike)",
+  "egg-rapidash-physical-strike",
+  "Strike"
+ ],
+ "egg-rapidash-support": [
+  "Rapidash (Support)",
+  "egg-rapidash-support",
+  "Support"
+ ],
+ "egg-rapidash-tech": [
+  "Rapidash (Tech)",
+  "egg-rapidash-tech",
+  "Tech"
+ ],
+ "egg-raticate-physical-strike": [
+  "Raticate (Physical Strike)",
+  "egg-raticate-physical-strike",
+  "Strike"
+ ],
+ "egg-raticate-support": [
+  "Raticate (Support)",
+  "egg-raticate-support",
+  "Support"
+ ],
+ "egg-raticate-tech": [
+  "Raticate (Tech)",
+  "egg-raticate-tech",
+  "Tech"
+ ],
+ "egg-rhydon-physical-strike": [
+  "Rhydon (Physical Strike)",
+  "egg-rhydon-physical-strike",
+  "Strike"
+ ],
+ "egg-rhydon-support": [
+  "Rhydon (Support)",
+  "egg-rhydon-support",
+  "Support"
+ ],
+ "egg-rhydon-tech": [
+  "Rhydon (Tech)",
+  "egg-rhydon-tech",
+  "Tech"
+ ],
+ "egg-sandslash-physical-strike": [
+  "Sandslash (Physical Strike)",
+  "egg-sandslash-physical-strike",
+  "Strike"
+ ],
+ "egg-sandslash-support": [
+  "Sandslash (Support)",
+  "egg-sandslash-support",
+  "Support"
+ ],
+ "egg-sandslash-tech": [
+  "Sandslash (Tech)",
+  "egg-sandslash-tech",
+  "Tech"
+ ],
+ "egg-scorbunny-special-strike": [
+  "Scorbunny (Special Strike)",
+  "egg-scorbunny-special-strike",
+  "Strike"
+ ],
+ "egg-scorbunny-support": [
+  "Scorbunny (Support)",
+  "egg-scorbunny-support",
+  "Support"
+ ],
+ "egg-scorbunny-tech": [
+  "Scorbunny (Tech)",
+  "egg-scorbunny-tech",
+  "Tech"
+ ],
+ "egg-scyther-physical-strike": [
+  "Scyther (Physical Strike)",
+  "egg-scyther-physical-strike",
+  "Strike"
+ ],
+ "egg-scyther-support": [
+  "Scyther (Support)",
+  "egg-scyther-support",
+  "Support"
+ ],
+ "egg-scyther-tech": [
+  "Scyther (Tech)",
+  "egg-scyther-tech",
+  "Tech"
+ ],
+ "egg-seadra-special-strike": [
+  "Seadra (Special Strike)",
+  "egg-seadra-special-strike",
+  "Strike"
+ ],
+ "egg-seadra-support": [
+  "Seadra (Support)",
+  "egg-seadra-support",
+  "Support"
+ ],
+ "egg-seadra-tech": [
+  "Seadra (Tech)",
+  "egg-seadra-tech",
+  "Tech"
+ ],
+ "egg-seaking-special-strike": [
+  "Seaking (Special Strike)",
+  "egg-seaking-special-strike",
+  "Strike"
+ ],
+ "egg-seaking-support": [
+  "Seaking (Support)",
+  "egg-seaking-support",
+  "Support"
+ ],
+ "egg-seaking-tech": [
+  "Seaking (Tech)",
+  "egg-seaking-tech",
+  "Tech"
+ ],
+ "egg-slowbro-special-strike": [
+  "Slowbro (Special Strike)",
+  "egg-slowbro-special-strike",
+  "Strike"
+ ],
+ "egg-slowbro-support": [
+  "Slowbro (Support)",
+  "egg-slowbro-support",
+  "Support"
+ ],
+ "egg-slowbro-tech": [
+  "Slowbro (Tech)",
+  "egg-slowbro-tech",
+  "Tech"
+ ],
+ "egg-snorlax-physical-strike": [
+  "Snorlax (Physical Strike)",
+  "egg-snorlax-physical-strike",
+  "Strike"
+ ],
+ "egg-snorlax-support": [
+  "Snorlax (Support)",
+  "egg-snorlax-support",
+  "Support"
+ ],
+ "egg-snorlax-tech": [
+  "Snorlax (Tech)",
+  "egg-snorlax-tech",
+  "Tech"
+ ],
+ "egg-sobble-special-strike": [
+  "Sobble (Special Strike)",
+  "egg-sobble-special-strike",
+  "Strike"
+ ],
+ "egg-sobble-support": [
+  "Sobble (Support)",
+  "egg-sobble-support",
+  "Support"
+ ],
+ "egg-sobble-tech": [
+  "Sobble (Tech)",
+  "egg-sobble-tech",
+  "Tech"
+ ],
+ "egg-sprigatito-special-strike": [
+  "Sprigatito (Special Strike)",
+  "egg-sprigatito-special-strike",
+  "Strike"
+ ],
+ "egg-sprigatito-support": [
+  "Sprigatito (Support)",
+  "egg-sprigatito-support",
+  "Support"
+ ],
+ "egg-sprigatito-tech": [
+  "Sprigatito (Tech)",
+  "egg-sprigatito-tech",
+  "Tech"
+ ],
+ "egg-starmie-special-strike": [
+  "Starmie (Special Strike)",
+  "egg-starmie-special-strike",
+  "Strike"
+ ],
+ "egg-starmie-support": [
+  "Starmie (Support)",
+  "egg-starmie-support",
+  "Support"
+ ],
+ "egg-starmie-tech": [
+  "Starmie (Tech)",
+  "egg-starmie-tech",
+  "Tech"
+ ],
+ "egg-sylveon-tech": [
+  "Sylveon (Tech)",
+  "egg-sylveon-tech",
+  "Tech"
+ ],
+ "egg-tangela-physical-strike": [
+  "Tangela (Physical Strike)",
+  "egg-tangela-physical-strike",
+  "Strike"
+ ],
+ "egg-tangela-support": [
+  "Tangela (Support)",
+  "egg-tangela-support",
+  "Support"
+ ],
+ "egg-tangela-tech": [
+  "Tangela (Tech)",
+  "egg-tangela-tech",
+  "Tech"
+ ],
+ "egg-tauros-physical-strike": [
+  "Tauros (Physical Strike)",
+  "egg-tauros-physical-strike",
+  "Strike"
+ ],
+ "egg-tauros-support": [
+  "Tauros (Support)",
+  "egg-tauros-support",
+  "Support"
+ ],
+ "egg-tauros-tech": [
+  "Tauros (Tech)",
+  "egg-tauros-tech",
+  "Tech"
+ ],
+ "egg-tentacruel-special-strike": [
+  "Tentacruel (Special Strike)",
+  "egg-tentacruel-special-strike",
+  "Strike"
+ ],
+ "egg-tentacruel-support": [
+  "Tentacruel (Support)",
+  "egg-tentacruel-support",
+  "Support"
+ ],
+ "egg-tentacruel-tech": [
+  "Tentacruel (Tech)",
+  "egg-tentacruel-tech",
+  "Tech"
+ ],
+ "egg-togepi-special-strike": [
+  "Togepi (Special Strike)",
+  "egg-togepi-special-strike",
+  "Strike"
+ ],
+ "egg-togepi-support": [
+  "Togepi (Support)",
+  "egg-togepi-support",
+  "Support"
+ ],
+ "egg-togepi-tech": [
+  "Togepi (Tech)",
+  "egg-togepi-tech",
+  "Tech"
+ ],
+ "egg-umbreon-tech": [
+  "Umbreon (Tech)",
+  "egg-umbreon-tech",
+  "Tech"
+ ],
+ "egg-vaporeon-tech": [
+  "Vaporeon (Tech)",
+  "egg-vaporeon-tech",
+  "Tech"
+ ],
+ "egg-venomoth-special-strike": [
+  "Venomoth (Special Strike)",
+  "egg-venomoth-special-strike",
+  "Strike"
+ ],
+ "egg-venomoth-support": [
+  "Venomoth (Support)",
+  "egg-venomoth-support",
+  "Support"
+ ],
+ "egg-venomoth-tech": [
+  "Venomoth (Tech)",
+  "egg-venomoth-tech",
+  "Tech"
+ ],
+ "egg-venusaur-physical-strike": [
+  "Venusaur (Physical Strike)",
+  "egg-venusaur-physical-strike",
+  "Strike"
+ ],
+ "egg-venusaur-support": [
+  "Venusaur (Support)",
+  "egg-venusaur-support",
+  "Support"
+ ],
+ "egg-venusaur-tech": [
+  "Venusaur (Tech)",
+  "egg-venusaur-tech",
+  "Tech"
+ ],
+ "egg-victreebel-physical-strike": [
+  "Victreebel (Physical Strike)",
+  "egg-victreebel-physical-strike",
+  "Strike"
+ ],
+ "egg-victreebel-support": [
+  "Victreebel (Support)",
+  "egg-victreebel-support",
+  "Support"
+ ],
+ "egg-victreebel-tech": [
+  "Victreebel (Tech)",
+  "egg-victreebel-tech",
+  "Tech"
+ ],
+ "egg-vileplume-special-strike": [
+  "Vileplume (Special Strike)",
+  "egg-vileplume-special-strike",
+  "Strike"
+ ],
+ "egg-vileplume-support": [
+  "Vileplume (Support)",
+  "egg-vileplume-support",
+  "Support"
+ ],
+ "egg-vileplume-tech": [
+  "Vileplume (Tech)",
+  "egg-vileplume-tech",
+  "Tech"
+ ],
+ "egg-weezing-special-strike": [
+  "Weezing (Special Strike)",
+  "egg-weezing-special-strike",
+  "Strike"
+ ],
+ "egg-weezing-support": [
+  "Weezing (Support)",
+  "egg-weezing-support",
+  "Support"
+ ],
+ "egg-weezing-tech": [
+  "Weezing (Tech)",
+  "egg-weezing-tech",
+  "Tech"
+ ],
+ "egg-wigglytuff-physical-strike": [
+  "Wigglytuff (Physical Strike)",
+  "egg-wigglytuff-physical-strike",
+  "Strike"
+ ],
+ "egg-wigglytuff-support": [
+  "Wigglytuff (Support)",
+  "egg-wigglytuff-support",
+  "Support"
+ ],
+ "egg-wigglytuff-tech": [
+  "Wigglytuff (Tech)",
+  "egg-wigglytuff-tech",
+  "Tech"
+ ]
+}
