@@ -2120,7 +2120,7 @@ function settings(){
   }
 }
 // Paste the owner's deployed /exec URL here. Leave empty for the public read-only feed.
-const communityEndpoint=''
+const communityEndpoint='https://script.google.com/macros/s/AKfycbxJ-UBjz-zecuEbowzUFxT-sWAY-R0ID_RkppyhL_FGKYpi_Eh5lOdrPEQLkpvpiHYpIg/exec'
 // Begin community link rules
 // Shared by the static Companion and Apps Script. No network requests or redirects.
 function clearLink(value, kind){
@@ -2230,10 +2230,14 @@ async function fetchCommunity(){
   communityLoading=true
   communityError=false
   try{
-    const response=await fetch(communityEndpoint||communitySheet+'/gviz/tq?tqx=out:csv&gid=0&headers=1&range=A:V',
-      {cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(25000)})
-    if(!response.ok)throw Error('Sheet unavailable')
-    communityRows=parseCommunity(communityEndpoint?await response.json():await response.text())
+    const read=async(url,json)=>{
+      const response=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(25000)})
+      if(!response.ok)throw Error('Sheet unavailable')
+      return parseCommunity(json?await response.json():await response.text())
+    }
+    // During migration, retain read-only access while the original feed is still public.
+    const publicFeed=()=>read(communitySheet+'/gviz/tq?tqx=out:csv&gid=0&headers=1&range=A:V',false)
+    communityRows=await (communityEndpoint?read(communityEndpoint,true).catch(publicFeed):publicFeed())
   }catch{communityError=true}
   finally{
     communityLoading=false
