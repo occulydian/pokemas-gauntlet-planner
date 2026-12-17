@@ -449,12 +449,8 @@ dialog,textarea{background:var(--surface)}
 
 @media(max-width:600px){.teamSort{grid-column:1/-1}.run:has(.dragTeam){gap:4px}}
 #commander:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px auto 0;padding:0;border:0;background:transparent;color:white;font-size:15px}
-.commanderArt{position:relative;display:block;width:92px;height:90px}
-.commanderArt .face{position:absolute;border-radius:50%;overflow:hidden;border:2px solid #ffda89;left:0;top:0;width:84px;height:84px;font-size:22px}
-.commanderArt .face img{width:178%;height:178%;left:-21%;top:-64%}
-.commanderArt .face+.face{inset:auto 0 0 auto;width:48px;height:48px;border-color:#155651;visibility:hidden}
-.commanderArt .face+.face.loaded{visibility:visible;background:#5698ae}
-.commanderArt .face+.face img{width:246%;height:246%;left:-144%;top:-144%}
+.commanderArt{display:block;line-height:0}
+.commanderArt .face{width:92px;height:92px;font-size:22px;line-height:1}
 .commanderEmpty{display:grid;place-items:center;width:84px;height:84px;border:2px dashed #ffffff99;border-radius:50%;font-size:34px;background:#ffffff0c}
 #commanderSearch{width:100%;margin:12px 0;font-size:16px}
 #commanderChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:6px}
@@ -2012,12 +2008,12 @@ function renderCommander(){
   const pair=byKey.get(state.commanderKey)
   const selected=pair?.data?pair:null
   button.setAttribute('aria-label',selected?'Change Gauntlet Commander, '+selected.name:'Choose Gauntlet Commander')
-  // Tracker composites include stars. Frame the face and partner separately using the same cached image.
+  // Use roster rarity and artwork without move level or EX role overlays.
   const art=selected?portrait(selected,0,false):''
   if(slot.commanderArt===art)return
   slot.commanderArt=art
   slot.className=selected?'commanderArt':'commanderEmpty'
-  slot.innerHTML=selected?art+art:'+'
+  slot.innerHTML=selected?art:'+'
 }
 $('#commander').onclick=()=>{
   openEditor('<h2>Gauntlet Commander</h2>'+
