@@ -2360,10 +2360,14 @@ function showCommunity(){
         credit.textContent='By '+c.credit
         tip.hidden=true
         badge.setAttribute('aria-expanded','false')
-        badge.setAttribute('aria-label',c.unverified?'Unverified':'Verified')
+        // Link-only badge preview. Never change moderation or saved plan data.
+        const preview=location.search==='?preview=unverified' && boss==='Cresselia' &&
+          c.credit==='Quaggles' && c.video==='https://www.youtube.com/watch?v=R1IeXLeDX1k&t=3510'
+        const unverified=c.unverified||preview
+        badge.setAttribute('aria-label',unverified?'Unverified':'Verified')
         badge.innerHTML='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+
-          (c.unverified?'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v6m0 4h0"/>':'<path d="M4 12l5 5L20 6"/>')+'</svg>'
-        tip.textContent=c.unverified?'Unverified — This submission is awaiting moderator approval. Its grid and video may need checking.':
+          (unverified?'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v6m0 4h0"/>':'<path d="M4 12l5 5L20 6"/>')+'</svg>'
+        tip.textContent=unverified?'Unverified — This submission is awaiting moderator approval. Its grid and video may need checking.':
           'Verified — A moderator has accepted this clear for the database. Your results may vary with investment and target order.'
         details.innerHTML=
           c.units.map(u=>{
