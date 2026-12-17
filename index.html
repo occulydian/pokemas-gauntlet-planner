@@ -479,7 +479,12 @@ dialog,textarea{background:var(--surface)}
 #shareDuo fieldset label{display:inline-flex;gap:6px;align-items:center;margin:5px;flex-wrap:wrap}
 #shareDuo input[type=checkbox]{width:auto;margin:0}
 #shareDuo [role=status]{color:var(--link);font-weight:600}
-.unverified{align-self:flex-start;background:#ffdf93;color:#553400;padding:4px 9px;border-radius:6px;font-weight:700;font-size:13px}
+.duo>.line small{flex:1;overflow-wrap:anywhere}
+.duoStatus{position:relative;margin-left:auto}
+.duoStatus button{display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:transparent;color:#128342}
+[data-theme="dark"] .duoStatus button{color:#71df95}
+.duoStatus button[aria-label="Unverified"]{color:var(--danger)}
+.duoStatus span{position:absolute;right:0;top:100%;z-index:5;width:min(235px,68vw);background:var(--surface);color:var(--text);padding:10px;border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 15px #0003;font-size:14px;line-height:1.4}
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
@@ -2299,6 +2304,16 @@ function groupCommunity(rows){
   }
   return [...groups.values()]
 }
+function dismissClearStatus(event){
+  const open=document.querySelector('.duoStatus button[aria-expanded="true"]')
+  if(!open||open.parentElement.contains(event.target)&&event.key!=='Escape')return
+  open.setAttribute('aria-expanded','false')
+  open.nextElementSibling.hidden=true
+}
+document.addEventListener('pointerdown',dismissClearStatus,true)
+document.addEventListener('click',dismissClearStatus,true)
+document.addEventListener('focusin',dismissClearStatus)
+document.addEventListener('keydown',event=>{if(event.key==='Escape')dismissClearStatus(event)})
 function showCommunity(){
   if(!communityRows&&!communityError&&!communityLoading)fetchCommunity()
   const list=$('#list'),rotation=soloArenas(),scope=$('#communityArena').value
@@ -2327,7 +2342,14 @@ function showCommunity(){
       const {boss,versions}=group
       const card=document.createElement('div')
       card.className='team duo'
-      card.innerHTML='<div class="line">'+(showArena?'<b>'+esc(boss)+'</b>':'')+'<small></small></div>'
+      card.innerHTML='<div class="line">'+(showArena?'<b>'+esc(boss)+'</b>':'')+'<small></small><div class="duoStatus"><button type="button" aria-expanded="false"></button><span hidden></span></div></div>'
+      const badge=card.querySelector('.duoStatus button'),tip=badge.nextElementSibling
+      tip.id='clearStatus'+shown
+      badge.setAttribute('aria-describedby',tip.id)
+      badge.onclick=()=>{
+        tip.hidden=!tip.hidden
+        badge.setAttribute('aria-expanded',String(!tip.hidden))
+      }
       const credit=card.querySelector('small')
       const details=document.createElement('div')
       details.className='duoDetails'
@@ -2336,7 +2358,14 @@ function showCommunity(){
       function displayVersion(){
         const c=versions[group.selected],block=communityBlocker(c,taken)
         credit.textContent='By '+c.credit
-        details.innerHTML=(c.unverified?'<span class="unverified">⚠ Unverified</span>':'')+
+        tip.hidden=true
+        badge.setAttribute('aria-expanded','false')
+        badge.setAttribute('aria-label',c.unverified?'Unverified':'Verified')
+        badge.innerHTML='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+
+          (c.unverified?'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v6m0 4h0"/>':'<path d="M4 12l5 5L20 6"/>')+'</svg>'
+        tip.textContent=c.unverified?'Unverified — This submission is awaiting moderator approval. Its grid and video may need checking.':
+          'Verified — A moderator has accepted this clear for the database. Your results may vary with investment and target order.'
+        details.innerHTML=
           c.units.map(u=>{
             const x=byKey.get(u.key)
             const detail=u.level?levelLabel(u.level)+u.inv.slice(u.level.length).replace(' EX R',' · EX Role').replace(/ EX\b/,' · EX'):u.inv
