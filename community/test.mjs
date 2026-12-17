@@ -81,9 +81,14 @@ assert.equal(main.rows.length,4)
 assert(ctx.doGet().slice(1).every(r=>r[21]==='Verified'))
 assert.match(send(data).error,/already/)
 assert.equal(ctx.clearLink('https://youtu.be/NIAie464Pno?si=abc&t=50','video'),'https://www.youtube.com/watch?v=NIAie464Pno&t=50')
-cache.set('recent0','29')
-assert(send({...data,boss:arenas[3]}).ok)
-assert.match(send({...data,boss:arenas[4]}).error,/Submission limit reached/)
+// One successful submission above. Invalid attempts and duplicates do not count.
+for(const boss of arenas.slice(3,12))assert(send({...data,boss,credit:boss}).ok)
+assert.equal(rows.length,10)
+const eleventh={...data,boss:arenas[12]}
+now=59999
+assert.match(send(eleventh).error,/Submission limit reached/)
+assert.equal(rows.length,10)
 now=60000
-assert(send({...data,boss:arenas[4]}).ok)
+assert(send(eleventh).ok)
+assert.equal(rows.length,11)
 console.log('Community migration, moderation and submission tests passed')

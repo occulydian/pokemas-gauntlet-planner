@@ -161,7 +161,7 @@ function doPost(e){
   try{
     const {verified,pending}=tables(SpreadsheetApp.openById(sheetId))
     const cache=CacheService.getScriptCache(),bucket='recent'+Math.floor(Date.now()/60000)
-    if(Number(cache.get(bucket))>=30)return reply({error:'Submission limit reached. Try again in a minute.'})
+    if(Number(cache.get(bucket))>=10)return reply({error:'Submission limit reached. Try again in a minute.'})
     if(records(verified,1,10).some(r=>sameTeam(r,row))||records(pending,2,10).some(r=>sameTeam(r,row)))
       return reply({error:'This duo already has a clear for that arena.'})
     appendClear(pending,row,true)
