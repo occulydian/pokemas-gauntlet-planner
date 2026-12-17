@@ -2369,8 +2369,8 @@ function bindDrag(handle,card){
   }
   handle.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0)return
-    const nodes=group(),others=nodes.filter(node=>node!==card)
-    if(!others.length)return
+    const nodes=group(),from=nodes.indexOf(card)
+    if(nodes.length<2)return
     handle.setPointerCapture(e.pointerId)
     card.classList.add('dragging')
     const line=document.createElement('div')
@@ -2378,10 +2378,13 @@ function bindDrag(handle,card){
     document.body.append(line)
     let y=e.clientY,to,frame
     function draw(){
-      const boxes=others.map(node=>node.getBoundingClientRect())
-      to=boxes.filter(box=>y>box.top+box.height/2).length
-      const box=boxes[to]||boxes.at(-1)
-      Object.assign(line.style,{left:box.left+'px',width:box.width+'px',top:((boxes[to]?box.top:box.bottom)-2)+'px'})
+      // Entering the adjacent card selects that slot in either direction.
+      const boxes=nodes.map(node=>node.getBoundingClientRect())
+      to=0
+      while(to+1<boxes.length&&y>=(boxes[to].bottom+boxes[to+1].top)/2)to++
+      const box=boxes[to]
+      line.hidden=to===from
+      Object.assign(line.style,{left:box.left+'px',width:box.width+'px',top:((to<from?box.top:box.bottom)-2)+'px'})
     }
     function scrollEdge(){
       if(!card.isConnected){end();return}
@@ -2390,6 +2393,7 @@ function bindDrag(handle,card){
       frame=requestAnimationFrame(scrollEdge)
     }
     function end(event){
+      if(event?.type==='pointerup'){y=event.clientY;draw()}
       cancelAnimationFrame(frame)
       card.classList.remove('dragging')
       line.remove()
@@ -2410,14 +2414,17 @@ function teams(){
   dashboard();recoveryControls()
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
-  $('#heading').innerHTML='<h2>Teams</h2><small>'+done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total</small>'+
+  // Keep native selects mounted and focused while the browser dismisses its picker.
+  if(!$('#teamSort'))$('#heading').innerHTML='<h2>Teams</h2><small id="teamCount"></small>'+
     '<div class="teamSort"><select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>'+
     '<button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="'+!!state.reverseTeams+'">'+(state.reverseTeams?'↓':'↑')+'</button></div>'+
     '<label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>'
-  function updateOrder(control){
+  $('#teamCount').textContent=done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total'
+  $('#reverseTeams').setAttribute('aria-pressed',String(!!state.reverseTeams))
+  $('#reverseTeams').textContent=state.reverseTeams?'↓':'↑'
+  function updateOrder(){
     save()
     teams()
-    $('#'+control.id).focus({preventScroll:true})
   }
   $('#teamSort').value=state.teamSort||'added'
   $('#teamSort').onchange=e=>{
@@ -2427,44 +2434,50 @@ function teams(){
     }
     state.teamSort=e.target.value
     state.reverseTeams=false
-    updateOrder(e.target)
+    updateOrder()
   }
   $('#reverseTeams').onclick=e=>{
     state.reverseTeams=!state.reverseTeams
-    updateOrder(e.currentTarget)
+    updateOrder()
   }
   $('#completedLast').checked=!!state.completedLast
   $('#completedLast').onchange=e=>{
     state.completedLast=e.target.checked
-    updateOrder(e.target)
+    updateOrder()
   }
   const board=$('#list')
-  const layout=JSON.stringify([state.rotation,hidden])
-  if(board.dataset.layout!==layout||!board.firstElementChild?.classList.contains('laneTabs')){
-    board.dataset.layout=layout
+  if(!board.firstElementChild?.classList.contains('laneTabs')){
     board.innerHTML='<div class="laneTabs">'+state.rotation.map((b,i)=>'<button aria-pressed="'+(active===i)+'">'+esc(b)+'</button>').join('')+'</div>'+
       state.rotation.map((boss,lane)=>
         '<div class="lane"><div class="boss"><select aria-label="Arena '+(lane+1)+'">'+options(['Unassigned',...bosses],boss)+'</select><span></span></div><div class="teamRows"></div></div>'
       ).join('')+
-      (hidden.length?'<div class="others">Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' ')+'</div>':'')+
+      '<div class="others"></div>'+
       '<div class="legend">'+
       '<p>Select a portrait to edit</p></div>'
   }
+  const others=board.querySelector('.others')
+  others.style.display=hidden.length?'':'none'
+  others.innerHTML=hidden.length?'Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' '):''
   board.querySelectorAll('.laneTabs button').forEach((b,i)=>{
+    b.textContent=state.rotation[i]
     b.setAttribute('aria-pressed',String(active===i))
     b.onclick=()=>{active=i;teams()}
   })
   board.querySelectorAll('.others button').forEach(b=>b.onclick=()=>{focusBoss(b.textContent);save();teams()})
   board.querySelectorAll('.lane').forEach((el,i)=>{
     el.classList.toggle('current',i===active)
-    el.querySelector('select').onchange=e=>{
+    const arena=el.querySelector('.boss select')
+    if(arena.value!==state.rotation[i])arena.value=state.rotation[i]
+    arena.onchange=e=>{
       const j=state.rotation.indexOf(e.target.value)
       if(j>=0&&e.target.value!=='Unassigned')state.rotation[j]=state.rotation[i]
       state.rotation[i]=e.target.value;active=i;save();teams()
     }
     const boss=state.rotation[i],draft=drafts[i]
     const container=el.querySelector('.teamRows')
-    if(!draft&&!container.previousElementSibling.classList.contains('teamCard')){
+    const placeholder=el.querySelector(':scope > .teamCard')
+    if(draft)placeholder?.remove()
+    else if(!placeholder){
       container.insertAdjacentHTML('beforebegin','<div class="teamCard"><p>Choose an arena above to add a team.</p></div>')
     }
     // Keep row IDs and battle numbers tied to the original plan.
