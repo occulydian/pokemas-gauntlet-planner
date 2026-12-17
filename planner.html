@@ -464,7 +464,9 @@ dialog,textarea{background:var(--surface)}
 .duoUnit{display:flex;align-items:center;gap:12px;font-size:14px;min-height:50px}
 .duoUnit small{display:block;margin-top:3px}
 .duoDetails{display:flex;flex-direction:column;gap:10px;flex:1}
-.duoVersion{width:100%;font-size:16px;padding:8px;background:var(--soft);text-overflow:ellipsis}
+.duoOptions summary{cursor:pointer;color:var(--link);font-weight:650;font-size:14px;padding:8px 0}
+.duoOptions button{width:100%;text-align:left;background:var(--soft);margin:3px 0;overflow-wrap:anywhere}
+.duoOptions small{display:block;margin-top:4px}
 .duo .line:last-child{margin-top:auto}
 .duo .line{flex-wrap:wrap;gap:6px}
 .duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
@@ -2290,8 +2292,8 @@ function groupCommunity(rows){
       const signature=JSON.stringify(clear.units.map(u=>[u.key,u.inv.trim().toUpperCase().replace(/\s+/g,' ')])
         .sort(([a],[b])=>a.localeCompare(b)))
       const primary=investments.get(signature)
-      if(primary)primary.sources.push(clear)
-      else investments.set(signature,{...clear,sources:[]})
+      if(!primary)investments.set(signature,clear)
+      else if(!primary.search.includes(clear.search))primary.search+=' '+clear.search
     }
     group.versions=[...investments.values()]
   }
@@ -2304,7 +2306,7 @@ function showCommunity(){
   const taken=assignments(),available=$('#communityAvailable').checked
   const candidates=(communityRows||[]).filter(c=>
     (scope==='rotation'?rotation.includes(c.boss):!scope||scope===c.boss)&&
-    c.versions.some(v=>[v,...v.sources].some(source=>terms.every(term=>source.search.includes(term)))))
+    c.versions.some(v=>terms.every(term=>v.search.includes(term))))
   const matches=available?candidates.filter(c=>!communityPairBlocker(c.versions[0],taken)):candidates
   $('#heading').innerHTML='<div><h2>Community Clears</h2><small role="status">'+
     (communityLoading?'Loading clears…':communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
@@ -2326,21 +2328,6 @@ function showCommunity(){
       card.className='team duo'
       card.innerHTML='<div class="line"><b>'+esc(boss)+'</b><small></small></div>'
       const credit=card.querySelector('small')
-      if(versions.length>1){
-        const picker=document.createElement('select')
-        picker.className='duoVersion'
-        picker.setAttribute('aria-label','Investments for '+boss+' · '+versions[0].units.map(u=>u.name).join(' and '))
-        versions.forEach((v,i)=>{
-          const investments=v.units.map(u=>{
-            const x=byKey.get(u.key)
-            return (x?.data?.trainerName||x?.species||u.name)+' '+(u.inv||'—')
-          }).join(' + ')
-          picker.add(new Option((i+1)+'/'+versions.length+' · '+investments+(v.unverified?' · Unverified':''),i))
-        })
-        picker.selectedIndex=group.selected
-        picker.onchange=()=>{group.selected=picker.selectedIndex;displayVersion()}
-        card.append(picker)
-      }
       const details=document.createElement('div')
       details.className='duoDetails'
       details.setAttribute('aria-live','polite')
@@ -2357,12 +2344,21 @@ function showCommunity(){
           }).join('')+
           (c.uncertain?'<small>Target order uncertain</small>':'')+
           (c.review?'<small>Review · '+esc(c.review)+'</small>':'')+
-          (c.sources.length?'<details><summary>Other sources ('+c.sources.length+')</summary>'+
-            c.sources.map(source=>'<div class="line"><small>'+esc(source.credit)+
-              (source.unverified?' · Unverified':'')+(source.review?' · Review':'')+'</small>'+clearLinksHTML(source)+'</div>').join('')+'</details>':'')+
+          (versions.length>1?'<details class="duoOptions"><summary>Other investments</summary>'+
+            versions.map((v,i)=>{
+              if(i===group.selected)return ''
+              const label=v.units.map(u=>esc(byKey.get(u.key)?.name||u.name)+' · '+esc(u.inv||'—')).join('<br>')
+              return '<button type="button" data-version="'+i+'">'+label+'<small>By '+esc(v.credit)+
+                (v.unverified?' · Unverified':'')+'</small></button>'
+            }).join('')+'</details>':'')+
           '<div class="line">'+clearLinksHTML(c)+'<button '+(block?'disabled':'class="primary"')+'>'+
             esc(block||'Add to plan')+'</button></div>'
-        details.querySelector('button').onclick=()=>planCommunity(c)
+        details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
+          group.selected=Number(button.dataset.version)
+          displayVersion()
+          details.querySelector('summary').focus({preventScroll:true})
+        })
+        details.querySelector('.line button').onclick=()=>planCommunity(c)
       }
       displayVersion()
       list.append(card)
