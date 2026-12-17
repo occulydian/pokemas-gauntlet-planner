@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Community Clears · Owner setup</title>
+<title>Community Duo Clears · Owner setup</title>
 <style>body{font:16px/1.55 system-ui;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#183735;background:#fafaf7}h1,h2{line-height:1.15}a{color:#07695e}li{margin:1rem 0}button{background:#155651;color:white;padding:.75rem;border:0;border-radius:.5rem;font:inherit}code{overflow-wrap:anywhere}</style>
-<h1>Community Clears</h1>
+<h1>Community Duo Clears</h1>
 <h2>Owner setup</h2>
 <p>Only the owner needs to do this. The script lets anyone read clear records and submit a duo. Verification stays in Google Sheets.</p>
 <ol>
@@ -10,7 +10,7 @@
 <li><button id="copy">Copy Apps Script</button> or <a href="Code.txt">open the code</a>. In <a href="https://script.google.com/home">Apps Script</a>, open the existing private Companion project. Replace the entire contents of Code.gs and save.</li>
 <li>Choose <b>Deploy → Manage deployments → Edit → New version → Deploy</b> for the existing web app. Keep its current URL and access settings. Submissions pause until the next step.</li>
 <li>Select <b>setupCommunity</b> and click <b>Run</b> as the owner. Allow spreadsheet and trigger permissions. Setup makes a backup before migration, keeps existing verified clears on the original tab, moves pending clears to Unverified, archives any hidden rows and installs the checkbox trigger. The backup link is in the execution log. You can rerun setup safely.</li>
-<li>Confirm both tabs exist and refresh Community Clears. Once the web app works signed out, you can restrict access to the spreadsheet. The app serves both lists publicly.</li>
+<li>Confirm both tabs exist and refresh Community Duo Clears. Once the web app works signed out, you can restrict access to the spreadsheet. The app serves both lists publicly.</li>
 </ol>
 <h2>Review submissions</h2>
 <p>Open <b>Unverified</b>. Check the contributor, video, grid, investments and target order. Tick <b>Approve</b> in column A. The script copies the clear to <b>Verified</b>, checks the copy and removes the pending row. Refresh the Companion to see the green check. If a checked row remains, check Apps Script executions and retry by unticking and ticking it again.</p>
