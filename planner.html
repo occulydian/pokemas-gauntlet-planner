@@ -1704,7 +1704,8 @@ function linkFields(team,prefix=''){
     '<small role="status"></small></div>').join('')
 }
 function normalizeTeamLink(value){
-  return value.trim().replace(/^(?:https:\/\/|\/\/)?pomatools\.github\.io(?=[/?#]|$)/i,'https://pomatools.github.io')
+  return value.trim().replace(/^(?:https:\/\/|\/\/)?(pomatools\.github\.io|(?:www\.|m\.)?youtube\.com|youtu\.be)(?=[/?#]|$)/i,
+    (_,host)=>'https://'+host.toLowerCase())
 }
 async function readLink(){
   const text=normalizeTeamLink(await navigator.clipboard.readText())
