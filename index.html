@@ -463,6 +463,8 @@ dialog,textarea{background:var(--surface)}
 #moreClears,.duoEmpty{grid-column:1/-1}
 .duoUnit{display:flex;align-items:center;gap:12px;font-size:14px;min-height:50px}
 .duoUnit small{display:block;margin-top:3px}
+.duoDetails{display:flex;flex-direction:column;gap:10px;flex:1}
+.duoVersion{width:100%;font-size:16px;padding:8px;background:var(--soft);text-overflow:ellipsis}
 .duo .line:last-child{margin-top:auto}
 .duo .line{flex-wrap:wrap;gap:6px}
 .duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
@@ -2237,7 +2239,7 @@ async function fetchCommunity(){
     }
     // During migration, retain read-only access while the original feed is still public.
     const publicFeed=()=>read(communitySheet+'/gviz/tq?tqx=out:csv&gid=0&headers=1&range=A:V',false)
-    communityRows=await (communityEndpoint?read(communityEndpoint,true).catch(publicFeed):publicFeed())
+    communityRows=groupCommunity(await (communityEndpoint?read(communityEndpoint,true).catch(publicFeed):publicFeed()))
   }catch{communityError=true}
   finally{
     communityLoading=false
@@ -2270,6 +2272,20 @@ function planCommunity(clear){
     clear.uncertain?'Target order uncertain':'',clear.review].filter(Boolean).join(' · ')
   loadTeam(t)
 }
+function groupCommunity(rows){
+  const groups=new Map()
+  for(const clear of rows){
+    const keys=clear.units.map(u=>u.key).sort()
+    // Missing IDs may refer to different copies. Keep those records independent.
+    const id=keys.every(Boolean)?JSON.stringify([clear.boss,...keys]):clear
+    if(!groups.has(id))groups.set(id,{boss:clear.boss,versions:[],selected:0})
+    groups.get(id).versions.push(clear)
+  }
+  for(const {versions} of groups.values()){
+    versions.sort((a,b)=>Number(a.unverified)-Number(b.unverified))
+  }
+  return [...groups.values()]
+}
 function showCommunity(){
   if(!communityRows&&!communityError&&!communityLoading)fetchCommunity()
   const list=$('#list'),rotation=soloArenas(),scope=$('#communityArena').value
@@ -2277,8 +2293,8 @@ function showCommunity(){
   const taken=assignments(),available=$('#communityAvailable').checked
   const candidates=(communityRows||[]).filter(c=>
     (scope==='rotation'?rotation.includes(c.boss):!scope||scope===c.boss)&&
-    terms.every(term=>c.search.includes(term)))
-  const matches=available?candidates.filter(c=>!communityPairBlocker(c,taken)):candidates
+    c.versions.some(v=>terms.every(term=>v.search.includes(term))))
+  const matches=available?candidates.filter(c=>!communityPairBlocker(c.versions[0],taken)):candidates
   $('#heading').innerHTML='<div><h2>Community Clears</h2><small role="status">'+
     (communityLoading?'Loading clears…':communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
       matches.length+' '+(matches.length===1?'duo':'duos'))+'</small></div>'+
@@ -2293,22 +2309,45 @@ function showCommunity(){
   let shown=0
   function more(){
     $('#moreClears')?.remove()
-    for(const c of matches.slice(shown,shown+24)){
-      const card=document.createElement('div'),block=communityBlocker(c,taken)
+    for(const group of matches.slice(shown,shown+24)){
+      const {boss,versions}=group
+      const card=document.createElement('div')
       card.className='team duo'
-      card.innerHTML='<div class="line"><b>'+esc(c.boss)+'</b><small>By '+esc(c.credit)+'</small></div>'+
-        (c.unverified?'<span class="unverified">⚠ Unverified</span>':'')+
-        c.units.map(u=>{
-          const x=byKey.get(u.key)
-          const detail=u.level?levelLabel(u.level)+u.inv.slice(u.level.length).replace(' EX R',' · EX Role').replace(/ EX\b/,' · EX'):u.inv
-          return '<div class="duoUnit">'+(x?portrait(x,u.level,u.exr,u.ex):'')+
-            '<div><strong>'+esc(x?.name||u.name)+'</strong><small>'+esc(detail)+'</small></div></div>'
-        }).join('')+
-        (c.uncertain?'<small>Target order uncertain</small>':'')+
-        (c.review?'<small>Review · '+esc(c.review)+'</small>':'')+
-        '<div class="line">'+clearLinksHTML(c)+'<button '+(block?'disabled':'class="primary"')+'>'+
-          esc(block||'Add to plan')+'</button></div>'
-      card.querySelector('button').onclick=()=>planCommunity(c)
+      card.innerHTML='<div class="line"><b>'+esc(boss)+'</b><small></small></div>'
+      const credit=card.querySelector('small')
+      if(versions.length>1){
+        const picker=document.createElement('select')
+        picker.className='duoVersion'
+        picker.setAttribute('aria-label','Clear version for '+boss+' · '+versions[0].units.map(u=>u.name).join(' and '))
+        versions.forEach((v,i)=>{
+          const investments=v.units.map(u=>u.inv||'—').join(' + ')
+          picker.add(new Option((i+1)+'/'+versions.length+' · '+investments+' · '+v.credit+(v.unverified?' · Unverified':''),i))
+        })
+        picker.selectedIndex=group.selected
+        picker.onchange=()=>{group.selected=picker.selectedIndex;displayVersion()}
+        card.append(picker)
+      }
+      const details=document.createElement('div')
+      details.className='duoDetails'
+      details.setAttribute('aria-live','polite')
+      card.append(details)
+      function displayVersion(){
+        const c=versions[group.selected],block=communityBlocker(c,taken)
+        credit.textContent='By '+c.credit
+        details.innerHTML=(c.unverified?'<span class="unverified">⚠ Unverified</span>':'')+
+          c.units.map(u=>{
+            const x=byKey.get(u.key)
+            const detail=u.level?levelLabel(u.level)+u.inv.slice(u.level.length).replace(' EX R',' · EX Role').replace(/ EX\b/,' · EX'):u.inv
+            return '<div class="duoUnit">'+(x?portrait(x,u.level,u.exr,u.ex):'')+
+              '<div><strong>'+esc(x?.name||u.name)+'</strong><small>'+esc(detail)+'</small></div></div>'
+          }).join('')+
+          (c.uncertain?'<small>Target order uncertain</small>':'')+
+          (c.review?'<small>Review · '+esc(c.review)+'</small>':'')+
+          '<div class="line">'+clearLinksHTML(c)+'<button '+(block?'disabled':'class="primary"')+'>'+
+            esc(block||'Add to plan')+'</button></div>'
+        details.querySelector('button').onclick=()=>planCommunity(c)
+      }
+      displayVersion()
       list.append(card)
       shown++
     }
