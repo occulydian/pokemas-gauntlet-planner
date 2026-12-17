@@ -471,6 +471,7 @@ dialog,textarea{background:var(--surface)}
 .duo .line{flex-wrap:wrap;gap:6px}
 .duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
 #communityFilters:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
+#includeUnverified{margin:0}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}.duo{padding:12px}}
 #shareDuo .requiredMark{color:var(--danger);font-weight:800}
@@ -501,7 +502,7 @@ dialog,textarea{background:var(--surface)}
 <nav id="subtabs" aria-label="Section views"></nav>
 <div id="trackerIntro"><span>Manage your collection in <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, or plan with all sync pairs at base investment and all Eggmon roles.</span></div>
 <div id="notice" role="status"></div>
-<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label></div><div class="pairSort" id="rosterSort" hidden></div></div>
+<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label></div><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section><div id="list"></div>
 <footer>
 <template id="creditText">
@@ -1553,6 +1554,9 @@ function switchTab(i){
     const sort=$('#communitySort')
     sort.value=state.communitySort==='arena'?'arena':'pair'
     sort.onchange=()=>{state.communitySort=sort.value;save();render()}
+    const include=$('#includeUnverified')
+    include.checked=state.includeUnverified!==false
+    include.onchange=()=>{state.includeUnverified=include.checked;save();render()}
     arena.onchange=render
   }
   const hideTools=[3,5,6].includes(i)
@@ -2223,6 +2227,19 @@ function shareDuo(t){
 const communitySheet='https://docs.google.com/spreadsheets/d/10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA'
 let communityRows=null,communityLoading=false,communityError=false
 const communityText=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+// Corrections for five reviewed imports. Leave subsequent edits and moderation intact.
+function correctedClear(row){
+  const id=String(row[7]).split('watch?v=')[1]
+  if(row[10]!=='review'||row[16]==='Community')return row
+  const clemont=id==='Gu7Ed_tJtXI&t=9409'&&row[9]==='089|0695'&&row[5]==='EX'&&row[11]==='Move level missing'
+  const grids=['IqQsj8eEkYc&t=4068','rGtyPAwGUTI&t=16011','Y-AmZFdUDLQ&t=21525','7RQrL94dseQ&t=20136']
+  if(!clemont&&!(grids.includes(id)&&row[11]==='Grid links differ'))return row
+  const copy=row.slice()
+  if(clemont)copy[5]='5 EX'
+  copy[10]='matched'
+  copy[11]=''
+  return copy
+}
 function parseCommunity(text){
   const rows=Array.isArray(text)?text:quotedRows(text,ok=>{if(!ok)throw Error('Invalid CSV')})
   const header=rows.shift()
@@ -2230,7 +2247,7 @@ function parseCommunity(text){
   if(!columns.every((name,i)=>header?.[i]===name)||header.length>22||(header[21]&&header[21]!=='verification'))throw Error('Unexpected community sheet')
   const result=[]
   for(const row of rows){
-    const [boss,credit,name1,inv1,name2,inv2,rawGrid,rawVideo,k1,k2,status,reason]=row
+    const [boss,credit,name1,inv1,name2,inv2,rawGrid,rawVideo,k1,k2,status,reason]=correctedClear(row)
     if(row.length!==header.length||!bosses.includes(boss)||!credit||!name1||!name2)continue
     const grid=clearLink(rawGrid,'grid'),video=clearLink(rawVideo,'video')
     const verification=(row[21]||'').trim().toLowerCase()
@@ -2336,12 +2353,16 @@ function showCommunity(){
   const terms=communityText($('#search').value).split(/\s+/).filter(Boolean)
   const taken=assignments()
   const candidates=[]
+  const include=$('#includeUnverified').checked
   for(const group of communityRows||[]){
     if(scope==='rotation'?!rotation.includes(group.boss):scope&&scope!==group.boss)continue
+    const versions=include?group.versions:group.versions.filter(v=>!v.unverified)
     const matchesQuery=v=>terms.every(term=>v.search.includes(term)||communityText(v.credit).includes(term))
-    if(!group.versions.some(matchesQuery))continue
-    if(!matchesQuery(group.versions[group.selected]))group.selected=group.versions.findIndex(matchesQuery)
-    candidates.push(group)
+    if(!versions.some(matchesQuery))continue
+    const selected=versions.indexOf(group.versions[group.selected])
+    const index=selected>=0&&matchesQuery(versions[selected])?selected:versions.findIndex(matchesQuery)
+    group.selected=group.versions.indexOf(versions[index])
+    candidates.push(include?group:{boss:group.boss,versions,selected:index})
   }
   const matches=candidates.filter(c=>!communityPairBlocker(c.versions[0],taken))
   const multiple=!scope||scope==='rotation'
