@@ -2244,13 +2244,16 @@ async function fetchCommunity(){
     if(tab===7)showCommunity()
   }
 }
-function communityBlocker(clear,taken){
+function communityPairBlocker(clear,taken){
   const [a,b]=clear.units.map(u=>byKey.get(u.key))
   if(!a||!b||a.id===b.id)return 'Pair match needs review'
   if(!isOwned(a)||!isOwned(b))return 'Outside roster'
   if(taken.has(a.id)||taken.has(b.id))return 'Already allocated'
-  if(!state.rotation.includes(clear.boss))return 'Select '+clear.boss+' in Teams first'
   return ''
+}
+function communityBlocker(clear,taken){
+  return communityPairBlocker(clear,taken)||
+    (state.rotation.includes(clear.boss)?'':'Select '+clear.boss+' in Teams first')
 }
 function planCommunity(clear){
   if(communityBlocker(clear,assignments()))return
@@ -2272,9 +2275,10 @@ function showCommunity(){
   const list=$('#list'),rotation=soloArenas(),scope=$('#communityArena').value
   const terms=communityText($('#search').value).split(/\s+/).filter(Boolean)
   const taken=assignments(),available=$('#communityAvailable').checked
-  const matches=(communityRows||[]).filter(c=>
+  const candidates=(communityRows||[]).filter(c=>
     (scope==='rotation'?rotation.includes(c.boss):!scope||scope===c.boss)&&
-    terms.every(term=>c.search.includes(term))&&(!available||!communityBlocker(c,taken)))
+    terms.every(term=>c.search.includes(term)))
+  const matches=available?candidates.filter(c=>!communityPairBlocker(c,taken)):candidates
   $('#heading').innerHTML='<div><h2>Community Clears</h2><small role="status">'+
     (communityLoading?'Loading clears…':communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
       matches.length+' '+(matches.length===1?'duo':'duos'))+'</small></div>'+
@@ -2282,7 +2286,9 @@ function showCommunity(){
   $('#refreshClears').onclick=()=>{fetchCommunity();showCommunity()}
   list.replaceChildren()
   if(!matches.length&&communityRows)list.innerHTML='<p class="duoEmpty">'+
-    (!rotation.length&&(scope==='rotation'||available)?'Select arenas in Teams to plan clears.':'No matching duos. Try another pair or change the filters.')+'</p>'
+    (!rotation.length&&scope==='rotation'?'Select arenas in Teams or choose All arenas.':
+      available&&candidates.length?'No available duos. Turn off Available only to see which pairs are outside your roster, already allocated or need review.':
+      'No matching duos. Try another pair or change the filters.')+'</p>'
   if(matches.length&&!rotation.length)list.innerHTML='<small class="duoEmpty">Select arenas in Teams to add clears to your plan.</small>'
   let shown=0
   function more(){
