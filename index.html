@@ -2415,6 +2415,23 @@ function showCommunity(){
 }
 
 const soloSheet='https://docs.google.com/spreadsheets/d/1iDfxrZ9AMQCrSaZDuT0yripAln8QH1QQP9r0g56ANhI'
+// Arena tabs get seasonal decorations. Use stable sheet IDs, including Latios (0).
+const soloTabIds={
+  "Tornadus": 683345424,
+  "Cresselia": 457679049,
+  "Entei": 1068670487,
+  "Azelf": 264507450,
+  "Cobalion": 1922313200,
+  "Latias": 1691684799,
+  "Latios": 0,
+  "Moltres": 1380605510,
+  "Raikou": 509690471,
+  "Regirock": 179961838,
+  "Registeel": 689476776,
+  "Tapu Bulu": 224035199,
+  "Terrakion": 640814143,
+  "Uxie": 1824130640
+}
 const soloIndex=new Map(),pendingSolos=new Set(),soloErrors=new Set()
 const soloSources={
   'Trainer Lodge Exchange':'Lodge','Battle Points Exchange':'BP',
@@ -2523,9 +2540,15 @@ async function retrieveSolos(boss){
   pendingSolos.add(boss)
   soloErrors.delete(boss)
   try{
-    const response=await fetch(soloSheet+'/gviz/tq?tqx=out:csv&sheet='+encodeURIComponent(boss),{cache:'no-store',signal:AbortSignal.timeout(20000)})
-    if(!response.ok)throw Error('Sheet unavailable')
-    soloIndex.set(boss,parseSolos(await response.text(),boss))
+    async function readTab(query){
+      const response=await fetch(soloSheet+'/gviz/tq?tqx=out:csv&'+query,{cache:'no-store',signal:AbortSignal.timeout(20000)})
+      if(!response.ok)throw Error('Sheet unavailable')
+      return parseSolos(await response.text(),boss)
+    }
+    const gid=soloTabIds[boss]
+    const byName=()=>readTab('sheet='+encodeURIComponent(boss))
+    // A replaced tab may have a new ID. Both paths validate the arena before caching.
+    soloIndex.set(boss,await (gid==null?byName():readTab('gid='+gid).catch(byName)))
   }catch{
     soloErrors.add(boss)
   }finally{
