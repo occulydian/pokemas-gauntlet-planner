@@ -1703,8 +1703,11 @@ function linkFields(team,prefix=''){
     '<input type="url" pattern="https?://.+" placeholder="https://" id="'+prefix+k+'" value="'+esc(team[k]||'')+'">'+
     '<small role="status"></small></div>').join('')
 }
+function normalizeTeamLink(value){
+  return value.trim().replace(/^(?:https:\/\/|\/\/)?pomatools\.github\.io(?=[/?#]|$)/i,'https://pomatools.github.io')
+}
 async function readLink(){
-  const text=(await navigator.clipboard.readText()).trim()
+  const text=normalizeTeamLink(await navigator.clipboard.readText())
   if(!/^https?:\/\/[^\s]+$/i.test(text))return null
   try{new URL(text)}catch{return null}
   return text.replace(/^https?:/i,scheme=>scheme.toLowerCase())
@@ -1713,7 +1716,12 @@ function attachFields(){
   document.querySelectorAll('article .linkField').forEach(field=>{
     const input=field.querySelector('input'),message=field.querySelector('small')
     const copy=field.querySelector('[data-clip=copy]')
-    input.oninput=()=>{copy.disabled=!input.value;message.textContent=''}
+    input.oninput=()=>{
+      const link=normalizeTeamLink(input.value)
+      if(link!==input.value)input.value=link
+      copy.disabled=!input.value
+      message.textContent=''
+    }
     input.oninput()
     field.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
       const before=input.value
