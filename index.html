@@ -236,9 +236,7 @@ article>.face{width:64px;height:64px}
 .swapPair[aria-pressed=true]{color:var(--swap-active)}
 .swapPair[aria-pressed=true] svg{stroke-width:2.75}
 .slotBox:has(.swapPair[aria-pressed=true]) .slot{outline:3px solid var(--swap-active);outline-offset:-1px}
-.swapHint{display:flex;justify-content:flex-end;margin-top:6px}
-.swapHint [role=status]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.swapHint button{padding:6px 10px}
+.swapHint{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dropPair{right:-2px;width:26px;padding:0 0 0 2px}
 .dropPair::before{content:"×";color:white;background:#bd323b;border-radius:5px;width:22px;height:22px;font:700 20px/21px system-ui}
 .dropPair:hover{background:transparent}
@@ -3040,7 +3038,8 @@ function startSwap(card,t,source){
   const from=Number(source.dataset.slot),key=t.keys[from]
   const hint=document.createElement('div')
   hint.className='swapHint'
-  hint.innerHTML='<span role="status">Choose another pair to swap with target '+t.targets[from]+'</span><button>Cancel</button>'
+  hint.setAttribute("role","status")
+  hint.textContent="Choose another pair to swap with target "+t.targets[from]+" or press the same arrows to cancel"
   card.querySelector('.slots').after(hint)
   source.setAttribute('aria-pressed','true')
   const events=new AbortController()
@@ -3055,17 +3054,12 @@ function startSwap(card,t,source){
   document.addEventListener('click',e=>{
     const button=e.target.closest('button')
     if(!source.isConnected||t.keys[from]!==key)return cancel()
-    if(button?.matches('.laneTabs button')){
-      // Keep Cancel accessible when the source arena is hidden on mobile.
-      button.parentElement.after(hint)
-      return
-    }
+    if(button?.matches(".laneTabs button"))return
     const target=button?.closest('.teamCard')
     const other=cardInfo.get(target)?.key
     const dest=button?.matches('.swapPair')?Number(button.dataset.slot):
       target?[...target.querySelectorAll('.slot')].indexOf(button):-1
     cancel()
-    if(hint.contains(button)){source.focus();return}
     if(!other||dest<0)return
     e.stopPropagation()
     if(other===t&&(from===dest||!t.keys[dest])){source.focus();return}
