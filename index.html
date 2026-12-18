@@ -16,6 +16,7 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
   --muted:#526c66;
   --line:#dde4dc;
   --link:#00695c;
+  --swap-active:#123e88;
   --inset:#f5f8f4;
   --soft:#dbf1e8;
   --hover:#edf9f3;
@@ -35,6 +36,7 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
   --muted:#b5cac7;
   --line:#40585a;
   --link:#82e4d0;
+  --swap-active:#93bdff;
   --inset:#152326;
   --soft:#263e40;
   --hover:#315052;
@@ -230,8 +232,10 @@ article>.face{width:64px;height:64px}
 .swapPair{left:-2px;width:calc(100% - 48px);min-width:24px;padding:0;color:var(--link)}
 .swapPair:disabled{opacity:.35;cursor:default}
 .swapPair svg{box-sizing:content-box;padding:2px;border-radius:5px}
-.swapPair:enabled:hover svg,.swapPair[aria-pressed=true] svg{background:var(--soft)}
-.slotBox:has(.swapPair[aria-pressed=true]) .slot{outline:2px solid var(--link)}
+.swapPair:hover{background:transparent}
+.swapPair[aria-pressed=true]{color:var(--swap-active)}
+.swapPair[aria-pressed=true] svg{stroke-width:2.75}
+.slotBox:has(.swapPair[aria-pressed=true]) .face{outline:3px solid var(--swap-active);outline-offset:-2px}
 .swapHint{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;margin-top:6px}
 .swapHint button{padding:6px 10px}
 .dropPair{right:-2px;width:26px;padding:0 0 0 2px}
