@@ -139,7 +139,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .badge{top:3px;left:4px;background:var(--surface)}
 .vacant{border:1px dashed #adc5b8;color:var(--muted)}.vacant span{font-size:22px}
 .newTeam{margin-bottom:14px;border-color:var(--link)}
-.teamCard .slots{grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;grid-auto-rows:104px;max-width:408px;margin-inline:auto}
+.teamCard .slots{grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;grid-auto-rows:110px;max-width:408px;margin-inline:auto}
 .teamCard .slotBox .face{width:100%}
 .teamCard .saveTeam{min-width:76px}
 .newTeam .saveTeam:enabled{background:var(--link);color:var(--surface);border-radius:7px}
@@ -223,7 +223,13 @@ article>.face{width:64px;height:64px}
 .slotBox{position:relative;min-width:0}
 .slotBox .slot{width:100%;height:100%;padding:0}
 .slotBox .slot:not(.vacant){justify-content:flex-end}
-.dropPair{position:absolute;top:-2px;right:-2px;width:34px;height:32px;padding:0 0 0 10px;background:transparent;border:0;display:grid;place-items:center;font-size:0}
+.swapPair{position:absolute;top:1px;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:calc(100% - 48px);min-width:24px;height:29px;padding:0;border:0;color:var(--link);background:transparent}
+.swapPair:disabled{opacity:.35;cursor:default}
+.swapPair:enabled:hover,.swapPair[aria-pressed=true]{background:var(--soft)}
+.slotBox:has(.swapPair[aria-pressed=true]) .slot{outline:2px solid var(--link)}
+.swapHint{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;margin-top:6px}
+.swapHint button{padding:6px 10px}
+.dropPair{position:absolute;top:-2px;right:-2px;width:26px;height:32px;padding:0 0 0 2px;background:transparent;border:0;display:grid;place-items:center;font-size:0}
 .dropPair::before{content:"×";color:white;background:#bd323b;border-radius:5px;width:22px;height:22px;font:700 20px/21px system-ui}
 .dropPair:hover{background:transparent}
 .dropPair:hover::before{background:#991c2c}
@@ -455,6 +461,9 @@ dialog,textarea{background:var(--surface)}
 #commanderSlot{display:grid;place-items:center;width:92px;height:92px;box-sizing:border-box}
 .commanderArt .face{width:100%;height:100%;font-size:22px;line-height:1}
 .commanderEmpty{border:2px dashed var(--muted);border-radius:10px;font-size:34px;background:var(--surface);color:var(--link)}
+/* Keep the long Commander list scrollable without a visible track. */
+dialog:has(#commanderChoices){scrollbar-width:none}
+dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 #commanderSearch{width:100%;margin:12px 0;font-size:16px}
 #commanderChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:6px}
 #commanderChoices button{display:grid;justify-items:center;align-content:start;gap:6px;padding:9px 4px;white-space:normal;font-size:13px}
@@ -2041,7 +2050,10 @@ function slotBox(t,j){
   const key=t.keys[j]
   if(!key)return slot(t,j)
   const label=byKey.get(key)?.name||'target '+t.targets[j]
-  return '<div class="slotBox">'+slot(t,j)+'<button class="dropPair" data-slot="'+j+'" aria-label="Remove '+esc(label)+'">×</button></div>'
+  return '<div class="slotBox">'+slot(t,j)+
+    '<button class="swapPair" data-slot="'+j+'" aria-pressed="false" aria-label="Swap '+esc(label)+' at target '+t.targets[j]+'" title="Swap positions" '+(t.keys.filter(Boolean).length<2?'disabled':'')+'>'+
+    '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>'+
+    '<button class="dropPair" data-slot="'+j+'" aria-label="Remove '+esc(label)+'">×</button></div>'
 }
 function battle(t,i,n){
   const creating=i===undefined
@@ -2836,6 +2848,40 @@ function bindDrag(handle,card){
     handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=end
   }
 }
+function startSwap(card,t,source){
+  const from=Number(source.dataset.slot)
+  const slots=[...card.querySelectorAll('.slot')]
+  const hint=document.createElement('div')
+  hint.className='swapHint'
+  hint.innerHTML='<span role="status">Choose another pair to swap with target '+t.targets[from]+'.</span><button>Cancel</button>'
+  card.querySelector('.slots').after(hint)
+  source.setAttribute('aria-pressed','true')
+  const events=new AbortController()
+  function cancel(){
+    events.abort()
+    hint.remove()
+    source.setAttribute('aria-pressed','false')
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){cancel();source.focus()}
+  },{signal:events.signal})
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('button')
+    const dest=button?.matches('.swapPair')?Number(button.dataset.slot):slots.indexOf(button)
+    const inside=button&&card.contains(button)
+    cancel()
+    if(!inside)return
+    if(hint.contains(button)){source.focus();return}
+    if(dest<0)return
+    e.stopPropagation()
+    if(from===dest||!t.keys[dest]){source.focus();return}
+    const parent=card.parentElement
+    const row=[...parent.children].indexOf(card)
+    ;[t.keys[from],t.keys[dest]]=[t.keys[dest],t.keys[from]]
+    save();teams()
+    parent.children[row]?.querySelectorAll('.slot')[dest]?.focus({preventScroll:true})
+  },{capture:true,signal:events.signal})
+}
 function teams(){
   setup()
   // Retire blank placeholders from older plans, keeping annotated drafts.
@@ -2930,6 +2976,7 @@ function teams(){
     const handle=el.querySelector('.dragTeam')
     if(handle)bindDrag(handle,el)
     el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
+    el.querySelectorAll('.swapPair').forEach(btn=>btn.onclick=()=>startSwap(el,t,btn))
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
     el.querySelector('.saveTeam').onclick=()=>{
       if(!creating)return saveToLibrary(t)
