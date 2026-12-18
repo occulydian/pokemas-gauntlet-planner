@@ -526,10 +526,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <div id="libraryMode" hidden role="group" aria-label="Saved teams view">
 <button id="myTeams">My Teams</button><button id="viewShared">View Shared</button>
 </div>
-<section id="sharedPanel" hidden aria-label="Shared plan controls">
-<div class="savedActions"><button id="sharedImport" class="primary">Import CSV</button><button id="sharedClear" hidden>Clear shared plan</button></div>
+<section id="sharedPanel" hidden aria-label="Shared Teams controls">
+<div class="savedActions"><button id="sharedImport" class="primary">Import CSV</button><button id="sharedClear" hidden>Clear shared teams</button></div>
 <input id="sharedFile" type="file" accept=".csv,text/csv" hidden>
-<small>View battles from a Companion CSV on this device. Your plan and roster stay separate. Only open links you trust.</small>
+<small>View battles from a Companion CSV on this device. Your plan and roster stay separate.</small>
 <div id="sharedFilters" hidden>
 <input id="sharedSearch" type="search" placeholder="Search sync pairs" aria-label="Search shared sync pairs">
 <select id="sharedArena" aria-label="Filter shared battles by arena"></select>
@@ -915,7 +915,7 @@ function ask(message,label){
   })
 }
 $('#forget').onclick=async()=>{
-  if(await ask('Clear the saved roster, active teams, Saved Teams and shared plan on this browser?','Clear data')){
+  if(await ask('Clear the saved roster, active teams, Saved Teams and shared teams on this browser?','Clear data')){
     for(const kind of ['undo','backup'])localStorage.removeItem(recoveryKey(kind))
     localStorage.removeItem(sharedKey);sharedRows=[];resetSharedFilters();viewingShared=false
     state={roster:null,teams:[]};active=0;notify('');save();switchTab(0)
@@ -1958,7 +1958,7 @@ function showShared(){
     const names=savedSummary(t).toLowerCase()
     return terms.every(term=>names.includes(term))
   })
-  $('#heading').innerHTML='<h2>Shared plan</h2><small role="status">'+(loaded?rows.length+' of '+sharedRows.length+' battles':'Read only')+'</small>'
+  $('#heading').innerHTML='<h2>Shared Teams</h2><small role="status">'+(loaded?rows.length+' of '+sharedRows.length+' battles':'Read only')+'</small>'
   const list=$('#list')
   list.innerHTML=rows.map(t=>{
     const blocked=loadBlocker(t)
@@ -2000,7 +2000,7 @@ $('#sharedFile').onchange=async e=>{
     const rows=sharedBattles(await file.text())
     if(!rows.length)return notify('This CSV has no battles. Drafts and Saved Teams are excluded.')
     try{localStorage.setItem(sharedKey,JSON.stringify(rows))}
-    catch{return notify('Could not store this shared plan. Check browser storage.')}
+    catch{return notify('Could not store these shared teams. Check browser storage.')}
     sharedRows=rows
     resetSharedFilters()
     notify('')
@@ -2009,7 +2009,7 @@ $('#sharedFile').onchange=async e=>{
   finally{button.disabled=$('#sharedClear').disabled=false}
 }
 $('#sharedClear').onclick=()=>{
-  try{localStorage.removeItem(sharedKey)}catch{return notify('Could not clear the shared plan.')}
+  try{localStorage.removeItem(sharedKey)}catch{return notify('Could not clear the shared teams.')}
   sharedRows=[]
   resetSharedFilters()
   notify('')
