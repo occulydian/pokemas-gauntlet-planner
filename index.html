@@ -1957,6 +1957,11 @@ function showShared(){
     if((arena&&t.boss!==arena)||(done&&t.status!==2))return false
     const names=savedSummary(t).toLowerCase()
     return terms.every(term=>names.includes(term))
+  }).map(source=>{
+    // Reorder a display copy so changing settings never rewrites the imported CSV snapshot.
+    const team={...source}
+    applyTargetOrder(team)
+    return team
   })
   $('#heading').innerHTML='<h2>Shared Teams</h2><small role="status">'+(loaded?rows.length+' of '+sharedRows.length+' battles':'Read only')+'</small>'
   const list=$('#list')
@@ -1968,8 +1973,8 @@ function showShared(){
       '<div class="slots">'+portraitSlots(t,true)+'</div><p>'+esc(savedSummary(t))+'</p>'+
       (links?'<div class="savedLinks">'+links+'</div>':'')+(t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
       (blocked?'<small>'+esc(blocked)+'</small>':'')+
-      '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>Add to plan</button>'+
-      '<button class="keepShared">Save to My Teams</button></div></section>'
+      '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>Add to teams</button>'+
+      '<button class="keepShared">Save</button></div></section>'
   }).join('')||(loaded?'<p>No matching battles.</p>':'')
   list.querySelectorAll('.savedCard').forEach((card,i)=>{
     const t=rows[i]
@@ -2069,6 +2074,14 @@ function compactTargets(t){
   const ordered=targets.map(rank=>t.keys[t.targets.indexOf(rank)]).filter(Boolean)
   t.keys=t.targets.map(rank=>ordered[rank-1]??null)
 }
+function applyTargetOrder(t){
+  const previous=t.targets??legacyTargets
+  if(t.keys.length===3&&t.targets?.every((rank,i)=>rank===state.defaultTargets[i]))return
+  // Old auto-added solos stored just one key, regardless of the displayed rank.
+  const solo=t.keys.length===1&&t.keys[0]
+  t.keys=state.defaultTargets.map(rank=>solo?(rank===1?solo:null):t.keys[previous.indexOf(rank)]??null)
+  t.targets=[...state.defaultTargets]
+}
 function setup(){
   state.library??=[]
   state.drafts??={}
@@ -2079,12 +2092,7 @@ function setup(){
     t.members??={}
   }
   for(const t of [...state.teams,...state.library,...Object.values(state.drafts)]){
-    const previous=t.targets??legacyTargets
-    if(t.keys.length===3&&t.targets?.every((rank,i)=>rank===state.defaultTargets[i]))continue
-    // Old auto-added solos stored just one key, regardless of the displayed rank.
-    const solo=t.keys.length===1&&t.keys[0]
-    t.keys=state.defaultTargets.map(rank=>solo?(rank===1?solo:null):t.keys[previous.indexOf(rank)]??null)
-    t.targets=[...state.defaultTargets]
+    applyTargetOrder(t)
   }
   state.teams.forEach(compactTargets)
   state.library.forEach(compactTargets)
