@@ -2601,6 +2601,15 @@ function rankClears(rating,clears){
   }
   return best
 }
+// Compare against the displayed clear, independent of the player's upgrades.
+// A lower move level takes precedence even if the alternative uses EX Role.
+function lowerSoloInvestment(candidate,main){
+  const powerUps=c=>Number(c.investment.match(/\s(\d+)[/.]20\b/)?.[1]||0)
+  const differences=[candidate.level-main.level,(candidate.stars||5)-(main.stars||5),
+    candidate.role-main.role,powerUps(candidate)-powerUps(main)]
+  for(const difference of differences)if(difference)return difference<0
+  return Number.isFinite(main.energy)&&candidate.energy<main.energy
+}
 function chooseClear(rating,clears){
   // Only move level limits visibility, including alternate level notes.
   clears=clears.filter(c=>c.level<=rating.level)
@@ -2617,7 +2626,8 @@ function chooseClear(rating,clears){
   }
   const selected=preferred(clears)
   if(!selected||!Number.isFinite(level(selected.clear)))return selected
-  const other=preferred(clears.filter(c=>level(c)>=140&&level(c)<level(selected.clear)))
+  const other=preferred(clears.filter(c=>level(c)>=140&&level(c)<level(selected.clear)&&
+    lowerSoloInvestment(c,selected.clear)))
   // Annotate a copy so the sheet cache stays independent of the current roster.
   if(other)selected.clear={...selected.clear,lowerClear:other.clear}
   return selected
