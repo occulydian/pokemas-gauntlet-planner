@@ -3177,7 +3177,6 @@ function teams(){
       state.teams.push(t)
       focusBoss(t.boss)
       save();teams()
-      board.querySelector('[data-row="'+state.teams.indexOf(t)+'"]').scrollIntoView({block:'nearest'})
     }
     el.querySelector('.loadSaved').disabled=t.boss==='Unassigned'
     el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
