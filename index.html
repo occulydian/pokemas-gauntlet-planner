@@ -236,7 +236,8 @@ article>.face{width:64px;height:64px}
 .swapPair[aria-pressed=true]{color:var(--swap-active)}
 .swapPair[aria-pressed=true] svg{stroke-width:2.75}
 .slotBox:has(.swapPair[aria-pressed=true]) .slot{outline:3px solid var(--swap-active);outline-offset:-1px}
-.swapHint{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;margin-top:6px}
+.swapHint{display:flex;justify-content:flex-end;margin-top:6px}
+.swapHint [role=status]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .swapHint button{padding:6px 10px}
 .dropPair{right:-2px;width:26px;padding:0 0 0 2px}
 .dropPair::before{content:"×";color:white;background:#bd323b;border-radius:5px;width:22px;height:22px;font:700 20px/21px system-ui}
