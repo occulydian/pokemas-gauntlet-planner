@@ -80,6 +80,8 @@ nav [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px #008875}
 #notice:not(:empty){padding:12px;margin-top:12px;background:var(--warning);border-radius:10px}
 footer{margin:40px 0;padding:18px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 #forget,a{color:var(--link);text-decoration:underline}
+html:has(dialog[open],#mainMenu[open]){overflow:hidden;overscroll-behavior:none}
+dialog,.menuPanel{overscroll-behavior:contain}
 dialog{color:inherit;border:2px solid var(--muted);border-radius:18px;width:min(650px,94vw);max-height:87dvh;padding:26px}
 dialog::backdrop{background:#092f32a8}
 #close{float:right;padding:2px 11px;font-size:24px;position:sticky;top:0}
@@ -223,14 +225,15 @@ article>.face{width:64px;height:64px}
 .slotBox{position:relative;min-width:0}
 .slotBox .slot{width:100%;height:100%;padding:0}
 .slotBox .slot:not(.vacant){justify-content:flex-end}
-.swapPair{position:absolute;top:-0.5px;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:calc(100% - 48px);min-width:24px;height:29px;padding:0;border:0;color:var(--link);background:transparent}
+.swapPair,.dropPair{position:absolute;top:-2px;height:32px;display:grid;place-items:center;background:transparent;border:0}
+.swapPair{left:50%;transform:translateX(-50%);width:calc(100% - 48px);min-width:24px;padding:0;color:var(--link)}
 .swapPair:disabled{opacity:.35;cursor:default}
 .swapPair svg{box-sizing:content-box;padding:2px;border-radius:5px}
 .swapPair:enabled:hover svg,.swapPair[aria-pressed=true] svg{background:var(--soft)}
 .slotBox:has(.swapPair[aria-pressed=true]) .slot{outline:2px solid var(--link)}
 .swapHint{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;margin-top:6px}
 .swapHint button{padding:6px 10px}
-.dropPair{position:absolute;top:-2px;right:-2px;width:26px;height:32px;padding:0 0 0 2px;background:transparent;border:0;display:grid;place-items:center;font-size:0}
+.dropPair{right:-2px;width:26px;padding:0 0 0 2px}
 .dropPair::before{content:"×";color:white;background:#bd323b;border-radius:5px;width:22px;height:22px;font:700 20px/21px system-ui}
 .dropPair:hover{background:transparent}
 .dropPair:hover::before{background:#991c2c}
@@ -2054,7 +2057,7 @@ function slotBox(t,j){
   return '<div class="slotBox">'+slot(t,j)+
     '<button class="swapPair" data-slot="'+j+'" aria-pressed="false" aria-label="Swap '+esc(label)+' at target '+t.targets[j]+'" title="Swap positions" '+(t.keys.filter(Boolean).length<2?'disabled':'')+'>'+
     '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>'+
-    '<button class="dropPair" data-slot="'+j+'" aria-label="Remove '+esc(label)+'">×</button></div>'
+    '<button class="dropPair" data-slot="'+j+'" aria-label="Remove '+esc(label)+'"></button></div>'
 }
 function battle(t,i,n){
   const creating=i===undefined
