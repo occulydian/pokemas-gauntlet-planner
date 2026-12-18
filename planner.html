@@ -2590,8 +2590,10 @@ function rankClears(rating,clears){
     const exact=rating.level===clear.level&&rating.stars===(clear.stars||5)&&
       (rating.role||0)===clear.role
     // Prefer owned upgrades, then missing stars, then a locked EX Role.
-    // Within each group the closest eligible move level wins.
-    const tier=exact?0:clear.role>(rating.role||0)?3:clear.stars>rating.stars?2:1
+    // With a locked role, prefer the closest lower move level before a
+    // same-level upgrade (e.g. 3 EX prefers 2 EX R over 3 EX R).
+    const missingRole=clear.role>(rating.role||0)
+    const tier=exact?0:missingRole?(clear.level===rating.level?4:3):clear.stars>rating.stars?2:1
     const rank=[tier,-clear.level,-clear.stars,-clear.role,clear.energy,
       Number(!clear.grid)+Number(!clear.video),Number(!clear.video)]
     const diff=best&&rank.findIndex((v,i)=>v!==best.rank[i])
