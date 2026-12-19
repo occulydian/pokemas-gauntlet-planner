@@ -382,9 +382,10 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 .teamActions summary::after{content:'▾';margin-left:4px}
 .teamActions details[open] summary{background:var(--hover);border-color:var(--link)}
 .teamActions summary,.teamActions #resetGauntlet{display:flex;align-items:center;justify-content:center;min-height:44px;height:100%;padding:6px 2px;font-size:13px;text-align:center}
-.teamActions details>div{position:absolute;top:calc(100% + 4px);left:0;z-index:30;display:grid;gap:4px;padding:5px;width:max-content;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px #0002}
+.teamActions details>div{position:absolute;top:calc(100% + 4px);left:0;z-index:30;display:grid;gap:0;padding:5px;width:max-content;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px #0002}
 .teamActions details+details>div{left:50%;transform:translateX(-50%)}
-.teamActions details button{min-height:44px;text-align:left}
+.teamActions details button{min-height:44px;text-align:left;border:0;border-radius:0;background:transparent}
+.teamActions details button:is(:hover,:focus-visible,:active){background:var(--hover)}
 .recovery button{font-size:13px;padding:8px}
 .missing{color:var(--danger)}
 @media(max-width:520px){#runStats{padding:10px}.metrics small{font-size:11px}.metrics b{font-size:18px}}
@@ -772,7 +773,7 @@ function recoveryControls(){
   const actions=tab===3?
     '<div class="recovery teamActions">'+
       '<details><summary>Export</summary><div><button id="backup">Companion CSV</button><button id="streakPNG">Streak PNG</button></div></details>'+
-      '<details><summary>Restore</summary><div><button id="restore">Backup</button>'+
+      '<details><summary>Restore</summary><div><button id="restore">Backup CSV</button>'+
       (undo?'<button id="undo">'+(reset?'Last Reset':'Last Deletion')+'</button>':'')+
       '</div></details><button id="resetGauntlet">Reset Streak</button>':
     '<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+
