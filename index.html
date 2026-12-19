@@ -1656,10 +1656,19 @@ function syncCards(container,items,bind,empty=''){
     next=el.nextElementSibling
   }
 }
+// Keep navigation with this history entry, alongside the browser's scroll position.
+function rememberView(){
+  const previous=history.state?.companionView
+  if(previous?.tab===tab&&previous.active===active&&previous.shared===viewingShared)return
+  try{
+    history.replaceState({...history.state,companionView:{tab,active,shared:viewingShared}},'')
+  }catch{ /* Navigation still works when history updates are restricted. */ }
+}
 function switchTab(i){
   if(tab===5&&i!==5)pauseGauge()
   $('#libraryFilters')?.remove()
   tab=i
+  rememberView()
   const groups=[[3,4,6,7],[0,1],[2,5]]
   const current=groups.find(group=>group.includes(i))
   function buttons(ids,selected){
@@ -2082,6 +2091,7 @@ function showShared(){
 }
 function selectLibrary(shared){
   viewingShared=shared
+  rememberView()
   $('#libraryFilters')?.remove()
   $('#search').value=''
   render()
@@ -3264,6 +3274,7 @@ function startSwap(card,t,source){
   },{capture:true,signal:events.signal})
 }
 function teams(){
+  rememberView()
   setup()
   // Retire blank placeholders from older plans, keeping annotated drafts.
   state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
@@ -3897,8 +3908,12 @@ setup()
 const requestedArena=new URLSearchParams(location.search).get('arena')
 const linkedArena=openGauge&&catalog.bosses.find(b=>b.name===requestedArena)
 resetSharedFilters()
-switchTab(openGauge?5:3)
-if(linkedArena)resetGauge(linkedArena)
+const lastView=history.state?.companionView
+if([0,1,2].includes(lastView?.active))active=lastView.active
+viewingShared=lastView?.shared===true
+const initialTab=Number.isInteger(lastView?.tab)&&tabs[lastView.tab]?lastView.tab:(openGauge?5:3)
+switchTab(initialTab)
+if(initialTab===5&&linkedArena)resetGauge(linkedArena)
 
 function assert(ok,msg){if(!ok)throw Error(msg)}
 
