@@ -550,19 +550,19 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <h2>Credits and Info</h2>
 <p>Legendary Gauntlet Companion would not be possible without the work of the Pokémon Masters EX community.</p>
 <h3>Sync Pairs Tracker</h3>
-<p>Created by <a href="https://www.reddit.com/user/Xtraterrestre/">u/Xtraterrestre</a>.</p>
+<p>Created by <a href="https://www.reddit.com/user/Xtraterrestre/" target="_blank" rel="noopener noreferrer">u/Xtraterrestre</a>.</p>
 <p>Thank you for allowing the use of Sync Pairs Tracker’s data and assets, including sync pair information, Eggmon data, portraits and icons.</p>
-<p><a href="https://pomasters.github.io/SyncPairsTracker/">Sync Pairs Tracker</a> · <a href="https://pomasters.github.io/SyncPairsTracker/icons/">Sync Pair Icons</a></p>
+<p><a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker</a> · <a href="https://pomasters.github.io/SyncPairsTracker/icons/" target="_blank" rel="noopener noreferrer">Sync Pair Icons</a></p>
 <h3>Legendary Arena Solo Document</h3>
-<p>Originally created by <a href="https://www.youtube.com/channel/UCrpZzTO6xJu7HvISHI5bKrw">Maelmc</a> and currently maintained by <a href="https://www.youtube.com/channel/UCQqButNtyZQ1Daplyw7ODZw">Naomi</a>.</p>
+<p>Originally created by <a href="https://www.youtube.com/channel/UCrpZzTO6xJu7HvISHI5bKrw" target="_blank" rel="noopener noreferrer">Maelmc</a> and currently maintained by <a href="https://www.youtube.com/channel/UCQqButNtyZQ1Daplyw7ODZw" target="_blank" rel="noopener noreferrer">Naomi</a>.</p>
 <p>Thank you to everyone who has contributed solo runs, strategies and recordings to the document.</p>
-<p><a href="https://tinyurl.com/LArenaInfoAndSolo">Legendary Arena Solo Document</a></p>
+<p><a href="https://tinyurl.com/LArenaInfoAndSolo" target="_blank" rel="noopener noreferrer">Legendary Arena Solo Document</a></p>
 <h3>Legendary Arena Data</h3>
-<p>Special thanks to <a href="https://www.youtube.com/@pomatools">StDk</a> for their work on Legendary Arena research, battle mechanics and <a href="https://ng-pomatools.web.app/">PoMaTools</a>.</p>
-<p><a href="https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit">Legendary Arena Stats &amp; Patterns</a></p>
+<p>Special thanks to <a href="https://www.youtube.com/@pomatools" target="_blank" rel="noopener noreferrer">StDk</a> for their work on Legendary Arena research, battle mechanics and <a href="https://ng-pomatools.web.app/" target="_blank" rel="noopener noreferrer">PoMaTools</a>.</p>
+<p><a href="https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit" target="_blank" rel="noopener noreferrer">Legendary Arena Stats &amp; Patterns</a></p>
 <h3>Additional Acknowledgements</h3>
 <ul>
-<li><a href="https://www.reddit.com/user/Sages">u/Sages</a> for contributions to sync pair assets.</li>
+<li><a href="https://www.reddit.com/user/Sages" target="_blank" rel="noopener noreferrer">u/Sages</a> for contributions to sync pair assets.</li>
 <li>The Pokémon Masters EX community for sharing knowledge, strategies and resources.</li>
 </ul>
 <p>Legendary Gauntlet Companion was designed and tested by Lydian, with AI-assisted development. If you have any issues to report, questions or suggestions, DM me on Discord @0lydian.</p>
@@ -3478,8 +3478,7 @@ async function streakImage(columns,part,pages,valid,groups){
         if(!valid())return
         const row=Math.floor(j/c.across)
         const y=202+row*150
-        const inRow=Math.min(c.across,c.slice.length-row*c.across)
-        const teamCenter=mid+(j%c.across-(inRow-1)/2)*500
+        const teamCenter=mid+(j%c.across-(c.across-1)/2)*500
         const keys=t.keys.map((key,k)=>({key,rank:t.targets[k]})).filter(s=>s.key).sort((a,b)=>a.rank-b.rank)
         const left=teamCenter-keys.length*70+6
         if(t.status===2)label('✓',left-23,y+75,32,32,'#087754')
