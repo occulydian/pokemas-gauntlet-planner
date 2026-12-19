@@ -2984,17 +2984,23 @@ function clearLinksHTML(clear){
   return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
 }
 function soloNotes(clear){
-  return [clear,clear.lowerClear].filter(c=>c?.difficulty||c?.advice)
+  const rows=clear.lowerClear?[clear,clear.lowerClear]:[clear]
+  if(!rows.some(c=>c.difficulty||c.advice))return []
+  return rows.map(c=>({
+    heading:clear.lowerClear?c.investment+' · Lv. '+c.pairLevel:'',
+    difficulty:c.difficulty,
+    advice:c.advice||(!c.difficulty?'No notes listed.':'')
+  }))
 }
 function soloPlanNote(clear){
-  return soloNotes(clear).map(c=>{
-    const context=c===clear?'':'Also cleared at Lv. '+c.pairLevel+' with '+c.investment
-    return [context,c.difficulty,c.advice].filter(Boolean).join('\n')
-  }).join('\n\n')
+  return soloNotes(clear).map(c=>
+    [c.heading,c.difficulty,c.advice].filter(Boolean).join('\n')
+  ).join('\n\n')
 }
 function showSoloNotes({clear}){
   openEditor(soloNotes(clear).map(c=>
     '<section class="soloAdvice">'+
+    (c.heading?'<strong>'+esc(c.heading)+'</strong>':'')+
     (c.difficulty?'<div class="soloDifficulty" aria-label="Difficulty">'+esc(c.difficulty)+'</div>':'')+
     (c.advice?'<p>'+esc(c.advice)+'</p>':'')+'</section>'
   ).join(''))
