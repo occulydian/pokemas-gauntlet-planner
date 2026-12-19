@@ -627,10 +627,20 @@ catalog.eggs.forEach(simplify)
 const all=[...catalog.pairs,...catalog.eggs]
 const byKey=new Map(all.map(x=>[x.key,x]))
 const storageKey='pokemas-gauntlet-planner.v1'
+// New-team slots live only in this page. Add team moves the entry into state.teams.
+let newTeams={}
 let state={roster:null,teams:[]},tab=0
 try {
   const saved=JSON.parse(localStorage.getItem(storageKey))
-  if(saved) state=saved
+  if(saved){
+    state=saved
+    if(state.drafts){
+      // Offer pre-update drafts once without persisting them again.
+      newTeams=state.drafts
+      delete state.drafts
+      localStorage.setItem(storageKey,JSON.stringify(state))
+    }
+  }
 } catch { notify('Browser storage unavailable. Changes may last only until reload.') }
 function isOwned(x){
   if(x?.species)return !state.eggRoster||Boolean(state.eggRoster[x.id]||state.eggRoster[x.key])
@@ -694,17 +704,20 @@ async function recover(kind){
   if(!point)return
   const when=new Date(point.date).toLocaleString()
   const reset=point.reason==='gauntlet reset'
-  const question=reset?'Restore the teams, drafts, skipped solos and arena rotation from before the reset ('+when+')? This replaces your current gauntlet.':
+  const question=reset?'Restore the teams, skipped solos and arena rotation from before the reset ('+when+')? This replaces your current gauntlet.':
     'Restore the roster, plan and Saved Teams from before '+point.reason+' ('+when+')? This replaces later edits.'
   if(!await ask(question,'Restore'))return
   if(!checkpoint('recovery'))return
   localStorage.removeItem(recoveryKey('undo'))
   if(reset){
-    const {teams,drafts,skippedSolos,rotation}=point.data
-    state={...state,teams,drafts,skippedSolos,rotation}
+    const {teams,skippedSolos,rotation}=point.data
+    state={...state,teams,skippedSolos,rotation}
     modal.close()
     notify('Gauntlet restored.')
-  }else state=point.data
+  }else{
+    state=point.data
+    delete state.drafts
+  }
   addMissing(state.extraCards||[])
   active=0;setup();save();switchTab(tab)
 }
@@ -779,7 +792,7 @@ function recoveryControls(){
     '<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+
       (undo?'<button id="undo">'+(reset?'Undo reset':'Undo deletion')+'</button>':'')
   panel.insertAdjacentHTML('beforeend',actions+
-    '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>One CSV backs up both rosters, battles, drafts, Saved Teams, arena rotation and target order. Keep the original CSV for restore. Anyone with the file can read your rosters and notes.</small>')
+    '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>Select Add team before leaving the page to keep a new team. One CSV backs up both rosters, battles, Saved Teams, arena rotation and target order. Keep the original CSV for restore. Anyone with the file can read your rosters and notes.</small>')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
   if(tab===3)$('#streakPNG').onclick=exportStreak
   if(tab===3)$('#resetGauntlet').onclick=resetGauntlet
@@ -972,7 +985,7 @@ $('#forget').onclick=async()=>{
   if(await ask('Clear the saved roster, active teams, Saved Teams and shared teams on this browser?','Clear data')){
     for(const kind of ['undo','backup'])localStorage.removeItem(recoveryKey(kind))
     localStorage.removeItem(sharedKey);sharedRows=[];resetSharedFilters();viewingShared=false
-    state={roster:null,teams:[]};active=0;notify('');save();switchTab(0)
+    newTeams={};state={roster:null,teams:[]};active=0;notify('');save();switchTab(0)
   }
 }
 const eggGroups=new Map()
@@ -1900,9 +1913,9 @@ async function loadTeam(t,into){
   delete copy.title
   if(into?.customRank!=null)copy.customRank=into.customRank
   copy.status=1
-  if(into&&state.drafts[into.boss]===into){
+  if(into&&newTeams[into.boss]===into){
     copy.boss=into.boss
-    state.drafts[copy.boss]=copy
+    newTeams[copy.boss]=copy
     focusBoss(copy.boss)
     finish()
     return
@@ -2139,14 +2152,13 @@ function applyTargetOrder(t){
 }
 function setup(){
   state.library??=[]
-  state.drafts??={}
   state.defaultTargets??=[...targets]
   state.rotation??=Array(3).fill('Unassigned')
   for(const t of state.teams){
     t.status=t.status===2&&t.keys.some(Boolean)?2:1
     t.members??={}
   }
-  for(const t of [...state.teams,...state.library,...Object.values(state.drafts)]){
+  for(const t of [...state.teams,...state.library,...Object.values(newTeams)]){
     applyTargetOrder(t)
   }
   state.teams.forEach(compactTargets)
@@ -2235,7 +2247,7 @@ function slot(t,j){
     '</button>'
 }
 function removePair(t,j){
-  if(!checkpoint('pair removal','undo'))return
+  if(state.teams.includes(t)&&!checkpoint('pair removal','undo'))return
   delete t.members[t.keys[j]]
   t.keys[j]=null
   if(state.teams.includes(t))compactTargets(t)
@@ -2329,15 +2341,15 @@ $('#commander').onclick=()=>{
   filter()
 }
 async function resetGauntlet(){
-  const warning='Are you sure you want to reset this streak? This clears all planned and completed teams, drafts and skipped solos across every arena. Your rosters, saved teams, shared teams and settings will stay intact.'
+  const warning='Are you sure you want to reset this streak? This clears all planned and completed teams, unfinished teams and skipped solos across every arena. Unfinished teams cannot be recovered. Your rosters, saved teams, shared teams and settings will stay intact.'
   if(!await ask(warning,'Reset streak',true))return
   const rotation=$('#resetRotation').checked?Array(3).fill('Unassigned'):state.rotation
-  const hasDraft=Object.values(state.drafts||{}).some(t=>t.keys.some(Boolean)||hasTeamDetails(t))
+  const hasDraft=Object.values(newTeams).some(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   if(!state.teams.length&&!hasDraft&&!state.skippedSolos?.length&&rotation.every((b,i)=>b===state.rotation[i])){
     notify('Nothing to reset.')
     return
   }
-  const next={...state,teams:[],drafts:{},skippedSolos:[],rotation}
+  const next={...state,teams:[],skippedSolos:[],rotation}
   if(!checkpoint('gauntlet reset','undo')){
     notify('Could not save an undo copy. Nothing was reset.')
     return
@@ -2345,6 +2357,7 @@ async function resetGauntlet(){
   try{localStorage.setItem(storageKey,JSON.stringify(next))}
   catch{notify('Could not save the reset. Your teams were kept.');return}
   state=next
+  newTeams={}
   active=0
   foldedSolos.clear()
   teams()
@@ -3186,7 +3199,7 @@ function teams(){
   // Retire blank placeholders from older plans, keeping annotated drafts.
   state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   const drafts=state.rotation.map(boss=>boss==='Unassigned'?null:
-    (state.drafts[boss]??={...newTeam(boss),members:{},status:1}))
+    (newTeams[boss]??={...newTeam(boss),members:{},status:1}))
   dashboard();recoveryControls()
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
@@ -3283,7 +3296,7 @@ function teams(){
       if(reason)return notify(reason)
       if(!t.keys.some(Boolean))return
       compactTargets(t)
-      delete state.drafts[t.boss]
+      delete newTeams[t.boss]
       state.teams.push(t)
       focusBoss(t.boss)
       save();teams()
@@ -3332,7 +3345,7 @@ function picker(t,j){
     syncCards($('#choices'),matches.map(x=>({key:x,html:choice(x)})),(b,x)=>b.onclick=()=>{
       if(!isOwned(x))return
       while(t.keys.length<=j)t.keys.push(null)
-      if(t.keys[j]&&!checkpoint('pair replacement'))return
+      if(t.keys[j]&&state.teams.includes(t)&&!checkpoint('pair replacement'))return
       if(t.keys[j])delete t.members[t.keys[j]]
       t.keys[j]=x.key
       if(state.teams.includes(t))compactTargets(t)
@@ -3418,7 +3431,7 @@ function editMember(t,j){
   }
 }
 function editRun(t){
-  const creating=state.drafts[t.boss]===t
+  const creating=newTeams[t.boss]===t
   openEditor('<h2>'+(creating?'Edit new team':'Edit battle')+'</h2><form>'+
     (creating?'':'<label>Opponent<select id="opponent">'+options([...new Set(state.rotation)].filter(b=>b!=='Unassigned'||b===t.boss),t.boss)+'</select></label>')+
     linkFields(t)+
@@ -3428,7 +3441,7 @@ function editRun(t){
   $('#delete').onclick=async()=>{
     if(creating){
       if(!await ask('Clear the new team for '+t.boss+'?','Clear'))return
-      delete state.drafts[t.boss]
+      delete newTeams[t.boss]
     }else{
       if(!await ask('Delete this team from the plan for '+t.boss+'? Saved teams will stay unchanged.','Delete')||!checkpoint('team deletion','undo'))return
       state.teams.splice(state.teams.indexOf(t),1)
@@ -3630,9 +3643,6 @@ function exportPlan(){
     rows.push([t.boss,statusLabel(t),...names,t.Grids||'',t.Reference||'',t.note||'',kind,t.title||'','',JSON.stringify(t)])
   }
   for(const team of state.teams)addTeam(team,'Battle')
-  for(const draft of Object.values(state.drafts)){
-    if(draft.keys.some(Boolean)||hasTeamDetails(draft))addTeam(draft,'Draft')
-  }
   for(const team of state.library)addTeam(team,'Saved team')
   function add(kind,name,summary,data){
     rows.push([...Array(8).fill(''),kind,name,summary,JSON.stringify(data)])
@@ -3793,7 +3803,7 @@ async function restore(event){
       for(const [boss,draft] of Object.entries(plan.drafts))drafts[boss]=readTeam(draft,new Set())
     }
     const message=migration?
-      'Replace both rosters, battles, drafts, Saved Teams, rotation and target order'+(plan.preferences?', including team sorting and skipped solos':'')+'? This CSV contains '+teams.length+' battles, '+Object.keys(drafts).length+' drafts and '+library.length+' saved teams.':
+      'Replace both rosters, battles, Saved Teams, rotation and target order'+(plan.preferences?', including team sorting and skipped solos':'')+'? This CSV contains '+teams.length+' battles and '+library.length+' saved teams.':
       full?
       'Replace both rosters, battles and Saved Teams? Settings will stay unchanged. This CSV contains '+teams.length+' battles and '+library.length+' saved teams.':
       'Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
@@ -3801,16 +3811,17 @@ async function restore(event){
     const next={...state,teams,library}
     if(full)Object.assign(next,{roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
     else next.rotation=plan.rotation
-    if(migration)Object.assign(next,plan.preferences,{drafts,rotation:plan.rotation,defaultTargets:plan.defaultTargets})
+    if(migration)Object.assign(next,plan.preferences,{rotation:plan.rotation,defaultTargets:plan.defaultTargets})
     if(!checkpoint('plan restore'))return
     try{localStorage.setItem(storageKey,JSON.stringify(next))}
     catch{notify('Not enough browser storage to restore. Current data was kept.');return}
     state=next
+    newTeams=drafts // Legacy CSV drafts are temporary too.
     active=0
     localStorage.removeItem(recoveryKey('undo'))
     if(full)addMissing(state.extraCards)
     setup();switchTab(tab)
-    notify(migration?'CSV restored, including drafts, rotation and target order.':full?'CSV restored. Both rosters, battles and Saved Teams were loaded. Settings were kept.':'Plan restored.')
+    notify(migration?'CSV restored, including rotation and target order.':full?'CSV restored. Both rosters, battles and Saved Teams were loaded. Settings were kept.':'Plan restored.')
   }catch{notify('Could not restore. Choose an original full CSV backup or a legacy plan JSON with its matching roster. Older CSV reports cannot be restored.')}
 }
 setup()
