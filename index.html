@@ -3471,6 +3471,11 @@ async function streakImage(columns,part,pages,valid,groups){
         ctx.fillStyle='#729c99'
         ctx.fillRect(start-2,116,4,height-136)
       }
+      // Keep team dividers lighter than arena boundaries and below the headings.
+      ctx.fillStyle='rgba(114,156,153,0.45)'
+      for(let col=1;col<c.across;col++){
+        ctx.fillRect(start+col*500-2,202,4,Math.ceil(c.slice.length/c.across)*150-22)
+      }
       start+=c.across*500
       label(c.boss,mid,145,35,450)
       label(counts(c.teams),mid,180,24,450)
