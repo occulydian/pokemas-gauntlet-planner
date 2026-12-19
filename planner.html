@@ -137,7 +137,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .run b,.badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .run select{font-size:13px}
 .edit,.links button{padding:6px 9px;border:none;color:var(--link)}
-.edit{min-height:40px}
+.edit{min-height:40px;min-width:40px;display:grid;place-items:center}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .slot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:90px;padding:6px 2px;background:var(--inset);border-color:var(--line);font-size:12px;font-weight:450}
 .slot .face{width:min(72px,82%);height:auto;aspect-ratio:1}
@@ -2312,7 +2312,9 @@ function battle(t,i,n){
   return '<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'+
     '<div class="run">'+(n&&state.teamSort==='custom'?'<button class="dragTeam" aria-label="Reorder team '+n+'" title="Drag or use arrow keys">⠿</button>':'')+heading+
     '<button class="saveTeam" '+(t.keys.some(Boolean)?'':'disabled')+'>'+(creating?'Add team':'Save team')+'</button>'+
-    '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+n)+'">•••</button></div>'+
+    '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+n)+'">'+
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+
+    '<path d="M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM14 6l4 4"/></svg></button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
     (t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
     '<div class="links"><div class="battleTools"><label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(t.keys.some(Boolean)?'':'disabled')+'> Used</label>'+quickLinks(t)+'</div>'+
@@ -2982,6 +2984,12 @@ function clearLinksHTML(clear){
 function soloNotes(clear){
   return [clear,clear.lowerClear].filter(c=>c?.difficulty||c?.advice)
 }
+function soloPlanNote(clear){
+  return soloNotes(clear).map(c=>{
+    const context=c===clear?'':'Also cleared at Lv. '+c.pairLevel+' with '+c.investment
+    return [context,c.difficulty,c.advice].filter(Boolean).join('\n')
+  }).join('\n\n')
+}
 function showSoloNotes({clear}){
   openEditor(soloNotes(clear).map(c=>
     '<section class="soloAdvice">'+
@@ -3114,9 +3122,9 @@ function showSolos(){
   $('#retrieve').onclick=()=>{arenas.forEach(retrieveSolos);showSolos()}
   board.querySelectorAll('.soloNotes').forEach(button=>button.onclick=()=>showSoloNotes(cards[button.dataset.card]))
   board.querySelectorAll('.addSolo').forEach((button,i)=>button.onclick=()=>{
-    const {boss,pair:x}=cards[i]
+    const {boss,pair:x,clear}=cards[i]
     if(assignments().has(x.id)||!isOwned(x))return
-    state.teams.push(newTeam(boss))
+    state.teams.push({...newTeam(boss),Grids:clear.grid||'',Reference:clear.video||'',note:soloPlanNote(clear)})
     assignPair(state.teams.length-1,x.key)
     showSolos()
     confirmationNotice('Added '+x.name+' to '+boss+'.')
