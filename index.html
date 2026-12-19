@@ -375,6 +375,16 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 .clearCounts,.recovery{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 5px}
 .arenaHeading{margin:14px 0 0;font-size:14px;font-weight:700}
 .clearCounts{margin-top:5px}
+.teamActions{display:grid;grid-template-columns:1fr 1fr 1.35fr}
+.teamActions details{position:relative;margin:0;padding:0;border:0}
+.teamActions summary{list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:9px}
+.teamActions summary::-webkit-details-marker{display:none}
+.teamActions summary::after{content:'▾';margin-left:4px}
+.teamActions details[open] summary{background:var(--hover);border-color:var(--link)}
+.teamActions summary,.teamActions #resetGauntlet{display:flex;align-items:center;justify-content:center;min-height:44px;height:100%;padding:6px 2px;font-size:13px;text-align:center}
+.teamActions details>div{position:absolute;top:calc(100% + 4px);left:0;z-index:30;display:grid;gap:4px;padding:5px;width:max-content;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px #0002}
+.teamActions details+details>div{left:50%;transform:translateX(-50%)}
+.teamActions details button{min-height:44px;text-align:left}
 .recovery button{font-size:13px;padding:8px}
 .missing{color:var(--danger)}
 @media(max-width:520px){#runStats{padding:10px}.metrics small{font-size:11px}.metrics b{font-size:18px}}
@@ -741,13 +751,33 @@ function dashboard(){
     (state.roster?'':'<small>Sync pairs at base investment</small>')+
     (missing.length?'<details class="missing"><summary>'+missing.length+' unavailable in plan or Saved Teams</summary>'+esc(missing.map(k=>byKey.get(k)?.name||k).join(', '))+'</details>':'')
 }
+document.addEventListener('click',event=>{
+  for(const menu of document.querySelectorAll('.teamActions details[open]')){
+    if(!menu.querySelector('summary').contains(event.target))menu.open=false
+  }
+})
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return
+  const menu=$('.teamActions details[open]')
+  if(menu){
+    menu.open=false
+    menu.querySelector('summary').focus()
+  }
+})
 function recoveryControls(){
   const undo=recovery('undo')
   const panel=tab===3?$('#runDetails'):$('#runStats')
   if(tab===4)panel.replaceChildren()
-  panel.insertAdjacentHTML('beforeend','<div class="recovery"><button id="backup">Export CSV</button>'+(tab===3?'<button id="streakPNG">Export Streak PNG</button>':'')+'<button id="restore">Restore backup</button>'+
-    (tab===3?'<button id="resetGauntlet">Reset Gauntlet</button>':'')+
-    (undo?'<button id="undo">'+(undo.reason==='gauntlet reset'?'Undo reset':'Undo deletion')+'</button>':'')+
+  const reset=undo?.reason==='gauntlet reset'
+  const actions=tab===3?
+    '<div class="recovery teamActions">'+
+      '<details><summary>Export</summary><div><button id="backup">Companion CSV</button><button id="streakPNG">Streak PNG</button></div></details>'+
+      '<details><summary>Restore</summary><div><button id="restore">Backup</button>'+
+      (undo?'<button id="undo">'+(reset?'Last Reset':'Last Deletion')+'</button>':'')+
+      '</div></details><button id="resetGauntlet">Reset Streak</button>':
+    '<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+
+      (undo?'<button id="undo">'+(reset?'Undo reset':'Undo deletion')+'</button>':'')
+  panel.insertAdjacentHTML('beforeend',actions+
     '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>One CSV backs up both rosters, battles, drafts, Saved Teams, arena rotation and target order. Keep the original CSV for restore. Anyone with the file can read your rosters and notes.</small>')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
   if(tab===3)$('#streakPNG').onclick=exportStreak
@@ -2297,8 +2327,8 @@ $('#commander').onclick=()=>{
   filter()
 }
 async function resetGauntlet(){
-  const warning='Are you sure you want to reset this gauntlet? This clears all planned and completed teams, drafts and skipped solos across every arena. Your rosters, saved teams, shared teams and settings will stay intact.'
-  if(!await ask(warning,'Reset Gauntlet',true))return
+  const warning='Are you sure you want to reset this streak? This clears all planned and completed teams, drafts and skipped solos across every arena. Your rosters, saved teams, shared teams and settings will stay intact.'
+  if(!await ask(warning,'Reset Streak',true))return
   const rotation=$('#resetRotation').checked?Array(3).fill('Unassigned'):state.rotation
   const hasDraft=Object.values(state.drafts||{}).some(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   if(!state.teams.length&&!hasDraft&&!state.skippedSolos?.length&&rotation.every((b,i)=>b===state.rotation[i])){
@@ -2316,7 +2346,7 @@ async function resetGauntlet(){
   active=0
   foldedSolos.clear()
   teams()
-  notify('Gauntlet reset. Select Undo reset in Teams to restore it.')
+  notify('Streak reset. Select Restore → Last Reset in Teams to recover it.')
 }
 // Match the community service's contributor restrictions.
 function validContributor(name){
