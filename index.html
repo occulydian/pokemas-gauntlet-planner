@@ -1,21 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="referrer" content="no-referrer">
 <title>Legendary Gauntlet Companion · Pokémon Masters EX</title>
 <script>
-// iOS draws the status icons over the app. Paint the inset ourselves.
-if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){
-  document.documentElement.classList.add('standalone')
-  document.querySelector('meta[name=viewport]').content+=', viewport-fit=cover'
-  const color=document.createElement('meta')
-  color.name='theme-color'
-  color.content='#103735'
-  document.head.append(color)
-}
 const themeKey='pokemas-gauntlet-planner.theme'
 try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.theme='dark'}catch{}
 </script>
@@ -64,14 +52,6 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
 body{margin:0;background:var(--page);color:var(--text);font:16px/1.5 system-ui,sans-serif}
 .frame{max-width:1160px;margin:auto;padding:0 24px}
 header{background:#103735;color:white}
-html.standalone{--safe-top:env(safe-area-inset-top,0px);background:#103735}
-.standalone body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
-.standalone header{padding-top:calc(var(--safe-top) + 20px);backdrop-filter:none;-webkit-backdrop-filter:none}
-.standalone header::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);background:#103735;z-index:100;pointer-events:none}
-.standalone body>.frame,.standalone header>.frame{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
-.standalone .boss,.standalone .mHead{top:var(--safe-top)}
-.standalone .menuPanel{max-height:calc(100dvh - var(--safe-top) - env(safe-area-inset-bottom,0px) - 100px)}
-.standalone dialog{max-height:min(87dvh,calc(100dvh - 2 * var(--safe-top) - 12px))}
 #resetGauntlet{color:var(--danger);border-color:var(--danger)}
 #resetOptions[hidden]{display:none}
 #ignoreLabel{font-size:14px;justify-content:flex-start}
@@ -765,9 +745,11 @@ function recoveryControls(){
   const panel=tab===3?$('#runDetails'):$('#runStats')
   if(tab===4)panel.replaceChildren()
   panel.insertAdjacentHTML('beforeend','<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+
+    (tab===3?'<button id="resetGauntlet">Reset Gauntlet</button>':'')+
     (undo?'<button id="undo">'+(undo.reason==='gauntlet reset'?'Undo reset':'Undo deletion')+'</button>':'')+
     '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>One CSV backs up both rosters, battles, drafts, Saved Teams, arena rotation and target order. Keep the original CSV for restore. Anyone with the file can read your rosters and notes.</small>')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
+  if(tab===3)$('#resetGauntlet').onclick=resetGauntlet
   $('#backup').onclick=exportPlan
   $('#restore').onclick=()=>$('#planFile').click()
   $('#planFile').onchange=restore
@@ -2318,35 +2300,30 @@ async function resetGauntlet(){
   const rotation=$('#resetRotation').checked?Array(3).fill('Unassigned'):state.rotation
   const hasDraft=Object.values(state.drafts||{}).some(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   if(!state.teams.length&&!hasDraft&&!state.skippedSolos?.length&&rotation.every((b,i)=>b===state.rotation[i])){
-    $('#settingsMessage').textContent='Nothing to reset.'
+    notify('Nothing to reset.')
     return
   }
   const next={...state,teams:[],drafts:{},skippedSolos:[],rotation}
   if(!checkpoint('gauntlet reset','undo')){
-    $('#settingsMessage').textContent='Could not save an undo copy. Nothing was reset.'
+    notify('Could not save an undo copy. Nothing was reset.')
     return
   }
   try{localStorage.setItem(storageKey,JSON.stringify(next))}
-  catch{$('#settingsMessage').textContent='Could not save the reset. Your teams were kept.';return}
+  catch{notify('Could not save the reset. Your teams were kept.');return}
   state=next
   active=0
   foldedSolos.clear()
-  modal.close()
-  switchTab(3)
-  notify('Gauntlet reset. You can undo this in Settings.')
+  teams()
+  notify('Gauntlet reset. Select Undo reset in Teams to restore it.')
 }
 function settings(){
   const orders=['123','132','213','231','312','321']
   openEditor('<h2>Companion settings</h2><div class="themeControl"><input type="checkbox" id="darkMode" aria-labelledby="darkModeText"><span id="darkModeText">Dark mode</span></div><div class="themeControl"><input type="checkbox" id="showCommander" aria-labelledby="showCommanderText"><span id="showCommanderText">Display Gauntlet Commander</span></div><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
-    '<div class="recovery"><button id="resetGauntlet">Reset Gauntlet</button>'+
-    (recovery('undo')?.reason==='gauntlet reset'?'<button id="undoReset">Undo reset</button>':'')+'</div>'+
     '<p id="settingsMessage" role="status"></p>'+
     '<h3>Tracker catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
     '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Import your Tracker export to update ownership.</p>')
-  $('#resetGauntlet').onclick=resetGauntlet
-  if($('#undoReset'))$('#undoReset').onclick=()=>recover('undo')
   const order=$('#defaultOrder')
   $('#checkCatalog').onclick=async()=>{await catalogReady;checkCatalog(true)}
   updateStatus()

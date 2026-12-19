@@ -17,7 +17,6 @@ GitHub Pages serves the root of the `gh-pages` branch at https://occulydian.gith
 - My Teams manages the local library and full backup restore. View Shared reads Companion CSV v2/v3 through the same parser and team validation. Keep only populated Battle snapshots in a separate browser storage key. Never restore or export a visitor's data implicitly.
 - Preserve source target ranks and member investments. Reuse the existing plan and library checks when copying. Test with generated CSVs, including malformed replacements, filtering, reload, duplicate and allocation checks, and clearing without touching personal data.
 
-## Gauntlet settings and standalone layout
-- Reset Gauntlet uses the single local undo slot. Confirm first and default to retaining the rotation. Undo restores only battles, drafts, rotation and solo skips. Keep Clear local data separate.
+## Gauntlet controls
+- Reset Gauntlet belongs beside Export CSV and Restore backup in Teams and uses the single local undo slot. Confirm first and default to retaining the rotation. Undo restores only battles, drafts, rotation and solo skips. Keep Clear local data separate.
 - The single Ignore roster investment checkbox applies across the rotation. Rank by lowest documented investment when enabled. Continue enforcing imported ownership, assignments and skips. With no roster the opt-in viewer browses all pairs.
-- Keep viewport-fit, theme color and safe-area layout scoped to standalone launches. The status icons sit over an opaque teal layer. Test normal browser dimensions separately and check the native top edge on an actual iPhone when available.
