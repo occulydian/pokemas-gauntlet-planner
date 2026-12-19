@@ -278,10 +278,10 @@ article>.face{width:64px;height:64px}
 #defaultOrder{display:block;margin:6px 0;width:100%}
 #playerName{display:block;width:100%;font-size:16px;margin-top:5px}
 #settingsMessage{color:var(--link)}
-@media(max-width:520px){
-  #heading:has(.teamSort){display:grid;grid-template-columns:auto minmax(0,1fr)}
-  #heading>.markUsed{grid-column:1/-1;justify-self:start}
-  #heading:has(.teamSort) small{text-align:right}
+#teamOrder:not([hidden]){display:flex;align-items:center;gap:16px;margin-bottom:12px}
+@media(max-width:600px){
+  #teamOrder:not([hidden]){flex-direction:column;align-items:stretch;gap:0}
+  #teamOrder .markUsed{justify-content:flex-start}
 }
 .links .loadSaved,.complete .links .loadSaved{background:#155651;color:white;padding:6px 2px;line-height:1.15}
 .links a{display:grid;place-items:center;line-height:1.2}
@@ -496,7 +496,7 @@ dialog,textarea{background:var(--surface)}
 @media(max-width:900px){.mPair{grid-column:1/-1}}
 @media(min-width:901px){.mPair{grid-row:span 6;flex-direction:column;padding:0 0 8px}}
 
-@media(max-width:600px){.teamSort{grid-column:1/-1}.run:has(.dragTeam){gap:4px}}
+@media(max-width:600px){.run:has(.dragTeam){gap:4px}}
 #commander:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px auto 10px;padding:0;border:0;background:transparent;color:var(--text);font-size:15px}
 #commanderSlot{display:grid;place-items:center;width:92px;height:92px;box-sizing:border-box}
 .commanderArt .face{width:100%;height:100%;font-size:22px;line-height:1}
@@ -564,7 +564,14 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <label class="markUsed"><input type="checkbox" id="sharedDone">Completed only</label>
 </div></section>
 <div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label></div><div class="pairSort" id="rosterSort" hidden></div></div>
-<div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section><div id="list"></div>
+<div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section>
+<div id="teamOrder" hidden>
+  <div class="teamSort"><select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
+    <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
+  </div>
+  <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>
+</div>
+<div id="list"></div>
 <footer>
 <template id="creditText">
 <h2>Credits and info</h2>
@@ -1755,6 +1762,7 @@ function render(){
   $('#sharedPanel').hidden=!shared
   if(tab===4)$('#tools').style.display=shared?'none':'flex'
   $('#trackerIntro').hidden=shared||tab===5||tab===7||(Boolean(roster)&&tab!==0)
+  $('#teamOrder').hidden=tab!==3
   $('#runStats').hidden=shared||(tab!==3&&tab!==4)
   $('#list').classList.toggle('board',tab===3||tab===6)
   if(tab===5)return renderGauge()
@@ -3298,11 +3306,7 @@ function teams(){
   dashboard();recoveryControls()
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
-  // Keep native selects mounted and focused while the browser dismisses its picker.
-  if(!$('#teamSort'))$('#heading').innerHTML='<h2>Teams</h2><small id="teamCount"></small>'+
-    '<div class="teamSort"><select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>'+
-    '<button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="'+!!state.reverseTeams+'">'+(state.reverseTeams?'↓':'↑')+'</button></div>'+
-    '<label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>'
+  if(!$('#teamCount'))$('#heading').innerHTML='<h2>Teams</h2><small id="teamCount"></small>'
   $('#teamCount').textContent=done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total'
   $('#reverseTeams').setAttribute('aria-pressed',String(!!state.reverseTeams))
   $('#reverseTeams').textContent=state.reverseTeams?'↓':'↑'
