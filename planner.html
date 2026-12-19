@@ -2324,7 +2324,7 @@ function validContributor(name){
 function settings(){
   const orders=['123','132','213','231','312','321']
   openEditor('<h2>Companion settings</h2>'+
-    '<label>Your name (optional)<input id="playerName" type="text" maxlength="48" autocomplete="off" placeholder="Anonymous" aria-describedby="nameInfo"></label>'+
+    '<label>Your name (optional)<input id="playerName" type="text" maxlength="48" autocomplete="off" aria-describedby="nameInfo"></label>'+
     '<small id="nameInfo" role="status">Used for public clear credits and CSV filenames.</small>'+
     '<div class="themeControl"><input type="checkbox" id="darkMode" aria-labelledby="darkModeText"><span id="darkModeText">Dark mode</span></div><div class="themeControl"><input type="checkbox" id="showCommander" aria-labelledby="showCommanderText"><span id="showCommanderText">Display Gauntlet Commander</span></div><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
