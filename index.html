@@ -2969,15 +2969,15 @@ function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
   return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
 }
-function showSoloNotes({boss,pair,clear}){
-  function section(c){
-    return '<section class="soloAdvice">'+
-      (c.difficulty?'<div class="soloDifficulty" aria-label="Difficulty">'+esc(c.difficulty)+'</div>':'')+
-      '<strong>'+esc(c.investment)+(c.pairLevel?' · Lv. '+esc(c.pairLevel):'')+'</strong>'+
-      '<p>'+esc(c.advice||'No advice listed for this clear.')+'</p></section>'
-  }
-  openEditor('<h2>'+esc(boss)+'</h2><strong>'+esc(pair.name)+'</strong>'+section(clear)+
-    (clear.lowerClear?'<h3>Also cleared at</h3>'+section(clear.lowerClear):''))
+function soloNotes(clear){
+  return [clear,clear.lowerClear].filter(c=>c?.difficulty||c?.advice)
+}
+function showSoloNotes({clear}){
+  openEditor(soloNotes(clear).map(c=>
+    '<section class="soloAdvice">'+
+    (c.difficulty?'<div class="soloDifficulty" aria-label="Difficulty">'+esc(c.difficulty)+'</div>':'')+
+    (c.advice?'<p>'+esc(c.advice)+'</p>':'')+'</section>'
+  ).join(''))
 }
 function clearInfo(clear){
   const other=clear.lowerClear
@@ -3070,7 +3070,7 @@ function showSolos(){
         arenas.map(boss=>{
           const clear=byBoss.get(boss)
           if(!clear)return '<div class="mCell"><span class="arenaName">'+esc(boss)+'</span><em>—</em></div>'
-          const hasNotes=[clear,clear.lowerClear].some(c=>c?.difficulty||c?.advice)
+          const hasNotes=soloNotes(clear).length
           const start='<div class="mCell">'+(hasNotes?
             '<button class="soloNotes" data-card="'+cards.length+'" aria-haspopup="dialog" aria-label="Notes for '+esc(pair.name)+' · '+esc(boss)+'">'+
             '<span style="--letters:'+boss.length+'">'+esc(boss)+'</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+
