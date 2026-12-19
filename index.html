@@ -2929,26 +2929,7 @@ document.addEventListener('click',event=>{
   }catch{
     if(page&&page!==window)page.close()
   }
-  // Never navigate the planner away when a browser blocks new tabs.
-  const dialog=document.createElement('dialog')
-  dialog.innerHTML='<p>Your browser couldn’t open a new tab. Copy the link to open it separately.</p>'+
-    '<input readonly aria-label="Link" style="width:100%;font-size:16px"><p><button>Copy link</button> <button>Close</button></p>'
-  const input=dialog.querySelector('input'),[copy,close]=dialog.querySelectorAll('button')
-  input.value=link.href
-  copy.onclick=async()=>{
-    try{
-      await navigator.clipboard.writeText(input.value)
-      dialog.close()
-    }catch{
-      input.focus()
-      input.select()
-      copy.textContent='Select and copy the link above'
-    }
-  }
-  close.onclick=()=>dialog.close()
-  dialog.onclose=()=>dialog.remove()
-  document.body.append(dialog)
-  dialog.showModal()
+  notify('Your browser blocked the new tab. Allow pop-ups for this site to open the link.')
 })
 function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
