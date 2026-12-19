@@ -437,6 +437,11 @@ dialog,textarea{background:var(--surface)}
   align-items:start;justify-items:center;text-align:center;gap:0;min-width:0;overflow-wrap:anywhere;
   padding:10px 4px;border-left:1px solid var(--line);font-size:14px}
 .mCell .arenaName{grid-row:1;display:none}
+.mCell button.soloNotes{grid-row:1;align-self:start;display:grid;grid-template-columns:minmax(0,auto) 18px;justify-content:center;align-items:start;gap:3px;width:100%;min-height:40px;margin:0;padding:0 0 4px;border:0;background:transparent;font-size:inherit}
+.soloNotes svg{width:18px;height:18px;flex:none}
+.soloAdvice{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;overflow-wrap:anywhere}
+.soloAdvice p{white-space:pre-wrap;margin:8px 0 0}
+.soloDifficulty{font-size:21px;margin-bottom:6px}
 .mCell b{grid-row:2;line-height:1.5}
 .mCell .clearLevel{grid-row:3;padding:2px 0}
 .mCell .clearLinks{grid-row:4;justify-content:center;align-items:center;gap:6px;font-size:13px;min-height:28px}
@@ -2847,12 +2852,16 @@ function parseSolos(text,boss){
   const rows=quotedRows(text,ok=>{if(!ok)throw Error('Invalid sheet')})
   if(!rows[1]?.[1]?.startsWith(boss+' ')||rows[2]?.[1]!=='Sync Pair'||rows[2][3]!=='Move level & Upgrades')throw Error('Unexpected arena sheet')
   const names=new Map()
+  const headers=rows[2].map(v=>v.trim().replace(/\s+/g,' ').toLowerCase())
+  const icons=headers.findIndex(h=>h==='difficulty icons'||h==='difficulty')
+  const advice=headers.indexOf('requirements and advice to solo')
   for(const row of rows.slice(3)){
     const label=row[1]?.trim()
     const req=soloRequirement(row[3]||'')
     if(!label||!req)continue
     if(!names.has(label))names.set(label,[])
     names.get(label).push({...req,...clearLinks(row),investment:row[3].trim(),
+      difficulty:row[icons]?.trim()||'',advice:row[advice]?.trim()||'',
       pairLevel:/^Level\s*#?$/i.test(rows[2][4]?.trim())?row[4]?.trim():''})
   }
   if(!names.size)throw Error('No clears')
@@ -2905,8 +2914,9 @@ function chooseClear(rating,clears){
   }
   const selected=preferred(clears)
   if(!selected||!Number.isFinite(level(selected.clear)))return selected
-  const other=preferred(clears.filter(c=>level(c)>=140&&level(c)<level(selected.clear)&&
-    lowerSoloInvestment(c,selected.clear)))
+  const other=preferred(clears.filter(c=>level(c)>=140&&level(c)<=level(selected.clear)&&
+    (lowerSoloInvestment(c,selected.clear)||
+      (level(c)<level(selected.clear)&&!lowerSoloInvestment(selected.clear,c)))))
   // Annotate a copy so the sheet cache stays independent of the current roster.
   if(other)selected.clear={...selected.clear,lowerClear:other.clear}
   return selected
@@ -2956,6 +2966,16 @@ document.addEventListener('click',event=>{
 function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
   return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
+}
+function showSoloNotes({boss,pair,clear}){
+  function section(c){
+    return '<section class="soloAdvice">'+
+      (c.difficulty?'<div class="soloDifficulty" aria-label="Difficulty">'+esc(c.difficulty)+'</div>':'')+
+      '<strong>'+esc(c.investment)+(c.pairLevel?' · Lv. '+esc(c.pairLevel):'')+'</strong>'+
+      '<p>'+esc(c.advice||'No advice listed for this clear.')+'</p></section>'
+  }
+  openEditor('<h2>'+esc(boss)+'</h2><strong>'+esc(pair.name)+'</strong>'+section(clear)+
+    (clear.lowerClear?'<h3>Also cleared at</h3>'+section(clear.lowerClear):''))
 }
 function clearInfo(clear){
   const other=clear.lowerClear
@@ -3047,9 +3067,11 @@ function showSolos(){
         '<button class="skipSolo" aria-label="Skip '+esc(pair.name)+'">Skip</button></div>'+
         arenas.map(boss=>{
           const clear=byBoss.get(boss)
-          const start='<div class="mCell"><span class="arenaName">'+esc(boss)+'</span>'
-          if(!clear)return start+'<em>—</em></div>'
-          cards.push({boss,pair})
+          if(!clear)return '<div class="mCell"><span class="arenaName">'+esc(boss)+'</span><em>—</em></div>'
+          const start='<div class="mCell"><button class="soloNotes" aria-haspopup="dialog" aria-label="Notes for '+esc(pair.name)+' · '+esc(boss)+'">'+
+            esc(boss)+'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+
+            '<rect x="4" y="4" width="16" height="18" rx="2"/><path d="M8 2v4m8-4v4M8 11h8m-8 4h8m-8 4h4"/></svg></button>'
+          cards.push({boss,pair,clear})
           return start+clearInfo(clear)+'<button class="addSolo" aria-label="Add '+esc(pair.name)+' · '+esc(boss)+'">Add</button></div>'
         }).join('')+'</div>').join('')+'</div>'
   }
@@ -3075,6 +3097,7 @@ function showSolos(){
     save();showSolos()
   })
   $('#retrieve').onclick=()=>{arenas.forEach(retrieveSolos);showSolos()}
+  board.querySelectorAll('.soloNotes').forEach((button,i)=>button.onclick=()=>showSoloNotes(cards[i]))
   board.querySelectorAll('.addSolo').forEach((button,i)=>button.onclick=()=>{
     const {boss,pair:x}=cards[i]
     if(assignments().has(x.id)||!isOwned(x))return
