@@ -530,7 +530,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <details id="mainMenu"><summary>☰ Menu</summary><div class="menuPanel">
 <div class="imports"><label for="importKind">Import roster</label><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button id="importBtn">Import from Tracker</button><button id="allRoster" hidden>Use all</button></div>
 <button id="settings" aria-haspopup="dialog">Settings</button>
-<button id="credits" aria-haspopup="dialog">Credits and Info</button>
+<button id="credits" aria-haspopup="dialog">Credits and info</button>
 </div></details><input hidden id="file" type="file" accept=".txt,.json"></div></header>
 <main class="frame">
 <section id="hero">
@@ -558,7 +558,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section><div id="list"></div>
 <footer>
 <template id="creditText">
-<h2>Credits and Info</h2>
+<h2>Credits and info</h2>
 <p>Legendary Gauntlet Companion would not be possible without the work of the Pokémon Masters EX community.</p>
 <h3>Sync Pairs Tracker</h3>
 <p>Created by <a href="https://www.reddit.com/user/Xtraterrestre/" target="_blank" rel="noopener noreferrer">u/Xtraterrestre</a>.</p>
@@ -568,10 +568,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <p>Originally created by <a href="https://www.youtube.com/channel/UCrpZzTO6xJu7HvISHI5bKrw" target="_blank" rel="noopener noreferrer">Maelmc</a> and currently maintained by <a href="https://www.youtube.com/channel/UCQqButNtyZQ1Daplyw7ODZw" target="_blank" rel="noopener noreferrer">Naomi</a>.</p>
 <p>Thank you to everyone who has contributed solo runs, strategies and recordings to the document.</p>
 <p><a href="https://tinyurl.com/LArenaInfoAndSolo" target="_blank" rel="noopener noreferrer">Legendary Arena Solo Document</a></p>
-<h3>Legendary Arena Data</h3>
+<h3>Legendary Arena data</h3>
 <p>Special thanks to <a href="https://www.youtube.com/@pomatools" target="_blank" rel="noopener noreferrer">StDk</a> for their work on Legendary Arena research, battle mechanics and <a href="https://ng-pomatools.web.app/" target="_blank" rel="noopener noreferrer">PoMaTools</a>.</p>
 <p><a href="https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit" target="_blank" rel="noopener noreferrer">Legendary Arena Stats &amp; Patterns</a></p>
-<h3>Additional Acknowledgements</h3>
+<h3>Additional acknowledgements</h3>
 <ul>
 <li><a href="https://www.reddit.com/user/Sages" target="_blank" rel="noopener noreferrer">u/Sages</a> for contributions to sync pair assets.</li>
 <li>The Pokémon Masters EX community for sharing knowledge, strategies and resources.</li>
@@ -774,8 +774,8 @@ function recoveryControls(){
     '<div class="recovery teamActions">'+
       '<details><summary>Export</summary><div><button id="backup">Companion CSV</button><button id="streakPNG">Streak PNG</button></div></details>'+
       '<details><summary>Restore</summary><div><button id="restore">Backup CSV</button>'+
-      (undo?'<button id="undo">'+(reset?'Last Reset':'Last Deletion')+'</button>':'')+
-      '</div></details><button id="resetGauntlet">Reset Streak</button>':
+      (undo?'<button id="undo">'+(reset?'Last reset':'Last deletion')+'</button>':'')+
+      '</div></details><button id="resetGauntlet">Reset streak</button>':
     '<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+
       (undo?'<button id="undo">'+(reset?'Undo reset':'Undo deletion')+'</button>':'')
   panel.insertAdjacentHTML('beforeend',actions+
@@ -915,7 +915,7 @@ function syncImportControls(){
   const kind=$('#importKind').value
   $('#allRoster').hidden=!state[kind]
   $('#file').accept=kind==='eggRoster'?'.json,.txt':'.txt,.json'
-  $('#importBtn').textContent=kind==='eggRoster'?'Import Egg JSON':'Import from Tracker'
+  $('#importBtn').textContent=kind==='eggRoster'?'Import egg JSON':'Import from Tracker'
 }
 $('#importKind').onchange=syncImportControls
 $('#allRoster').onclick=async()=>{
@@ -1387,7 +1387,7 @@ function renderGauge(){
       ${freeOpeners.has(arena.name)||arena.name==='Regirock'?'<label><input id="gFree" type="checkbox">Enable free moves</label>':''}
       ${gauge.passive?`<label><input type="checkbox" id="${gauge.passive.id}" ${gauge.weather?'checked':''}>${gauge.passive.weather} · ${gauge.passive.name} <span id="gFactor"></span></label>`:''}
       ${arena.name==='Tornadus'&&gauge.passive?'<small>Toggle rain when it starts or ends.</small>':''}
-      <label title="1.5× refill for 50 battle seconds"><input id="gBoost" type="checkbox">Gauge Acceleration (1.5×) <span id="gRemaining"></span></label>
+      <label title="1.5× refill for 50 battle seconds"><input id="gBoost" type="checkbox">Gauge acceleration (1.5×) <span id="gRemaining"></span></label>
     </div>
     <p>HP bar ${bar.number} of ${arena.bars.length} · Speed ${bar.stats.speed} · <span id="gRate">${gaugeRate().toFixed(4)}</span> gauge/s</p>
     <div class="gRanks">
@@ -1756,7 +1756,7 @@ function details(x){
     html+=portrait(x)+(investment(x)?' '+tag(investment(x),true):'')
     if(x.data){
       const p=x.data
-      html+='<h3>Weak to '+esc(p.pokemonWeak)+'</h3><p>EX role · '+esc(p.syncPairRoleEX||'None')+'</p><p>'+esc(p.syncPairRegion)+' · '+esc(p.syncPairAcquisition)+'</p><p>'+esc((p.themes||[]).join(' · '))+'</p><p>'+(p.tags||[]).map(t=>tag(t)).join(' ')+'</p><p>Tracker key · '+esc(x.key)+'</p><a target="_blank" rel="noopener" href="https://scipocketex.com/en/detail.html?id='+encodeURIComponent(x.id)+'">Moves, passives and grid on PokéMas Lab ↗</a>'
+      html+='<h3>Weak to '+esc(p.pokemonWeak)+'</h3><p>EX Role · '+esc(p.syncPairRoleEX||'None')+'</p><p>'+esc(p.syncPairRegion)+' · '+esc(p.syncPairAcquisition)+'</p><p>'+esc((p.themes||[]).join(' · '))+'</p><p>'+(p.tags||[]).map(t=>tag(t)).join(' ')+'</p><p>Tracker key · '+esc(x.key)+'</p><a target="_blank" rel="noopener" href="https://scipocketex.com/en/detail.html?id='+encodeURIComponent(x.id)+'">Moves, passives and grid on PokéMas Lab ↗</a>'
     }else{
       html+='<p>'+tag(x.role)+' '+(x.type?tag(x.type):'')+' '+(x.weakness?tag('Weak to '+x.weakness):'')+'</p>'
       if(x.moves)html+='<h3>Moves</h3><p>'+esc(x.moves.join(' · '))+'</p><p>Sync move · '+esc(x.sync)+'</p><h3>Passives</h3>'+
@@ -2329,7 +2329,7 @@ $('#commander').onclick=()=>{
 }
 async function resetGauntlet(){
   const warning='Are you sure you want to reset this streak? This clears all planned and completed teams, drafts and skipped solos across every arena. Your rosters, saved teams, shared teams and settings will stay intact.'
-  if(!await ask(warning,'Reset Streak',true))return
+  if(!await ask(warning,'Reset streak',true))return
   const rotation=$('#resetRotation').checked?Array(3).fill('Unassigned'):state.rotation
   const hasDraft=Object.values(state.drafts||{}).some(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   if(!state.teams.length&&!hasDraft&&!state.skippedSolos?.length&&rotation.every((b,i)=>b===state.rotation[i])){
@@ -2347,7 +2347,7 @@ async function resetGauntlet(){
   active=0
   foldedSolos.clear()
   teams()
-  notify('Streak reset. Select Restore → Last Reset in Teams to recover it.')
+  notify('Streak reset. Select Restore → Last reset in Teams to recover it.')
 }
 // Match the community service's contributor restrictions.
 function validContributor(name){
@@ -3548,8 +3548,8 @@ async function streakImage(columns,part,pages,valid,groups){
 function exportStreak(){
   const entries=state.teams.map((t,i)=>({t,i,size:t.keys.filter(Boolean).length})).filter(e=>e.size).sort(compareTeams)
   const arenas=[...new Set(state.rotation)].filter(b=>b!=='Unassigned')
-  if(!entries.some(e=>arenas.includes(e.t.boss)))return openEditor('<h2>Export Streak PNG</h2><p>Add a team to the current rotation first.</p>')
-  openEditor('<h2>Export Streak PNG</h2>'+
+  if(!entries.some(e=>arenas.includes(e.t.boss)))return openEditor('<h2>Export streak PNG</h2><p>Add a team to the current rotation first.</p>')
+  openEditor('<h2>Export streak PNG</h2>'+
     '<p><label><input type="checkbox" id="pngDone"> Completed teams only</label></p>'+
     '<div hidden><label>Number of images <select id="pngCount"></select></label></div>'+
     '<div id="pngPages" class="recovery"></div><div id="pngResult" aria-live="polite"></div>')
