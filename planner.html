@@ -3468,13 +3468,18 @@ async function streakImage(columns,part,pages,valid,groups){
     for(const c of columns){
       const mid=start+c.across*250
       if(start>0&&columns.length>1){
-        ctx.fillStyle='#729c99'
-        ctx.fillRect(start-2,116,4,height-136)
+        ctx.fillStyle='#14645f'
+        ctx.fillRect(start-4,116,8,height-136)
       }
       // Keep team dividers lighter than arena boundaries and below the headings.
-      ctx.fillStyle='rgba(114,156,153,0.45)'
+      ctx.fillStyle='rgba(128,128,128,0.48)'
+      const bottom=202+Math.ceil(c.slice.length/c.across)*150-22
       for(let col=1;col<c.across;col++){
-        ctx.fillRect(start+col*500-2,202,4,Math.ceil(c.slice.length/c.across)*150-22)
+        for(let y=206;y<=bottom-4;y+=18){
+          ctx.beginPath()
+          ctx.arc(start+col*500,y,3,0,2*Math.PI)
+          ctx.fill()
+        }
       }
       start+=c.across*500
       label(c.boss,mid,145,35,450)
