@@ -3520,8 +3520,9 @@ function exportStreak(){
   if(!entries.some(e=>arenas.includes(e.t.boss)))return openEditor('<h2>Export Streak PNG</h2><p>Add a team to the current rotation first.</p>')
   openEditor('<h2>Export Streak PNG</h2>'+
     '<p><label><input type="checkbox" id="pngDone"> Completed teams only</label></p>'+
+    '<div hidden><label>Number of images <select id="pngCount"></select></label></div>'+
     '<div id="pngPages" class="recovery"></div><div id="pngResult" aria-live="polite"></div>')
-  const done=$('#pngDone'),nav=$('#pngPages'),result=$('#pngResult')
+  const count=$('#pngCount'),done=$('#pngDone'),nav=$('#pngPages'),result=$('#pngResult')
   let generation=0,url
   function release(){
     generation++
@@ -3535,37 +3536,44 @@ function exportStreak(){
     const valid=()=>token===generation&&modal.open&&result.isConnected
     const groups=arenas.map(boss=>({
       boss,teams:entries.map(e=>e.t).filter(t=>t.boss===boss&&(!done.checked||t.status===2))
-    })).filter(c=>c.teams.length)
-    // Wrap after 22 teams. Only split extremely long streaks to keep portraits legible.
-    const sheets=[],limit=132
-    for(let j=0;j<Math.max(...groups.map(c=>c.teams.length));j+=limit){
-      const sheet=[]
-      for(const c of groups){
-        const slice=c.teams.slice(j,j+limit)
-        if(slice.length)sheet.push({...c,slice,across:Math.min(4,Math.ceil(slice.length/22))})
-      }
-      sheets.push(sheet)
+    }))
+    const busiest=Math.max(0,...groups.map(c=>c.teams.length))
+    const maximum=Math.max(1,Math.ceil(busiest/50))
+    count.closest('div').hidden=maximum===1
+    if(count.options.length!==maximum){
+      const selected=Math.min(maximum,Number(count.value)||1)
+      count.replaceChildren(...Array.from({length:maximum},(_,i)=>new Option(i+1,i+1)))
+      count.value=selected
     }
+    const pages=Number(count.value)
+    // Give earlier pages one extra team when an arena doesn't divide evenly.
+    const columns=groups.map(c=>{
+      const size=Math.floor(c.teams.length/pages),extra=c.teams.length%pages
+      const start=part*size+Math.min(part,extra)
+      const slice=c.teams.slice(start,start+size+(part<extra?1:0))
+      const across=Math.max(1,Math.min(4,Math.ceil(c.teams.length/(pages*25))))
+      return {...c,slice,across}
+    })
     nav.replaceChildren()
-    if(!sheets.length){result.textContent='No completed teams in this rotation.';return}
-    if(sheets.length>1){
-      nav.innerHTML='<button>Previous</button> '+(part+1)+' / '+sheets.length+' <button>Next</button>'
+    if(!busiest){result.textContent='No completed teams in this rotation.';return}
+    if(pages>1){
+      nav.innerHTML='<button>Previous</button> '+(part+1)+' / '+pages+' <button>Next</button>'
       nav.firstChild.disabled=part===0
-      nav.lastChild.disabled=part===sheets.length-1
+      nav.lastChild.disabled=part===pages-1
       nav.firstChild.onclick=()=>render(part-1)
       nav.lastChild.onclick=()=>render(part+1)
     }
     result.textContent='Preparing portraits…'
     try{
-      const blob=await streakImage(sheets[part],part,sheets.length,valid,groups)
+      const blob=await streakImage(columns,part,pages,valid,groups)
       if(!valid())return
       if(!blob)throw Error('PNG unavailable')
       url=URL.createObjectURL(blob)
       const link=document.createElement('a'),preview=new Image()
       link.href=preview.src=url
       const name=(state.playerName||'').trim()
-      link.download=[name?name+"'s":'','Gauntlet-Streak',sheets.length>1?part+1:''].filter(Boolean).join('-').replace(/[\\/:*?"|]/g,'_')+'.png'
-      link.textContent=sheets.length>1?'Download PNG · Page '+(part+1):'Download PNG'
+      link.download=[name?name+"'s":'','Gauntlet-Streak',pages>1?part+1:''].filter(Boolean).join('-').replace(/[\\/:*?"|]/g,'_')+'.png'
+      link.textContent=pages>1?'Download PNG · Page '+(part+1):'Download PNG'
       preview.alt='Streak preview'
       preview.style.cssText='display:block;width:100%;margin-top:16px'
       result.replaceChildren(link,preview)
@@ -3575,7 +3583,7 @@ function exportStreak(){
       result.lastChild.onclick=()=>render(part)
     }
   }
-  done.onchange=()=>render()
+  count.onchange=done.onchange=()=>render()
   render()
 }
 function exportPlan(){
