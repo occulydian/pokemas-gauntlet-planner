@@ -2911,6 +2911,45 @@ async function retrieveSolos(boss){
     if(tab===6&&soloArenas().includes(boss))showSolos()
   }
 }
+// Request a separate browsing context during the tap, before following any redirects.
+document.addEventListener('click',event=>{
+  const link=event.target.closest?.('.clearLinks a, .quickLink a, .savedLinks a')
+  if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+  if(!navigator.maxTouchPoints&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches)return
+  event.preventDefault()
+  if(!['https:','http:'].includes(link.protocol))return
+  let page
+  try{
+    page=window.open('about:blank','_blank')
+    if(page&&page!==window&&!page.closed){
+      page.opener=null
+      page.location.replace(link.href)
+      return
+    }
+  }catch{
+    if(page&&page!==window)page.close()
+  }
+  // Never navigate the planner away when a browser blocks new tabs.
+  const dialog=document.createElement('dialog')
+  dialog.innerHTML='<p>Your browser couldn’t open a new tab. Copy the link to open it separately.</p>'+
+    '<input readonly aria-label="Link" style="width:100%;font-size:16px"><p><button>Copy link</button> <button>Close</button></p>'
+  const input=dialog.querySelector('input'),[copy,close]=dialog.querySelectorAll('button')
+  input.value=link.href
+  copy.onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(input.value)
+      dialog.close()
+    }catch{
+      input.focus()
+      input.select()
+      copy.textContent='Select and copy the link above'
+    }
+  }
+  close.onclick=()=>dialog.close()
+  dialog.onclose=()=>dialog.remove()
+  document.body.append(dialog)
+  dialog.showModal()
+})
 function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
   return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
