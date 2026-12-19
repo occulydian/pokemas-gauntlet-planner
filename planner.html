@@ -150,7 +150,6 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .teamCard .slots{grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;grid-auto-rows:110px;max-width:408px;margin-inline:auto}
 .teamCard .slotBox .face{width:100%}
 .teamCard .saveTeam{min-width:76px}
-.newTeam .saveTeam:enabled{background:var(--link);color:var(--surface);border-radius:7px}
 .links{padding:2px}
 .links>*{font-size:12px;min-width:0;text-align:center;min-height:36px;line-height:24px}
 .note{overflow-wrap:anywhere;margin:6px;font-size:13px;white-space:pre-wrap}
@@ -249,6 +248,7 @@ article>.face{width:64px;height:64px}
 .links{display:flex;justify-content:space-between;gap:0}
 .links .loadSaved{width:25%}
 .battleTools{display:contents}
+.battle .battleTools>*{flex:1;min-width:0}
 .links button{padding-inline:0;line-height:1.2}
 .markUsed{display:flex;justify-content:center;align-items:center;gap:5px;cursor:pointer;min-height:44px;font-weight:650}
 .markUsed input{margin:0;width:19px;height:19px;accent-color:#203e60}
@@ -2265,7 +2265,8 @@ function battle(t,i,n){
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+n)+'">•••</button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
     (t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
-    '<div class="links"><div class="battleTools"><label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(t.keys.some(Boolean)?'':'disabled')+'> Used</label>'+quickLinks(t)+'</div><button class="loadSaved">Load saved</button></div></section>'
+    '<div class="links"><div class="battleTools"><label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(t.keys.some(Boolean)?'':'disabled')+'> Used</label>'+quickLinks(t)+'</div>'+
+    (creating?'<button class="loadSaved">Load saved</button>':'')+'</div></section>'
 }
 function validOrder(order){
   return Array.isArray(order)&&order.length===3&&targets.every(n=>order.includes(n))
@@ -3287,8 +3288,7 @@ function teams(){
       focusBoss(t.boss)
       save();teams()
     }
-    el.querySelector('.loadSaved').disabled=t.boss==='Unassigned'
-    el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
+    if(creating)el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
     attachQuickLinks(el,()=>editRun(t))
     el.querySelector('.edit').onclick=()=>editRun(t)
     el.querySelectorAll('.slot').forEach((btn,j)=>btn.onclick=()=>isOwned(byKey.get(t.keys[j]))?editMember(t,j):picker(t,j))
