@@ -83,7 +83,8 @@ nav [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px #008875}
 .card .line{width:100%;margin-top:auto}
 .tag{display:inline-block;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:650;color:var(--link);background:var(--soft)}
 .tag.alt{color:var(--amber);background:var(--warning)}
-#notice:not(:empty){padding:12px;margin-top:12px;background:var(--warning);border-radius:10px}
+#notice>div{display:flex;align-items:center;gap:8px;padding:12px;margin-top:12px;background:var(--warning);border-radius:10px;overflow-wrap:anywhere}
+#notice button{flex:none;margin:-8px -8px -8px auto;width:44px;height:44px;padding:0;background:transparent;border:0;font-size:22px}
 footer{margin:40px 0;padding:18px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 #forget,a{color:var(--link);text-decoration:underline}
 html:has(dialog[open],#mainMenu[open]){overflow:hidden;overscroll-behavior:none}
@@ -589,7 +590,30 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 const $ = s => document.querySelector(s)
 const esc = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const tag = (s,alt=false) => '<span class="tag'+(alt?' alt':'')+'">'+esc(s)+'</span>'
-const notify = s => $('#notice').textContent=s
+// Errors stay visible until dismissed, even when a later operation succeeds.
+function notify(message,temporary=false){
+  const area=$('#notice')
+  if(!message){area.replaceChildren();return}
+  if(temporary)area.querySelector('.confirmationNotice')?.remove()
+  else if([...area.querySelectorAll('span')].some(el=>el.textContent===message))return
+  const row=document.createElement('div')
+  const text=document.createElement('span')
+  text.textContent=message
+  row.append(text)
+  if(temporary){
+    row.className='confirmationNotice'
+    setTimeout(()=>row.remove(),5000)
+  }else{
+    const close=document.createElement('button')
+    close.type='button'
+    close.textContent='×'
+    close.setAttribute('aria-label','Dismiss notification')
+    close.onclick=()=>row.remove()
+    row.append(close)
+  }
+  area.append(row)
+}
+const confirmationNotice=message=>notify(message,true)
 const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer','Solos','Community Duo Clears']
 const simpleRole=role=>/strike/i.test(role)?'Strike':role
 const eggSkills=catalog.eggSkills||{}
@@ -712,7 +736,7 @@ async function recover(kind){
     const {teams,skippedSolos,rotation}=point.data
     state={...state,teams,skippedSolos,rotation}
     modal.close()
-    notify('Gauntlet restored.')
+    confirmationNotice('Gauntlet restored.')
   }else{
     state=point.data
     delete state.drafts
@@ -935,7 +959,7 @@ $('#allRoster').onclick=async()=>{
   if(!await ask(kind==='eggRoster'?'Make all Eggmon roles available?':'Use all sync pairs at base investment? Your teams will stay in place.','Use all'))return
   if(!checkpoint('reset roster'))return
   state[kind]=null
-  notify('All '+(kind==='eggRoster'?'Eggmons':'sync pairs')+' available.')
+  confirmationNotice('All '+(kind==='eggRoster'?'Eggmons':'sync pairs')+' available.')
   save();switchTab(kind==='eggRoster'?1:0)
 }
 const menu=$('#mainMenu')
@@ -961,7 +985,7 @@ $('#file').onchange=async e=>{
     if((state[kind]||state.teams.length||state.library?.length)&&!checkpoint('tracker import'))return
     if(!egg)state.extraCards=catalog.pairs.filter(x=>!originalKeys.has(x.key)&&roster[x.key]).map(x=>x.data)
     state[kind]=roster
-    notify('Loaded '+(result.count||Object.keys(roster).length)+(egg?' Eggmons. Gray roles are unavailable.':' sync pairs.')+(skipped.length?' Skipped '+skipped.length+' · '+skipped.slice(0,10).join(', ')+(skipped.length>10?' …':''):''))
+    notify('Loaded '+(result.count||Object.keys(roster).length)+(egg?' Eggmons. Gray roles are unavailable.':' sync pairs.')+(skipped.length?' Skipped '+skipped.length+' · '+skipped.slice(0,10).join(', ')+(skipped.length>10?' …':''):''),!skipped.length&&!missing.length)
     save();switchTab(egg?1:0)
   }catch(err){notify(err.message)}
   finally{e.target.value=''}
@@ -1889,7 +1913,7 @@ function saveToLibrary(t,existing=false){
     else if(index>=0)state.library[index]=copy
     else state.library.push(copy)
     modal.close()
-    notify('Saved “'+copy.title+'” in Saved Teams.')
+    confirmationNotice('Saved “'+copy.title+'” in Saved Teams.')
     save();render()
   }
 }
@@ -1927,7 +1951,7 @@ async function loadTeam(t,into){
   }else state.teams.push(copy)
   focusBoss(copy.boss)
   modal.close()
-  notify('Loaded “'+t.title+'” for '+copy.boss+'.')
+  confirmationNotice('Loaded “'+t.title+'” for '+copy.boss+'.')
   save();switchTab(3)
   document.querySelector('[data-row="'+state.teams.indexOf(copy)+'"]').scrollIntoView({block:'nearest'})
 }
@@ -1976,7 +2000,7 @@ function displaySaved(container,search,into){
       if(!await ask('Delete “'+t.title+'” from Saved Teams? Active battles will stay unchanged.','Delete'))return
       if(!checkpoint('saved team deletion','undo'))return
       state.library.splice(state.library.indexOf(t),1)
-      notify('Saved team deleted.');save();render()
+      confirmationNotice('Saved team deleted.');save();render()
     }
   })
 }
@@ -2075,7 +2099,6 @@ $('#sharedFile').onchange=async e=>{
     catch{return notify('Could not store these shared teams. Check browser storage.')}
     sharedRows=rows
     resetSharedFilters()
-    notify('')
     if(tab===4&&viewingShared)showShared()
   }catch{notify('Could not read this plan. Use an original Companion CSV with known pairs and valid links.')}
   finally{button.disabled=$('#sharedClear').disabled=false}
@@ -2084,7 +2107,6 @@ $('#sharedClear').onclick=()=>{
   try{localStorage.removeItem(sharedKey)}catch{return notify('Could not clear the shared teams.')}
   sharedRows=[]
   resetSharedFilters()
-  notify('')
   showShared()
 }
 
@@ -2345,7 +2367,7 @@ async function resetGauntlet(){
   const rotation=$('#resetRotation').checked?Array(3).fill('Unassigned'):state.rotation
   const hasDraft=Object.values(newTeams).some(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   if(!state.teams.length&&!hasDraft&&!state.skippedSolos?.length&&rotation.every((b,i)=>b===state.rotation[i])){
-    notify('Nothing to reset.')
+    confirmationNotice('Nothing to reset.')
     return
   }
   const next={...state,teams:[],skippedSolos:[],rotation}
@@ -2360,7 +2382,7 @@ async function resetGauntlet(){
   active=0
   foldedSolos.clear()
   teams()
-  notify('Streak reset. Select Restore → Last reset in Teams to recover it.')
+  confirmationNotice('Streak reset. Select Restore → Last reset in Teams to recover it.')
 }
 // Match the community service's contributor restrictions.
 function validContributor(name){
@@ -2499,7 +2521,7 @@ function shareDuo(t){
       communityRows=null
       communityError=false
       if(form.isConnected&&modal.open)modal.close()
-      notify('Clear submitted · Unverified')
+      confirmationNotice('Clear submitted · Unverified')
       if(tab===7)showCommunity()
     }catch{
       message.textContent='Could not confirm submission. Refresh Community Duo Clears before retrying.'
@@ -3059,7 +3081,7 @@ function showSolos(){
     state.teams.push(newTeam(boss))
     assignPair(state.teams.length-1,x.key)
     showSolos()
-    notify('Added '+x.name+' to '+boss+'.')
+    confirmationNotice('Added '+x.name+' to '+boss+'.')
   })
 }
 function hasTeamDetails(t){
@@ -3840,7 +3862,7 @@ async function restore(event){
     localStorage.removeItem(recoveryKey('undo'))
     if(full)addMissing(state.extraCards)
     setup();switchTab(tab)
-    notify(migration?'CSV restored, including rotation and target order.':full?'CSV restored. Both rosters, battles and Saved Teams were loaded. Settings were kept.':'Plan restored.')
+    confirmationNotice(migration?'CSV restored, including rotation and target order.':full?'CSV restored. Both rosters, battles and Saved Teams were loaded. Settings were kept.':'Plan restored.')
   }catch{notify('Could not restore. Choose an original full CSV backup or a legacy plan JSON with its matching roster. Older CSV reports cannot be restored.')}
 }
 setup()
