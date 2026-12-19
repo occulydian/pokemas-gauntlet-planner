@@ -61,7 +61,7 @@ assert.equal(main.rows[1].length,21)
 assert.equal(ctx.doGet().length,3)
 assert.equal(ctx.doGet()[1][21],'Unverified')
 assert.equal(ctx.doGet()[2][21],'Verified')
-for(const bad of [{credit:' =IMPORTXML()'},{units:[]},{units:[data.units[0],data.units[0]]},{boss:'Unknown'},
+for(const bad of [{credit:'a'.repeat(21)},{grid:data.grid+'a'.repeat(500)},{video:data.video+'?t='+'1'.repeat(250)},{credit:' =IMPORTXML()'},{units:[]},{units:[data.units[0],data.units[0]]},{boss:'Unknown'},
  {video:'https://x.com.evil.org/a/status/123'},{video:'https://www.youtube.com/redirect?v=abcdefghijk'},
  {grid:'https://pokemon.brybry.ch/masters/duo.html?pair=123'},{grid:'https://pomatools.github.io@evil.org/#/team?v0=123456'}])
  assert(send({...data,...bad}).error)

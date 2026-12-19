@@ -301,11 +301,11 @@ article>.face{width:64px;height:64px}
 .savedLinks,.savedActions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .savedActions button{padding:10px}
 .deleteSaved{color:var(--danger)}
-#savedName,#savedSearch,.sourceTeam{width:100%;margin:6px 0}
+#savedSearch,.sourceTeam{width:100%;margin:6px 0}
 #savedChoices{display:grid;gap:12px;margin-top:12px}
 @media(max-width:650px){
  nav button{max-width:23%;line-height:1.2;padding:10px 1px;min-height:54px}
- #savedSearch,#savedName{font-size:16px}
+ #savedSearch{font-size:16px}
 }
 @media(max-width:380px){
  .links>*{font-size:11px}
@@ -559,11 +559,11 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <input id="sharedFile" type="file" accept=".csv,text/csv" hidden>
 <small>View battles from a Companion CSV on this device. Your teams and roster stay separate.</small>
 <div id="sharedFilters" hidden>
-<input id="sharedSearch" type="search" placeholder="Search sync pairs" aria-label="Search shared sync pairs">
+<input id="sharedSearch" type="search" maxlength="50" placeholder="Search sync pairs" aria-label="Search shared sync pairs">
 <select id="sharedArena" aria-label="Filter shared battles by arena"></select>
 <label class="markUsed"><input type="checkbox" id="sharedDone">Completed only</label>
 </div></section>
-<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label></div><div class="pairSort" id="rosterSort" hidden></div></div>
+<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label></div><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section>
 <div id="teamOrder" hidden>
   <div class="teamSort"><select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
@@ -1850,11 +1850,27 @@ function savedSummary(t){
   return t.keys.filter(Boolean).map(k=>byKey.get(k)?.name||'Unavailable pair').join(' · ')
 }
 const linkNames=['Grids','Reference']
+const teamLimits={Grids:500,Reference:250,note:500}
+function exceedsTeamLimits(team){
+  return Object.entries(teamLimits).some(([key,max])=>team[key]?.length>max)
+}
+// A truncated URL may still look valid. Reject oversized pastes before native clipping.
+document.addEventListener('paste',event=>{
+  const field=event.target
+  if(!field.matches?.('article input[maxlength]:not([type=search]),article textarea[maxlength]')||!event.clipboardData)return
+  const text=event.clipboardData.getData('text/plain')
+  const selected=field.selectionEnd-field.selectionStart
+  if(field.value.length-selected+text.length<=field.maxLength)return
+  event.preventDefault()
+  field.setCustomValidity('Paste cancelled. Maximum length is '+field.maxLength+' characters.')
+  field.reportValidity()
+  field.setCustomValidity('')
+})
 function linkFields(team,prefix=''){
   return linkNames.map(k=>'<div class="linkField"><label for="'+prefix+k+'">'+k+'</label>'+
     '<button type="button" data-clip="copy" aria-label="Copy '+k+'">Copy</button>'+
     '<button type="button" data-clip="paste" aria-label="Paste '+k+'">Paste</button>'+
-    '<input type="url" pattern="https?://.+" placeholder="https://" id="'+prefix+k+'" value="'+esc(team[k]||'')+'">'+
+    '<input type="url" maxlength="'+teamLimits[k]+'" pattern="https?://.+" placeholder="https://" id="'+prefix+k+'" value="'+esc(team[k]||'')+'">'+
     '<small role="status"></small></div>').join('')
 }
 function normalizeTeamLink(value){
@@ -1868,6 +1884,26 @@ async function readLink(){
   return text.replace(/^https?:/i,scheme=>scheme.toLowerCase())
 }
 function attachFields(){
+  const notes=$('article textarea')
+  const counter=document.createElement('small')
+  notes.after(counter)
+  notes.oninput=()=>{
+    counter.hidden=notes.value.length<notes.maxLength*.8
+    counter.textContent=notes.value.length+' / '+notes.maxLength
+  }
+  notes.oninput()
+  // Existing longer backup values can stay unchanged, but new edits must fit.
+  $('article form').addEventListener('submit',event=>{
+    for(const field of event.currentTarget.querySelectorAll('[maxlength]')){
+      if(field.value.length<=field.maxLength||field.value===field.defaultValue)continue
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      field.setCustomValidity('Use up to '+field.maxLength+' characters.')
+      field.reportValidity()
+      field.setCustomValidity('')
+      return
+    }
+  })
   document.querySelectorAll('article .linkField').forEach(field=>{
     const input=field.querySelector('input'),message=field.querySelector('small')
     const copy=field.querySelector('[data-clip=copy]')
@@ -1888,6 +1924,7 @@ function attachFields(){
           const text=await readLink()
           if(!field.isConnected||input.value!==before)return
           if(!text){message.textContent='Copy one HTTP or HTTPS link first.';return}
+          if(text.length>input.maxLength){message.textContent='Link exceeds '+input.maxLength+' characters.';return}
           input.value=text
           input.oninput()
           message.textContent='Pasted. Save to keep changes.'
@@ -1919,16 +1956,16 @@ function saveToLibrary(t,existing=false){
   if(!t.keys.some(Boolean))return
   const title=existing?t.title:t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')
   openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2><p>'+esc(savedSummary(t))+'</p>'+
-    '<form><label>Team name<input id="savedName" required maxlength="120" pattern=".*\\S.*" value="'+esc(title.slice(0,120))+'"></label>'+
+    '<form>'+
     linkFields(t,'saved')+
-    '<label>Notes<textarea id="savedNote">'+esc(t.note||'')+'</textarea></label>'+
+    '<label>Notes<textarea maxlength="500" id="savedNote">'+esc(t.note||'')+'</textarea></label>'+
     '<button class="primary">Save team</button></form>')
   attachFields()
   $('article form').onsubmit=async e=>{
     e.preventDefault()
     const copy=structuredClone(t)
     delete copy.customRank
-    copy.title=$('#savedName').value.trim()
+    copy.title=existing?title:title.slice(0,120)
     copy.status=1
     copy.note=$('#savedNote').value
     for(const k of ['Grids','Reference'])copy[k]=$('#saved'+k).value
@@ -2044,6 +2081,7 @@ function sharedBattles(text){
   const readTeam=teamReader(check,byKey,true)
   return plan.teams.map(raw=>{
     const t=readTeam(raw,new Set())
+    if(exceedsTeamLimits(t))throw new RangeError('Shared team exceeds the limits of 500 grid, 250 video or 500 note characters.')
     delete t.customRank
     for(const key of t.keys.filter(Boolean)){
       const x=byKey.get(key)
@@ -2127,7 +2165,7 @@ $('#sharedFile').onchange=async e=>{
     sharedRows=rows
     resetSharedFilters()
     if(tab===4&&viewingShared)showShared()
-  }catch{notify('Could not read this plan. Use an original Companion CSV with known pairs and valid links.')}
+  }catch(error){notify(error instanceof RangeError?error.message:'Could not read this plan. Use an original Companion CSV with known pairs and valid links.')}
   finally{button.disabled=$('#sharedClear').disabled=false}
 }
 $('#sharedClear').onclick=()=>{
@@ -2172,7 +2210,7 @@ function savedTeams(){
   }else refresh()
 }
 function chooseSaved(t){
-  openEditor('<h2>Load saved team</h2><p>Loading into '+esc(t.boss)+' keeps this opponent.</p><input type="search" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><select id="loadFilters" aria-label="Filter saved teams by arena"></select><div id="savedChoices"></div>')
+  openEditor('<h2>Load saved team</h2><p>Loading into '+esc(t.boss)+' keeps this opponent.</p><input type="search" maxlength="50" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><select id="loadFilters" aria-label="Filter saved teams by arena"></select><div id="savedChoices"></div>')
   const search=$('#savedSearch')
   const refresh=()=>displaySaved($('#savedChoices'),search,t)
   search.oninput=searchHandler(refresh)
@@ -2358,7 +2396,7 @@ function renderCommander(){
 $('#commander').onclick=()=>{
   openEditor('<h2>Gauntlet Commander</h2>'+
     (state.commanderKey?'<button id="removeCommander">Remove commander</button>':'')+
-    '<input type="search" id="commanderSearch" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon">'+
+    '<input type="search" maxlength="50" id="commanderSearch" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon">'+
     '<div id="commanderChoices"></div><button id="commanderMore" hidden>Show more</button>')
   const search=$('#commanderSearch'),choices=$('#commanderChoices'),more=$('#commanderMore')
   const pairs=[...catalog.pairs].sort((a,b)=>a.name.localeCompare(b.name))
@@ -2416,13 +2454,13 @@ async function resetGauntlet(){
 }
 // Match the community service's contributor restrictions.
 function validContributor(name){
-  return name.length<=48&&!/^[=+@'-]|[\x00-\x1f\x7f<>\u202a-\u202e\u2066-\u2069]/.test(name)
+  return name.length<=20&&!/^[=+@'-]|[\x00-\x1f\x7f<>\u202a-\u202e\u2066-\u2069]/.test(name)
 }
 function settings(){
   const orders=['123','132','213','231','312','321']
   openEditor('<h2>Companion settings</h2>'+
-    '<label>Your name (optional)<input id="playerName" type="text" maxlength="48" autocomplete="off" aria-describedby="nameInfo"></label>'+
-    '<small id="nameInfo" role="status">Used for public clear credits and CSV filenames.</small>'+
+    '<label>Your name (optional)<input id="playerName" type="text" maxlength="20" autocomplete="off" aria-describedby="nameInfo"></label>'+
+    '<small id="nameInfo" role="status">Up to 20 characters. Used for public clear credits and CSV filenames.</small>'+
     '<div class="themeControl"><input type="checkbox" id="darkMode" aria-labelledby="darkModeText"><span id="darkModeText">Dark mode</span></div><div class="themeControl"><input type="checkbox" id="showCommander" aria-labelledby="showCommanderText"><span id="showCommanderText">Display Gauntlet Commander</span></div><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
@@ -2434,7 +2472,7 @@ function settings(){
   playerName.oninput=()=>{
     const name=playerName.value.trim()
     const valid=validContributor(name)
-    info.textContent=valid?hint:'Invalid name. Avoid leading symbols and angle brackets. The previous setting will be kept.'
+    info.textContent=valid?hint:'Use up to 20 characters. Avoid leading symbols and angle brackets. The previous setting will be kept.'
     playerName.setAttribute('aria-invalid',String(!valid))
   }
   playerName.onchange=()=>{
@@ -2520,9 +2558,9 @@ function shareDuo(t){
     '<p>'+mark+' Grid and video links are required.</p>'+
     '<p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
     '<div class="shareSummary">'+summary+'</div>'+
-    '<label>Contributor name (optional)<input maxlength="48" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
-    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="url" required maxlength="4096" name="grid" value="'+esc(clearLink(t.Grids,'grid'))+'"></label>'+
-    '<label>Video · YouTube or X post '+mark+'<input type="url" required maxlength="4096" name="video" value="'+esc(clearLink(t.Reference,'video'))+'"></label>'+
+    '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
+    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="url" required maxlength="500" name="grid" value="'+esc(clearLink(t.Grids,'grid'))+'"></label>'+
+    '<label>Video · YouTube or X post '+mark+'<input type="url" required maxlength="250" name="video" value="'+esc(clearLink(t.Reference,'video'))+'"></label>'+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button')
@@ -2532,8 +2570,9 @@ function shareDuo(t){
     if(!communityEndpoint||button.disabled)return
     const fields=new FormData(form)
     const credit=fields.get('credit').trim()||'Anonymous'
+    if(fields.get('grid').length>500||fields.get('video').length>250)return message.textContent='Use up to 500 characters for grids and 250 for videos.'
     const grid=clearLink(fields.get('grid').trim(),'grid'),video=clearLink(fields.get('video').trim(),'video')
-    if(!validContributor(credit))return message.textContent='Enter a contributor name without leading symbols.'
+    if(!validContributor(credit))return message.textContent='Use up to 20 characters without leading symbols.'
     if(!grid)return message.textContent='Paste an HTTPS Brybry build or PoMaTools team or grid link.'
     if(!video)return message.textContent='Paste an HTTPS YouTube video or X post link.'
     if(units.some(u=>'level' in u&&(!Number.isInteger(u.level)||u.level<1||u.level>10)))
@@ -3416,7 +3455,7 @@ function openEditor(html){
 function finish(){save();modal.close();teams()}
 function picker(t,j){
   if(t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
-  openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2>'+'<input type="search" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div>')
+  openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2>'+'<input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div>')
   if(t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
     $('article').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
@@ -3536,7 +3575,7 @@ function editRun(t){
   openEditor('<h2>'+(creating?'Edit new team':'Edit battle')+'</h2><form>'+
     (creating?'':'<label>Opponent<select id="opponent">'+options([...new Set(state.rotation)].filter(b=>b!=='Unassigned'||b===t.boss),t.boss)+'</select></label>')+
     linkFields(t)+
-    '<label>Notes<textarea id="note">'+esc(t.note||'')+'</textarea></label>'+
+    '<label>Notes<textarea maxlength="500" id="note">'+esc(t.note||'')+'</textarea></label>'+
     '<button class="primary">Save</button> <button type="button" id="delete">'+(creating?'Clear draft':'Delete team')+'</button></form>')
   attachFields()
   $('#delete').onclick=async()=>{
@@ -3908,7 +3947,9 @@ async function restore(event){
       full?
       'Replace both rosters, battles and Saved Teams? Settings will stay unchanged. This CSV contains '+teams.length+' battles and '+library.length+' saved teams.':
       'Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
-    if(!await ask(message,'Restore'))return
+    const warning=[...teams,...library,...Object.values(drafts)].some(exceedsTeamLimits)?
+      ' Some fields exceed current limits. Restore their full contents?':''
+    if(!await ask(message+warning,'Restore'))return
     const next={...state,teams,library}
     if(full)Object.assign(next,{roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
     else next.rotation=plan.rotation

@@ -131,11 +131,11 @@ function doGet(){
 }
 function submissionRow(data){
   const {boss,credit,units}=data
-  if(!arenas.includes(boss)||typeof credit!=='string'||!credit.trim()||credit.length>48||
+  if(!arenas.includes(boss)||typeof credit!=='string'||!credit.trim()||credit.length>20||
     /^[=+@'-]/.test(credit.trim())||/[\x00-\x1f\x7f<>\u202a-\u202e\u2066-\u2069]/.test(credit))return
   if(!Array.isArray(units)||units.length!==2)return
   const grid=clearLink(data.grid,'grid'),video=clearLink(data.video,'video')
-  if(!grid||!video)return
+  if(!grid||!video||data.grid.length>500||data.video.length>250)return
   const ids=new Set(),fields=[]
   for(const u of units){
     if(!u||typeof u.key!=='string'||!Object.prototype.hasOwnProperty.call(cards,u.key))return
