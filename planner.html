@@ -437,8 +437,10 @@ dialog,textarea{background:var(--surface)}
   align-items:start;justify-items:center;text-align:center;gap:0;min-width:0;overflow-wrap:anywhere;
   padding:10px 4px;border-left:1px solid var(--line);font-size:14px}
 .mCell .arenaName{grid-row:1;display:none}
-.mCell button.soloNotes{grid-row:1;align-self:start;display:grid;grid-template-columns:minmax(0,auto) 18px;justify-content:center;align-items:start;gap:3px;width:100%;min-height:40px;margin:0;padding:0 0 4px;border:0;background:transparent;font-size:inherit}
-.soloNotes svg{width:18px;height:18px;flex:none}
+.mCell .soloTitle,.mCell button.soloNotes{grid-row:1;align-self:start;position:relative;width:100%;min-height:40px;margin:0;padding:0;border:0;background:transparent;color:var(--link);font-size:inherit;font-weight:650;line-height:18px;container-type:inline-size}
+.mCell button.soloNotes{display:flex;justify-content:center;align-items:flex-start;padding-right:20px}
+.soloNotes svg{position:absolute;right:0;top:0;width:18px;height:18px}
+.soloNotes span{font-size:clamp(10px,calc(155cqi / var(--letters)),1em)}
 .soloAdvice{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;overflow-wrap:anywhere}
 .soloAdvice p{white-space:pre-wrap;margin:8px 0 0}
 .soloDifficulty{font-size:21px;margin-bottom:6px}
@@ -3068,9 +3070,12 @@ function showSolos(){
         arenas.map(boss=>{
           const clear=byBoss.get(boss)
           if(!clear)return '<div class="mCell"><span class="arenaName">'+esc(boss)+'</span><em>—</em></div>'
-          const start='<div class="mCell"><button class="soloNotes" aria-haspopup="dialog" aria-label="Notes for '+esc(pair.name)+' · '+esc(boss)+'">'+
-            esc(boss)+'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+
-            '<rect x="4" y="4" width="16" height="18" rx="2"/><path d="M8 2v4m8-4v4M8 11h8m-8 4h8m-8 4h4"/></svg></button>'
+          const hasNotes=[clear,clear.lowerClear].some(c=>c?.difficulty||c?.advice)
+          const start='<div class="mCell">'+(hasNotes?
+            '<button class="soloNotes" data-card="'+cards.length+'" aria-haspopup="dialog" aria-label="Notes for '+esc(pair.name)+' · '+esc(boss)+'">'+
+            '<span style="--letters:'+boss.length+'">'+esc(boss)+'</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+
+            '<rect x="4" y="4" width="16" height="18" rx="2"/><path d="M8 2v4m8-4v4M8 11h8m-8 4h8m-8 4h4"/></svg></button>':
+            '<span class="soloTitle">'+esc(boss)+'</span>')
           cards.push({boss,pair,clear})
           return start+clearInfo(clear)+'<button class="addSolo" aria-label="Add '+esc(pair.name)+' · '+esc(boss)+'">Add</button></div>'
         }).join('')+'</div>').join('')+'</div>'
@@ -3097,7 +3102,7 @@ function showSolos(){
     save();showSolos()
   })
   $('#retrieve').onclick=()=>{arenas.forEach(retrieveSolos);showSolos()}
-  board.querySelectorAll('.soloNotes').forEach((button,i)=>button.onclick=()=>showSoloNotes(cards[i]))
+  board.querySelectorAll('.soloNotes').forEach(button=>button.onclick=()=>showSoloNotes(cards[button.dataset.card]))
   board.querySelectorAll('.addSolo').forEach((button,i)=>button.onclick=()=>{
     const {boss,pair:x}=cards[i]
     if(assignments().has(x.id)||!isOwned(x))return
