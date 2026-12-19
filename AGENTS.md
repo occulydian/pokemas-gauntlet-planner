@@ -20,3 +20,9 @@ GitHub Pages serves the root of the `gh-pages` branch at https://occulydian.gith
 ## Gauntlet controls
 - Reset Gauntlet belongs beside Export CSV and Restore backup in Teams and uses the single local undo slot. Confirm first and default to retaining the rotation. Undo restores only battles, drafts, rotation and solo skips. Keep Clear local data separate.
 - The single Ignore roster investment checkbox applies across the rotation. Rank by lowest documented investment when enabled. Continue enforcing imported ownership, assignments and skips. With no roster the opt-in viewer browses all pairs.
+
+## Faster reopening
+- Keep sw.js beside the mirrored HTML files. Only cache the standalone app and requested Tracker PNGs. Preserve fresh release checks, offline fallback and compatibility without a service worker. Never cache submissions, personal files or unrelated GitHub Pages paths.
+- Public solo and duo responses use separate feed keys in the existing IndexedDB store. Validate before saving and when reloading, and refresh in the background. Preserve the previous valid results on failure.
+- At 900px and below only mount the active team's arena. Keep counts, assignments, exports and swaps based on the full plan. Roster search and sorting use the full catalog before batching.
+- Test with a localhost server and a persistent browser profile. Check offline restart, release updates, roster scrolling, rotation swaps and desktop resizing. Keep synthetic test scripts and feed snapshots outside Pages.
