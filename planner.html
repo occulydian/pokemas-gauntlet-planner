@@ -3538,7 +3538,8 @@ function exportStreak(){
       url=URL.createObjectURL(blob)
       const link=document.createElement('a'),preview=new Image()
       link.href=preview.src=url
-      link.download=[state.playerName,'Gauntlet-Streak',arena.selectedIndex?arena.value:'',done.checked?'Completed':'',sheets.length>1?part+1:''].filter(Boolean).join('-').replace(/[\\/:*?"|]/g,'_')+'.png'
+      const name=(state.playerName||'').trim()
+      link.download=[name?name+"'s":'','Gauntlet-Streak',sheets.length>1?part+1:''].filter(Boolean).join('-').replace(/[\\/:*?"|]/g,'_')+'.png'
       link.textContent=sheets.length>1?'Download PNG · Page '+(part+1):'Download PNG'
       preview.alt='Streak preview'
       preview.style.cssText='display:block;width:100%;margin-top:16px'
