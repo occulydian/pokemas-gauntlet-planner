@@ -2629,10 +2629,9 @@ function planCommunity(clear){
     t.keys[t.targets.indexOf(i+1)]=key
     if(!byKey.get(key).species)t.members[key]={level,ex,exr}
   })
-  t.title=clear.credit+' duo'
   t.Grids=clear.grid
   t.Reference=clear.video
-  t.note=[clear.unverified?'Unverified':'',clear.credit,clear.units.map(u=>u.name+' '+u.inv).join(' + '),
+  t.note=[clear.unverified?'Unverified':'',clear.units.map(u=>u.name+' '+u.inv).join(' + '),
     clear.uncertain?'Target order uncertain':'',visibleClearReview(clear)].filter(Boolean).join(' · ')
   loadTeam(t)
 }
