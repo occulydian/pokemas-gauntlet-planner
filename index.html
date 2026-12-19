@@ -273,6 +273,7 @@ article>.face{width:64px;height:64px}
 .teamSort select{padding:9px 6px;flex:1}
 #reverseTeams{font-size:20px;padding:0;width:42px;height:42px}
 #defaultOrder{display:block;margin:6px 0;width:100%}
+#playerName{display:block;width:100%;font-size:16px;margin-top:5px}
 #settingsMessage{color:var(--link)}
 @media(max-width:520px){
   #heading:has(.teamSort){display:grid;grid-template-columns:auto minmax(0,1fr)}
@@ -2316,14 +2317,36 @@ async function resetGauntlet(){
   teams()
   notify('Gauntlet reset. Select Undo reset in Teams to restore it.')
 }
+// Match the community service's contributor restrictions.
+function validContributor(name){
+  return name.length<=48&&!/^[=+@'-]|[\x00-\x1f\x7f<>\u202a-\u202e\u2066-\u2069]/.test(name)
+}
 function settings(){
   const orders=['123','132','213','231','312','321']
-  openEditor('<h2>Companion settings</h2><div class="themeControl"><input type="checkbox" id="darkMode" aria-labelledby="darkModeText"><span id="darkModeText">Dark mode</span></div><div class="themeControl"><input type="checkbox" id="showCommander" aria-labelledby="showCommanderText"><span id="showCommanderText">Display Gauntlet Commander</span></div><label>Target order<select id="defaultOrder">'+
+  openEditor('<h2>Companion settings</h2>'+
+    '<label>Your name (optional)<input id="playerName" type="text" maxlength="48" autocomplete="off" placeholder="Anonymous" aria-describedby="nameInfo"></label>'+
+    '<small id="nameInfo" role="status">Used for public clear credits and CSV filenames.</small>'+
+    '<div class="themeControl"><input type="checkbox" id="darkMode" aria-labelledby="darkModeText"><span id="darkModeText">Dark mode</span></div><div class="themeControl"><input type="checkbox" id="showCommander" aria-labelledby="showCommanderText"><span id="showCommanderText">Display Gauntlet Commander</span></div><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<p id="settingsMessage" role="status"></p>'+
     '<h3>Tracker catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
     '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Import your Tracker export to update ownership.</p>')
+  const playerName=$('#playerName'),info=$('#nameInfo'),hint=info.textContent
+  playerName.value=state.playerName||''
+  playerName.oninput=()=>{
+    const name=playerName.value.trim()
+    const valid=validContributor(name)
+    info.textContent=valid?hint:'Invalid name. Avoid leading symbols and angle brackets. The previous setting will be kept.'
+    playerName.setAttribute('aria-invalid',String(!valid))
+  }
+  playerName.onchange=()=>{
+    const name=playerName.value.trim()
+    if(validContributor(name)){
+      state.playerName=name
+      save()
+    }
+  }
   const order=$('#defaultOrder')
   $('#checkCatalog').onclick=async()=>{await catalogReady;checkCatalog(true)}
   updateStatus()
@@ -2406,13 +2429,14 @@ function shareDuo(t){
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button')
+  form.elements.credit.value=state.playerName||''
   form.onsubmit=async e=>{
     e.preventDefault()
     if(!communityEndpoint||button.disabled)return
     const fields=new FormData(form)
     const credit=fields.get('credit').trim()||'Anonymous'
     const grid=clearLink(fields.get('grid').trim(),'grid'),video=clearLink(fields.get('video').trim(),'video')
-    if(/^[=+@'-]|[<>]/.test(credit))return message.textContent='Enter a contributor name without leading symbols.'
+    if(!validContributor(credit))return message.textContent='Enter a contributor name without leading symbols.'
     if(!grid)return message.textContent='Paste an HTTPS Brybry build or PoMaTools team or grid link.'
     if(!video)return message.textContent='Paste an HTTPS YouTube video or X post link.'
     if(units.some(u=>'level' in u&&(!Number.isInteger(u.level)||u.level<1||u.level>10)))
@@ -3423,7 +3447,8 @@ function exportPlan(){
   })
   const quote=value=>'"'+String(value).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
   const data=rows.map(row=>row.map(quote).join(',')).join('\r\n')
-  download('csv','\uFEFF'+data)
+  const name=(state.playerName||'').replace(/[\\/:*?"|]/g,'_').replace(/^\.+/,'_')
+  download('csv','\uFEFF'+data,name?name+"'s-Gauntlet-Plan":undefined)
 }
 function download(ext,data,name='gauntlet-plan'){
   const link=document.createElement('a')
