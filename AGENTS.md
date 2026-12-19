@@ -18,7 +18,7 @@ GitHub Pages serves the root of the `gh-pages` branch at https://occulydian.gith
 - Preserve source target ranks and member investments. Reuse the existing plan and library checks when copying. Test with generated CSVs, including malformed replacements, filtering, reload, duplicate and allocation checks, and clearing without touching personal data.
 
 ## Gauntlet controls
-- Reset Gauntlet belongs beside Export CSV and Restore backup in Teams and uses the single local undo slot. Confirm first and default to retaining the rotation. Undo restores only battles, drafts, rotation and solo skips. Keep Clear local data separate.
+- Reset Gauntlet belongs beside Export CSV and Restore backup in Teams and uses the single local undo slot. Confirm first and default to retaining the rotation. Undo reset restores battles, rotation and all three hidden lists. Unfinished drafts are not recoverable. Keep Clear local data separate.
 - The single Ignore roster investment checkbox applies across the rotation. Rank by lowest documented investment when enabled. Continue enforcing imported ownership, assignments and skips. With no roster the opt-in viewer browses all pairs.
 
 ## Faster reopening
@@ -26,3 +26,7 @@ GitHub Pages serves the root of the `gh-pages` branch at https://occulydian.gith
 - Public solo and duo responses use separate feed keys in the existing IndexedDB store. Validate before saving and when reloading, and refresh in the background. Preserve the previous valid results on failure.
 - At 900px and below only mount the active team's arena. Keep counts, assignments, exports and swaps based on the full plan. Roster search and sorting use the full catalog before batching.
 - Test with a localhost server and a persistent browser profile. Check offline restart, release updates, roster scrolling, rotation swaps and desktop resizing. Keep synthetic test scripts and feed snapshots outside Pages.
+
+## Hidden entries
+- Keep solo hides in skippedSolos for older backups. Store hiddenTeams and hiddenDuos separately as arena and sorted pair keys. Hiding a duo covers every investment and target order. My Teams and Load saved share one list. View Shared is independent.
+- Keep hidden lists collapsed and render labels only on expansion. Never delete saved teams or change ownership, allocations or community data when hiding. Include all lists in personal CSV backups, reset and undo.
