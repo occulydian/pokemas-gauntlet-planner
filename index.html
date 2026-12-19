@@ -3424,13 +3424,18 @@ function streakArtwork(t,key){
   const src=selector=>template.content.querySelector(selector)?.src
   return [src('.face > img'),src('.eggStars img'),src('.exBadge img'),src('.moveBadge img')]
 }
-async function streakImage(columns,part,pages,valid){
+async function streakImage(columns,part,pages,valid,groups){
   const canvas=document.createElement('canvas')
-  const rows=Math.max(...columns.map(c=>c.slice.length))
-  canvas.width=Math.max(640,columns.length*480)
-  canvas.height=202+rows*150
+  // Each arena gets its own width. Keep small rotations at native portrait size.
+  const rows=Math.max(...columns.map(c=>Math.ceil(c.slice.length/c.across)))
+  const contentWidth=columns.reduce((sum,c)=>sum+c.across*500,0)
+  const width=Math.max(640,contentWidth),height=202+rows*150
+  const scale=Math.min(1,4096/width,4096/height,Math.sqrt(12000000/(width*height)))
+  canvas.width=Math.ceil(width*scale)
+  canvas.height=Math.ceil(height*scale)
   const ctx=canvas.getContext('2d')
-  const center=canvas.width/2
+  ctx.scale(scale,scale)
+  const center=width/2
   ctx.textAlign='center'
   ctx.lineJoin='round'
   function label(text,x,y,size,width,color='#124e4c'){
@@ -3441,10 +3446,10 @@ async function streakImage(columns,part,pages,valid){
     ctx.fillStyle=color
     ctx.fillText(text,x,y,width)
   }
-  const all=columns.flatMap(c=>c.teams)
+  const all=groups.flatMap(c=>c.teams)
   const counts=list=>list.filter(t=>t.status===2).length+' cleared · '+list.length+' total'
-  label('Legendary Gauntlet'+(state.playerName?' — '+state.playerName:''),center,51,41,canvas.width-32)
-  label(counts(all)+(pages>1?' · Page '+(part+1)+'/'+pages:''),center,94,28,canvas.width-24)
+  label('Legendary Gauntlet'+(state.playerName?' — '+state.playerName:''),center,51,41,width-32)
+  label(counts(all)+(pages>1?' · Page '+(part+1)+'/'+pages:''),center,94,28,width-24)
   const images=new Map()
   function load(src){
     if(!src)return null
@@ -3459,15 +3464,24 @@ async function streakImage(columns,part,pages,valid){
     return images.get(src)
   }
   try{
-    for(const [i,c] of columns.entries()){
-      const mid=(i+.5)*canvas.width/columns.length
+    let start=(width-contentWidth)/2
+    for(const c of columns){
+      const mid=start+c.across*250
+      if(start>0&&columns.length>1){
+        ctx.fillStyle='#729c99'
+        ctx.fillRect(start-2,116,4,height-136)
+      }
+      start+=c.across*500
       label(c.boss,mid,145,35,450)
       label(counts(c.teams),mid,180,24,450)
       for(const [j,t] of c.slice.entries()){
         if(!valid())return
-        const y=202+j*150
+        const row=Math.floor(j/c.across)
+        const y=202+row*150
+        const inRow=Math.min(c.across,c.slice.length-row*c.across)
+        const teamCenter=mid+(j%c.across-(inRow-1)/2)*500
         const keys=t.keys.map((key,k)=>({key,rank:t.targets[k]})).filter(s=>s.key).sort((a,b)=>a.rank-b.rank)
-        const left=mid-keys.length*70+6
+        const left=teamCenter-keys.length*70+6
         if(t.status===2)label('✓',left-23,y+75,32,32,'#087754')
         await Promise.all(keys.map(async({key},k)=>{
           const [face,stars,role,level]=await Promise.all(streakArtwork(t,key).map(load))
@@ -3493,12 +3507,12 @@ async function streakImage(columns,part,pages,valid){
 }
 function exportStreak(){
   const entries=state.teams.map((t,i)=>({t,i,size:t.keys.filter(Boolean).length})).filter(e=>e.size).sort(compareTeams)
-  const arenas=[...new Set([...state.rotation,...entries.map(e=>e.t.boss)])].filter(b=>entries.some(e=>e.t.boss===b))
-  if(!entries.length)return openEditor('<h2>Export Streak PNG</h2><p>Add a pair to your plan first.</p>')
-  openEditor('<h2>Export Streak PNG</h2><label>Arena <select id="pngArena">'+options(['All arenas',...arenas],'All arenas')+'</select></label>'+
+  const arenas=[...new Set(state.rotation)].filter(b=>b!=='Unassigned')
+  if(!entries.some(e=>arenas.includes(e.t.boss)))return openEditor('<h2>Export Streak PNG</h2><p>Add a team to the current rotation first.</p>')
+  openEditor('<h2>Export Streak PNG</h2>'+
     '<p><label><input type="checkbox" id="pngDone"> Completed teams only</label></p>'+
     '<div id="pngPages" class="recovery"></div><div id="pngResult" aria-live="polite"></div>')
-  const arena=$('#pngArena'),done=$('#pngDone'),nav=$('#pngPages'),result=$('#pngResult')
+  const done=$('#pngDone'),nav=$('#pngPages'),result=$('#pngResult')
   let generation=0,url
   function release(){
     generation++
@@ -3510,19 +3524,21 @@ function exportStreak(){
     release()
     const token=generation
     const valid=()=>token===generation&&modal.open&&result.isConnected
-    const groups=arenas.filter(b=>!arena.selectedIndex||b===arena.value).map(boss=>({
+    const groups=arenas.map(boss=>({
       boss,teams:entries.map(e=>e.t).filter(t=>t.boss===boss&&(!done.checked||t.status===2))
     })).filter(c=>c.teams.length)
-    // Bound canvas dimensions on mobile, even with teams outside the rotation.
-    const sheets=[],limit=22
-    for(let i=0;i<groups.length;i+=3){
-      const group=groups.slice(i,i+3)
-      for(let j=0;j<Math.max(...group.map(c=>c.teams.length));j+=limit){
-        sheets.push(group.map(c=>({...c,slice:c.teams.slice(j,j+limit)})).filter(c=>c.slice.length))
+    // Wrap after 22 teams. Only split extremely long streaks to keep portraits legible.
+    const sheets=[],limit=132
+    for(let j=0;j<Math.max(...groups.map(c=>c.teams.length));j+=limit){
+      const sheet=[]
+      for(const c of groups){
+        const slice=c.teams.slice(j,j+limit)
+        if(slice.length)sheet.push({...c,slice,across:Math.min(4,Math.ceil(slice.length/22))})
       }
+      sheets.push(sheet)
     }
     nav.replaceChildren()
-    if(!sheets.length){result.textContent='No completed teams for this selection.';return}
+    if(!sheets.length){result.textContent='No completed teams in this rotation.';return}
     if(sheets.length>1){
       nav.innerHTML='<button>Previous</button> '+(part+1)+' / '+sheets.length+' <button>Next</button>'
       nav.firstChild.disabled=part===0
@@ -3532,7 +3548,7 @@ function exportStreak(){
     }
     result.textContent='Preparing portraits…'
     try{
-      const blob=await streakImage(sheets[part],part,sheets.length,valid)
+      const blob=await streakImage(sheets[part],part,sheets.length,valid,groups)
       if(!valid())return
       if(!blob)throw Error('PNG unavailable')
       url=URL.createObjectURL(blob)
@@ -3550,7 +3566,7 @@ function exportStreak(){
       result.lastChild.onclick=()=>render(part)
     }
   }
-  arena.onchange=done.onchange=()=>render()
+  done.onchange=()=>render()
   render()
 }
 function exportPlan(){
