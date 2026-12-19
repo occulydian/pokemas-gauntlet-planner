@@ -745,11 +745,12 @@ function recoveryControls(){
   const undo=recovery('undo')
   const panel=tab===3?$('#runDetails'):$('#runStats')
   if(tab===4)panel.replaceChildren()
-  panel.insertAdjacentHTML('beforeend','<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+
+  panel.insertAdjacentHTML('beforeend','<div class="recovery"><button id="backup">Export CSV</button>'+(tab===3?'<button id="streakPNG">Export Streak PNG</button>':'')+'<button id="restore">Restore backup</button>'+
     (tab===3?'<button id="resetGauntlet">Reset Gauntlet</button>':'')+
     (undo?'<button id="undo">'+(undo.reason==='gauntlet reset'?'Undo reset':'Undo deletion')+'</button>':'')+
     '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>One CSV backs up both rosters, battles, drafts, Saved Teams, arena rotation and target order. Keep the original CSV for restore. Anyone with the file can read your rosters and notes.</small>')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
+  if(tab===3)$('#streakPNG').onclick=exportStreak
   if(tab===3)$('#resetGauntlet').onclick=resetGauntlet
   $('#backup').onclick=exportPlan
   $('#restore').onclick=()=>$('#planFile').click()
@@ -3413,6 +3414,144 @@ function editRun(t){
 // Human-readable columns stay usable in spreadsheets. Each row also carries
 // the exact IDs and values that display names and formatted levels cannot convey.
 const backupHeader=['Boss','Status','Target 1','Target 2','Target 3','Grids','Reference','Notes','Record','Name','Investment','Restore data']
+// Reuse the planner's portrait selection, including alternate artwork and investment.
+function streakArtwork(t,key){
+  const x=byKey.get(key)
+  if(!x)throw Error('Unknown pair')
+  const m=t.members[key]||{},v=ratingFor(x)
+  const template=document.createElement('template')
+  template.innerHTML=portrait(x,m.level||v?.level,m.exr??v?.role,m.ex)
+  const src=selector=>template.content.querySelector(selector)?.src
+  return [src('.face > img'),src('.eggStars img'),src('.exBadge img'),src('.moveBadge img')]
+}
+async function streakImage(columns,part,pages,valid){
+  const canvas=document.createElement('canvas')
+  const rows=Math.max(...columns.map(c=>c.slice.length))
+  canvas.width=Math.max(640,columns.length*480)
+  canvas.height=202+rows*150
+  const ctx=canvas.getContext('2d')
+  const center=canvas.width/2
+  ctx.textAlign='center'
+  ctx.lineJoin='round'
+  function label(text,x,y,size,width,color='#124e4c'){
+    ctx.font='bold '+size+'px system-ui, sans-serif'
+    ctx.lineWidth=5
+    ctx.strokeStyle='white'
+    ctx.strokeText(text,x,y,width)
+    ctx.fillStyle=color
+    ctx.fillText(text,x,y,width)
+  }
+  const all=columns.flatMap(c=>c.teams)
+  const counts=list=>list.filter(t=>t.status===2).length+' cleared · '+list.length+' total'
+  label('Legendary Gauntlet'+(state.playerName?' — '+state.playerName:''),center,51,41,canvas.width-32)
+  label(counts(all)+(pages>1?' · Page '+(part+1)+'/'+pages:''),center,94,28,canvas.width-24)
+  const images=new Map()
+  function load(src){
+    if(!src)return null
+    if(!images.has(src))images.set(src,new Promise((resolve,reject)=>{
+      const img=new Image()
+      img.crossOrigin='anonymous'
+      img.referrerPolicy='no-referrer'
+      img.onload=()=>resolve(img)
+      img.onerror=reject
+      img.src=src
+    }))
+    return images.get(src)
+  }
+  try{
+    for(const [i,c] of columns.entries()){
+      const mid=(i+.5)*canvas.width/columns.length
+      label(c.boss,mid,145,35,450)
+      label(counts(c.teams),mid,180,24,450)
+      for(const [j,t] of c.slice.entries()){
+        if(!valid())return
+        const y=202+j*150
+        const keys=t.keys.map((key,k)=>({key,rank:t.targets[k]})).filter(s=>s.key).sort((a,b)=>a.rank-b.rank)
+        const left=mid-keys.length*70+6
+        if(t.status===2)label('✓',left-23,y+75,32,32,'#087754')
+        await Promise.all(keys.map(async({key},k)=>{
+          const [face,stars,role,level]=await Promise.all(streakArtwork(t,key).map(load))
+          if(!valid())return
+          const x=left+k*140
+          ctx.drawImage(face,x,y,128,128)
+          if(stars)ctx.drawImage(stars,x,y,75,75*stars.height/stars.width)
+          if(role){
+            ctx.save()
+            ctx.shadowColor='#ffd565'
+            ctx.shadowBlur=3
+            ctx.drawImage(role,x+4,y+62,25,18)
+            ctx.restore()
+          }
+          if(level)ctx.drawImage(level,x,y+(level.src.endsWith('_2.png')?85:83),40,40)
+        }))
+      }
+    }
+    return await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+  }finally{
+    canvas.width=canvas.height=0
+  }
+}
+function exportStreak(){
+  const entries=state.teams.map((t,i)=>({t,i,size:t.keys.filter(Boolean).length})).filter(e=>e.size).sort(compareTeams)
+  const arenas=[...new Set([...state.rotation,...entries.map(e=>e.t.boss)])].filter(b=>entries.some(e=>e.t.boss===b))
+  if(!entries.length)return openEditor('<h2>Export Streak PNG</h2><p>Add a pair to your plan first.</p>')
+  openEditor('<h2>Export Streak PNG</h2><label>Arena <select id="pngArena">'+options(['All arenas',...arenas],'All arenas')+'</select></label>'+
+    '<p><label><input type="checkbox" id="pngDone"> Completed teams only</label></p>'+
+    '<div id="pngPages" class="recovery"></div><div id="pngResult" aria-live="polite"></div>')
+  const arena=$('#pngArena'),done=$('#pngDone'),nav=$('#pngPages'),result=$('#pngResult')
+  let generation=0,url
+  function release(){
+    generation++
+    if(url)URL.revokeObjectURL(url)
+    url=null
+  }
+  modal.addEventListener('close',release,{once:true})
+  async function render(part=0){
+    release()
+    const token=generation
+    const valid=()=>token===generation&&modal.open&&result.isConnected
+    const groups=arenas.filter(b=>!arena.selectedIndex||b===arena.value).map(boss=>({
+      boss,teams:entries.map(e=>e.t).filter(t=>t.boss===boss&&(!done.checked||t.status===2))
+    })).filter(c=>c.teams.length)
+    // Bound canvas dimensions on mobile, even with teams outside the rotation.
+    const sheets=[],limit=22
+    for(let i=0;i<groups.length;i+=3){
+      const group=groups.slice(i,i+3)
+      for(let j=0;j<Math.max(...group.map(c=>c.teams.length));j+=limit){
+        sheets.push(group.map(c=>({...c,slice:c.teams.slice(j,j+limit)})).filter(c=>c.slice.length))
+      }
+    }
+    nav.replaceChildren()
+    if(!sheets.length){result.textContent='No completed teams for this selection.';return}
+    if(sheets.length>1){
+      nav.innerHTML='<button>Previous</button> '+(part+1)+' / '+sheets.length+' <button>Next</button>'
+      nav.firstChild.disabled=part===0
+      nav.lastChild.disabled=part===sheets.length-1
+      nav.firstChild.onclick=()=>render(part-1)
+      nav.lastChild.onclick=()=>render(part+1)
+    }
+    result.textContent='Preparing portraits…'
+    try{
+      const blob=await streakImage(sheets[part],part,sheets.length,valid)
+      if(!valid())return
+      if(!blob)throw Error('PNG unavailable')
+      url=URL.createObjectURL(blob)
+      const link=document.createElement('a'),preview=new Image()
+      link.href=preview.src=url
+      link.download=[state.playerName,'Gauntlet-Streak',arena.selectedIndex?arena.value:'',done.checked?'Completed':'',sheets.length>1?part+1:''].filter(Boolean).join('-').replace(/[\\/:*?"|]/g,'_')+'.png'
+      link.textContent=sheets.length>1?'Download PNG · Page '+(part+1):'Download PNG'
+      preview.alt='Streak preview'
+      preview.style.cssText='display:block;width:100%;margin-top:16px'
+      result.replaceChildren(link,preview)
+    }catch{
+      if(!valid())return
+      result.innerHTML='<p>Could not create the PNG. Check your connection and try again.</p><button>Retry</button>'
+      result.lastChild.onclick=()=>render(part)
+    }
+  }
+  arena.onchange=done.onchange=()=>render()
+  render()
+}
 function exportPlan(){
   setup()
   const rows=[backupHeader]
