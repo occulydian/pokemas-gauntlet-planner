@@ -96,6 +96,12 @@ dialog,.menuPanel{overscroll-behavior:contain}
 dialog{color:inherit;border:2px solid var(--muted);border-radius:18px;width:min(650px,94vw);max-height:87dvh;padding:26px}
 dialog::backdrop{background:#092f32a8}
 #close{float:right;padding:2px 11px;font-size:24px;position:sticky;top:0}
+/* Keep picker controls out of the scrolling pair list's stacking context. */
+dialog:has(.pickerBody){overflow:hidden}
+dialog:has(.pickerBody) #close{position:absolute;top:16px;right:18px;z-index:1;width:44px;height:44px;padding:0}
+article:has(.pickerBody){display:flex;flex-direction:column;max-height:calc(87dvh - 56px)}
+article:has(.pickerBody) h2{flex:none;margin:0 0 12px;padding-right:42px}
+.pickerBody{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 3px;margin:0 -3px}
 article{font-size:14px;overflow-wrap:anywhere}
 article h2{padding-right:36px}article h3,article .primary{margin-top:20px}
 details{border-top:1px solid var(--line);padding:12px 0;margin-top:12px}
@@ -3580,9 +3586,9 @@ function openEditor(html){
 function finish(){save();modal.close();teams()}
 function picker(t,j){
   if(t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
-  openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2>'+'<input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div>')
+  openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2><div class="pickerBody"><input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div></div>')
   if(t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
-    $('article').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
+    $('.pickerBody').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
   }
   const taken=assignments()
