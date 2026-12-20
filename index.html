@@ -58,7 +58,7 @@ header{background:#103735;color:white}
 
 .top,strong,nav,#tools,#heading,.line{display:flex;align-items:center;gap:12px}
 .top,#heading,.line{justify-content:space-between}
-#heading #retrieve{margin-right:auto;margin-left:6px}
+#heading #retrieve{margin-left:6px}
 .top{height:74px;font-size:19px}
 button,input,select{font:inherit;font-size:14px;color:inherit;padding:11px 15px;background:var(--surface);border:1px solid var(--line);border-radius:9px;min-width:0}
 button,select{cursor:pointer}button{font-weight:650}
@@ -494,7 +494,8 @@ dialog,textarea{background:var(--surface)}
 .mCell .arenaName{display:block;font-weight:bold;color:var(--link);padding-bottom:5px}
 .mCell button{width:82%;padding:6px}
 }
-.soloCredit{display:block;grid-column:1/-1;margin:4px 0 12px}
+.soloCredit{margin-right:auto;white-space:nowrap}
+@media(max-width:360px){#heading #retrieve{margin-left:0;padding-inline:8px}.soloCredit{font-size:12px}}
 
 
 .top strong{width:auto}
@@ -3370,6 +3371,7 @@ function showSolos(){
   const retrieving=arenas.some(b=>pendingSolos.has(b))
   $('#heading').innerHTML='<h2>Solos</h2><button id="retrieve" '+(retrieving||!canBrowse||!arenas.length?'disabled':'')+'>'+
     (retrieving?'Loading…':'Refresh')+'</button>'+
+    '<small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small>'+
     '<label class="markUsed" id="ignoreLabel"><input id="ignoreInvestment" type="checkbox" '+(state.ignoreSoloInvestment?'checked':'')+'>Ignore roster investment</label>'
   $('#ignoreInvestment').onchange=e=>{
     state.ignoreSoloInvestment=e.target.checked
@@ -3423,16 +3425,13 @@ function showSolos(){
           return start+clearInfo(clear)+'<button class="addSolo" aria-label="Add '+esc(pair.name)+' · '+esc(boss)+'">Add</button></div>'
         }).join('')+'</div>').join('')+'</div>'
   }
-  board.innerHTML='<small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small>'+
-    sections+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
+  board.innerHTML=sections+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
   function restoreSkipped(key){
     state.skippedSolos=skipped.filter(entry=>!current(entry)||(key!==undefined&&entry.key!==key))
     save();showSolos()
   }
   hiddenList(board,'solos',skipKeys,key=>byKey.get(key)?.name||key,restoreSkipped,skipOpen)
-  board.querySelector('.soloCredit').after(board.querySelector('.hiddenList'))
   const bind=foldControls(board,'solos')
-  board.querySelector('.soloCredit').after(board.querySelector('.foldControl'))
   board.querySelectorAll('.mUnit').forEach(button=>{
     const pair=byKey.get(button.dataset.pair)
     bind(button.closest('.mRow'),pair.key,button,folded=>{
