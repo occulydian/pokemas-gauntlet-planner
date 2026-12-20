@@ -33,3 +33,4 @@ GitHub Pages serves the root of the `gh-pages` branch at https://occulydian.gith
 
 ## Compact team view
 - Keep Collapse all teams in browser settings and CSV preferences. Individual row overrides are temporary and follow team objects. Collapsed rows omit portrait markup and keep Used and custom ordering available. Keep the new team editor expanded.
+- My Teams, Shared Teams, Save from plan, Load saved, Solos and Community Duo Clears use foldControls with independent collapsedLists defaults in local state and CSV. Keep collapsed rows portrait-free, solo arena names visible, and duo verification and attribution accessible.
