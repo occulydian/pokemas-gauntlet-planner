@@ -2148,7 +2148,7 @@ function foldControls(container,section){
     update()
   }
 }
-function foldTeam(bind,card,t,draw,heading=t.title){
+function foldTeam(bind,card,t,draw,heading=t.boss){
   const toggle=document.createElement('button')
   toggle.className='teamToggle listToggle'
   const body=document.createElement('div')
@@ -2163,8 +2163,7 @@ function foldTeam(bind,card,t,draw,heading=t.title){
     header.className=folded?'line':'run'
     header.replaceChildren(toggle)
     if(folded)header.insertAdjacentHTML('afterbegin','<b>'+esc(t.boss)+'</b>')
-    const title=heading?.startsWith(t.boss+' · ')?heading:[t.boss,heading].filter(Boolean).join(' · ')
-    toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):esc(title))+'</span>'
+    toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):esc(heading))+'</span>'
     body.replaceChildren()
     if(folded)return
     draw(body)
@@ -2349,7 +2348,7 @@ function showShared(){
         '<button class="keepShared">Save</button></div>'
       body.querySelector('.applySaved').onclick=()=>loadTeam({...t,title:savedSummary(t)})
       body.querySelector('.keepShared').onclick=()=>saveToLibrary(t)
-    },statusLabel(t))
+    },t.boss+' · '+statusLabel(t))
   })
 }
 function selectLibrary(shared){
