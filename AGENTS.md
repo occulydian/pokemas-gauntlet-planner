@@ -32,5 +32,5 @@ GitHub Pages serves the root of the `gh-pages` branch at https://occulydian.gith
 - Keep hidden lists collapsed and render labels only on expansion. Never delete saved teams or change ownership, allocations or community data when hiding. Include all lists in personal CSV backups, reset and undo.
 
 ## Compact team view
-- Keep Collapse all teams in browser settings and CSV preferences. Individual row overrides are temporary and follow team objects. Collapsed rows omit portrait markup and keep Used and custom ordering available. Keep the new team editor expanded.
+- Use Expand all across the seven compact views. Missing preferences default to collapsed. Preserve legacy collapse flags in local storage and CSV where false means expanded. Individual row overrides are temporary and follow team objects. Collapsed rows omit portrait markup and keep Used and custom ordering available. Keep the new team editor expanded.
 - My Teams, Shared Teams, Save from plan, Load saved, Solos and Community Duo Clears use foldControls with independent collapsedLists defaults in local state and CSV. Keep collapsed rows portrait-free, solo arena names visible, and duo verification and attribution accessible.

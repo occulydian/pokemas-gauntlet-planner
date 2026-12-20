@@ -595,7 +595,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
     <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
   </div>
   <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>
-  <label class="markUsed"><input type="checkbox" id="collapseTeams"> Collapse all teams</label>
+  <label class="markUsed"><input type="checkbox" id="expandTeams"> Expand all teams</label>
 </div>
 <div id="list"></div>
 <footer>
@@ -2091,6 +2091,7 @@ function portraitSlots(t,shared=false){
   }).join('')
 }
 // Each list has one saved default. Row overrides last through filtering and sorting.
+// Preserve the original stored collapse flags. Only explicit false means expanded.
 const listOverrides=new Map()
 const disclosureArrow='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
 function foldControls(container,section){
@@ -2099,12 +2100,12 @@ function foldControls(container,section){
   const updates=[]
   const label=document.createElement('label')
   label.className='markUsed foldControl'
-  label.innerHTML='<input type="checkbox"> Collapse all'
+  label.innerHTML='<input type="checkbox"> Expand all'
   const box=label.firstElementChild
-  box.checked=state.collapsedLists?.[section]===true
+  box.checked=state.collapsedLists?.[section]===false
   box.dataset.list=section
   box.onchange=()=>{
-    state.collapsedLists={...state.collapsedLists,[section]:box.checked}
+    state.collapsedLists={...state.collapsedLists,[section]:!box.checked}
     exceptions.clear()
     save()
     updates.forEach(update=>update())
@@ -2112,7 +2113,7 @@ function foldControls(container,section){
   container.prepend(label)
   return (card,key,button,draw)=>{
     function update(){
-      const folded=box.checked!==exceptions.has(key)
+      const folded=box.checked===exceptions.has(key)
       card.classList.toggle('folded',folded)
       button.setAttribute('aria-expanded',String(!folded))
       draw(folded)
@@ -2540,7 +2541,7 @@ function battle(t,i){
   const creating=i===undefined
   const populated=t.keys.some(Boolean)
   const collapsible=!creating&&populated
-  const compact=collapsible&&(!!state.collapseTeams!==teamExceptions.has(t))
+  const compact=collapsible&&((state.collapseTeams===false)===teamExceptions.has(t))
   const kind=creating?'newTeam':'battle'
   const attrs=creating?'aria-label="New team for '+esc(t.boss)+'"':'data-row="'+i+'"'
   const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
@@ -3597,9 +3598,9 @@ function teams(){
     state.reverseTeams=!state.reverseTeams
     updateOrder()
   }
-  $('#collapseTeams').checked=!!state.collapseTeams
-  $('#collapseTeams').onchange=e=>{
-    state.collapseTeams=e.target.checked
+  $('#expandTeams').checked=state.collapseTeams===false
+  $('#expandTeams').onchange=e=>{
+    state.collapseTeams=!e.target.checked
     teamExceptions=new WeakSet()
     updateOrder()
   }
@@ -4045,7 +4046,7 @@ function exportPlan(){
     version:3,rotation:state.rotation,defaultTargets:state.defaultTargets,
     hiddenTeams:state.hiddenTeams||[],hiddenDuos:state.hiddenDuos||[],
     ignoreSoloInvestment:!!state.ignoreSoloInvestment,
-    collapsedLists:state.collapsedLists||{},collapseTeams:!!state.collapseTeams,
+    collapsedLists:state.collapsedLists||{},collapseTeams:state.collapseTeams!==false,
     teamSort:state.teamSort||'added',reverseTeams:!!state.reverseTeams,completedLast:!!state.completedLast,skippedSolos:state.skippedSolos||[],
     roster:state.roster!=null,eggRoster:state.eggRoster!=null,records:rows.length-1
   })
@@ -4107,7 +4108,8 @@ function readBackupCSV(text,check){
       plan.preferences={teamSort,reverseTeams,completedLast,skippedSolos,hiddenTeams,hiddenDuos}
       plan.preferences.collapsedLists={}
       for(const section of ['saved','shared','load','source','duos','solos']){
-        if(config.collapsedLists?.[section]===true)plan.preferences.collapsedLists[section]=true
+        const value=config.collapsedLists?.[section]
+        if(typeof value==='boolean')plan.preferences.collapsedLists[section]=value
       }
       if(typeof config.collapseTeams==='boolean')plan.preferences.collapseTeams=config.collapseTeams
       if(typeof config.ignoreSoloInvestment==='boolean')plan.preferences.ignoreSoloInvestment=config.ignoreSoloInvestment
