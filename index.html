@@ -141,7 +141,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .boss span{background:#fff2;border-radius:20px;min-width:27px;text-align:center;font-size:13px}
 .teamCard{background:var(--surface);border:1px solid var(--line);padding:0 10px;margin-bottom:7px;border-radius:0 0 10px 10px}
 .battle+.battle,.newTeam+.battle{border-radius:10px}
-.run b,.badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .run select{font-size:13px}
 .edit,.links button{padding:6px 9px;border:none;color:var(--link)}
 .edit{min-height:40px;min-width:40px;display:grid;place-items:center}
@@ -253,6 +253,12 @@ article>.face{width:64px;height:64px}
 .dropPair:hover{background:transparent}
 .dropPair:hover::before{background:#991c2c}
 .run strong{flex:1;font-size:13px}
+.teamToggle{display:flex;align-items:center;gap:6px;flex:1;min-height:44px;padding:6px 0;border:none;background:transparent;color:inherit;font-size:13px;text-align:left;line-height:1.35;overflow-wrap:anywhere}
+.teamToggle svg{width:16px;height:16px;flex:none}
+.teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
+.compactRow{display:flex;align-items:center;gap:6px}
+.compactRow .markUsed{font-size:13px;flex:none}
+.compactRow .dragTeam{padding-inline:5px}
 .links{display:flex;justify-content:space-between;gap:0}
 .links .loadSaved{width:25%}
 .battleTools{display:contents}
@@ -271,7 +277,7 @@ article>.face{width:64px;height:64px}
 
 .battle.complete,.usedPair,#choices .usedPair{background:var(--used);border-color:#97cda1;color:var(--usedText)}
 .complete .run{background:var(--usedHeader);color:var(--usedText);margin:0 -10px 5px;padding:0 10px;border-radius:7px}
-.complete .run b,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
+.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
 .complete .slot{background:var(--usedSlot);border-color:#abd8b3}
 .markUsed input{accent-color:#257346}
 .plannedPair,#choices .plannedPair{background:var(--warning);border-color:#e7c95b;color:var(--amber)}
@@ -285,7 +291,7 @@ article>.face{width:64px;height:64px}
 #defaultOrder{display:block;margin:6px 0;width:100%}
 #playerName{display:block;width:100%;font-size:16px;margin-top:5px}
 #settingsMessage{color:var(--link)}
-#teamOrder:not([hidden]){display:flex;align-items:center;gap:16px;margin-bottom:12px}
+#teamOrder:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:12px}
 @media(max-width:600px){
   #teamOrder:not([hidden]){flex-direction:column;align-items:stretch;gap:0}
   #teamOrder .markUsed{justify-content:flex-start}
@@ -577,6 +583,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
     <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
   </div>
   <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>
+  <label class="markUsed"><input type="checkbox" id="collapseTeams"> Collapse all teams</label>
 </div>
 <div id="list"></div>
 <footer>
@@ -2447,19 +2454,32 @@ function slotBox(t,j){
     '<button class="dropPair" data-slot="'+j+'" aria-label="Remove '+esc(label)+'"></button></div>'
 }
 const notepadIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="18" rx="2"/><path d="M8 2v4m8-4v4M8 11h8m-8 4h8m-8 4h4"/></svg>'
-function battle(t,i,n){
+// Individual exceptions follow the team through sorting without changing plan data.
+let teamExceptions=new WeakSet()
+function battle(t,i){
   const creating=i===undefined
-  const heading=creating?'<strong>New team</strong>':n?'<b>#'+String(n).padStart(2,'0')+'</b><strong>'+statusLabel(t)+'</strong>':'<strong>Draft</strong>'
+  const populated=t.keys.some(Boolean)
+  const collapsible=!creating&&populated
+  const compact=collapsible&&(!!state.collapseTeams!==teamExceptions.has(t))
   const kind=creating?'newTeam':'battle'
   const attrs=creating?'aria-label="New team for '+esc(t.boss)+'"':'data-row="'+i+'"'
-  return '<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'+
-    '<div class="run">'+(n&&state.teamSort==='custom'?'<button class="dragTeam" aria-label="Reorder team '+n+'" title="Drag or use arrow keys">⠿</button>':'')+heading+
+  const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
+  const names=collapsible?esc(savedSummary(t)):''
+  const drag=collapsible&&state.teamSort==='custom'?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
+  const used='<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Used</label>'
+  const heading=collapsible?
+    '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
+    '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'+
+    '<span>'+(compact?t.keys.filter(Boolean).map(k=>esc(byKey.get(k)?.name||'Unavailable pair')).join('<br>'):statusLabel(t))+'</span></button>':
+    '<strong>'+(creating?'New team':'Draft')+'</strong>'
+  if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
+  return start+'<div class="run">'+drag+heading+
     '<button class="saveTeam" '+(t.keys.some(Boolean)?'':'disabled')+'>'+(creating?'Add team':'Save team')+'</button>'+
-    '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+n)+'">'+
+    '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+names)+'">'+
     '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+
     '<path d="M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM14 6l4 4"/></svg></button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
-    '<div class="links"><div class="battleTools"><label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(t.keys.some(Boolean)?'':'disabled')+'> Used</label>'+quickLinks(t)+'</div>'+
+    '<div class="links"><div class="battleTools">'+used+quickLinks(t)+'</div>'+
     (t.note?.trim()?'<button class="teamNotes" aria-label="View team notes" aria-haspopup="dialog">'+notepadIcon+'</button>':'')+
     (creating?'<button class="loadSaved">Load saved</button>':'')+'</div></section>'
 }
@@ -3441,7 +3461,7 @@ function startSwap(card,t,source){
   document.addEventListener('click',e=>{
     const button=e.target.closest('button')
     if(tab!==3||t.keys[from]!==key||(!state.teams.includes(t)&&!Object.values(newTeams).includes(t)))return cancel()
-    if(button?.matches(".laneTabs button"))return
+    if(button?.matches(".laneTabs button,.teamToggle[aria-expanded=false]"))return
     const target=button?.closest('.teamCard')
     const other=cardInfo.get(target)?.key
     const dest=button?.matches('.swapPair')?Number(button.dataset.slot):
@@ -3490,6 +3510,12 @@ function teams(){
     state.reverseTeams=!state.reverseTeams
     updateOrder()
   }
+  $('#collapseTeams').checked=!!state.collapseTeams
+  $('#collapseTeams').onchange=e=>{
+    state.collapseTeams=e.target.checked
+    teamExceptions=new WeakSet()
+    updateOrder()
+  }
   $('#completedLast').checked=!!state.completedLast
   $('#completedLast').onchange=e=>{
     state.completedLast=e.target.checked
@@ -3534,18 +3560,18 @@ function teams(){
     else if(!placeholder){
       container.insertAdjacentHTML('beforebegin','<div class="teamCard"><p>Choose an arena above to add a team.</p></div>')
     }
-    // Keep row IDs and battle numbers tied to the original plan.
+    // Keep row IDs tied to the original plan.
     const entries=[],notes=[]
     state.teams.forEach((t,index)=>{
       // Show legacy unassigned battles only once.
       if(t.boss!==boss||state.rotation.indexOf(boss)!==i)return
       const size=t.keys.filter(Boolean).length
-      if(size)entries.push({t,i:index,number:entries.length+1,size})
-      else notes.push({t,i:index,number:0})
+      if(size)entries.push({t,i:index,size})
+      else notes.push({t,i:index})
     })
     entries.sort(compareTeams)
     el.querySelector('.boss span').textContent=entries.length
-    const items=notes.concat(entries).map(({t,i,number})=>({key:t,html:battle(t,i,number)}))
+    const items=notes.concat(entries).map(({t,i})=>({key:t,html:battle(t,i)}))
     if(draft)items.unshift({key:draft,html:battle(draft)})
     syncCards(container,items,(card,t)=>bindTeam(card,t,t===draft))
   })
@@ -3554,6 +3580,13 @@ function teams(){
     if(handle)bindDrag(handle,el)
     if(swapping?.t===t)el.querySelector('.swapPair[data-slot="'+swapping.from+'"]')?.setAttribute('aria-pressed','true')
     el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
+    const toggle=el.querySelector('.teamToggle')
+    if(toggle)toggle.onclick=()=>{
+      if(!teamExceptions.delete(t))teamExceptions.add(t)
+      teams()
+      document.querySelector('.battle[data-row="'+state.teams.indexOf(t)+'"] .teamToggle')?.focus({preventScroll:true})
+    }
+    if(el.querySelector('.compactRow'))return
     el.querySelectorAll('.swapPair').forEach(btn=>btn.onclick=()=>startSwap(el,t,btn))
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
     el.querySelector('.saveTeam').onclick=()=>{
@@ -3925,6 +3958,7 @@ function exportPlan(){
     version:3,rotation:state.rotation,defaultTargets:state.defaultTargets,
     hiddenTeams:state.hiddenTeams||[],hiddenDuos:state.hiddenDuos||[],
     ignoreSoloInvestment:!!state.ignoreSoloInvestment,
+    collapseTeams:!!state.collapseTeams,
     teamSort:state.teamSort||'added',reverseTeams:!!state.reverseTeams,completedLast:!!state.completedLast,skippedSolos:state.skippedSolos||[],
     roster:state.roster!=null,eggRoster:state.eggRoster!=null,records:rows.length-1
   })
@@ -3984,6 +4018,7 @@ function readBackupCSV(text,check){
         }
       }
       plan.preferences={teamSort,reverseTeams,completedLast,skippedSolos,hiddenTeams,hiddenDuos}
+      if(typeof config.collapseTeams==='boolean')plan.preferences.collapseTeams=config.collapseTeams
       if(typeof config.ignoreSoloInvestment==='boolean')plan.preferences.ignoreSoloInvestment=config.ignoreSoloInvestment
     }
     plan.drafts={}

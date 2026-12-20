@@ -30,3 +30,6 @@ GitHub Pages serves the root of the `gh-pages` branch at https://occulydian.gith
 ## Hidden entries
 - Keep solo hides in skippedSolos for older backups. Store hiddenTeams and hiddenDuos separately as arena and sorted pair keys. Hiding a duo covers every investment and target order. My Teams and Load saved share one list. View Shared is independent.
 - Keep hidden lists collapsed and render labels only on expansion. Never delete saved teams or change ownership, allocations or community data when hiding. Include all lists in personal CSV backups, reset and undo.
+
+## Compact team view
+- Keep Collapse all teams in browser settings and CSV preferences. Individual row overrides are temporary and follow team objects. Collapsed rows omit portrait markup and keep Used and custom ordering available. Keep the new team editor expanded.
