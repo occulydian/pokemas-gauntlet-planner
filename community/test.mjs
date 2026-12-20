@@ -92,3 +92,25 @@ now=60000
 assert(send(eleventh).ok)
 assert.equal(rows.length,11)
 console.log('Community migration, moderation and submission tests passed')
+for(const host of ['twitter','vxx','fixvx','fxx','x']){
+  assert.equal(ctx.clearLink('https://'+host+'.com/example/status/123/video/1?s=2','video'),'https://x.com/example/status/123')
+}
+for(const [input,expected] of [
+  ['youtube.com/watch/abcdefghijk?t=93','www.youtube.com/watch?v=abcdefghijk&t=93'],
+  ['www.youtube.com/embed/abcdefghijk?start=32','www.youtube.com/watch?v=abcdefghijk&t=32'],
+  ['www.nicovideo.jp/watch/sm42480837?ref=share','www.nicovideo.jp/watch/sm42480837'],
+  ['nico.ms/sm42480837?t=12','www.nicovideo.jp/watch/sm42480837?t=12'],
+  ['www.bilibili.com/video/BV1Ue4y1H7AL/?p=2&t=33&share=1','www.bilibili.com/video/BV1Ue4y1H7AL?p=2&t=33'],
+  ['www.reddit.com/r/PokemonMasters/comments/163fnfm/example/','www.reddit.com/r/PokemonMasters/comments/163fnfm/']
+]){
+  const video=ctx.clearLink('https://'+input,'video')
+  assert.equal(video,'https://'+expected)
+  assert.equal(ctx.clearLink(video,'video'),video)
+  assert.equal(ctx.submissionRow({...data,video})[7],video)
+}
+for(const path of ['twitter.com.example.com/u/status/123','fixvx.com/redirect','reddit.com/r/other/comments/123456/',
+  'reddit.com/r/PokemonMasters/s/123456','www.nicovideo.jp/watch/../redirect','bilibili.com/video/unknown',
+  'youtu.be/abcdefghijk?t=1https://youtu.be/abcdefghijk','youtube.com/watch/short','twitter.com@evil.com/a/status/1']){
+  assert.equal(ctx.clearLink('https://'+path,'video'),'')
+}
+console.log('Video link normalization tests passed')
