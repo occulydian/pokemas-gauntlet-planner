@@ -155,8 +155,8 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .badge{top:3px;left:4px;background:var(--surface)}
 .vacant{border:1px dashed #adc5b8;color:var(--muted)}.vacant span{font-size:22px}
 .newTeam{margin-bottom:14px;border-color:var(--link)}
-.teamCard .slots{grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;grid-auto-rows:110px;max-width:408px;margin-inline:auto}
-.teamCard .slotBox .face{width:100%}
+:is(.teamCard,.savedCard) .slots{grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;grid-auto-rows:110px;max-width:408px;margin-inline:auto}
+:is(.teamCard,.savedCard) .slotBox .face{width:100%}
 .teamCard .saveTeam{min-width:76px}
 .links{padding:2px 0}
 .links>*{font-size:12px;min-width:0;text-align:center;min-height:36px;line-height:24px}
@@ -319,8 +319,16 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .sourceEntry{border:2px solid var(--muted);border-radius:10px;padding:0 8px;margin:6px 0}
 .savedCard p{font-size:14px;margin:0}
 .savedCard .savedLinks,.savedCard .savedActions{margin:0}
-.savedCard .duoUnit>div{min-width:0}
-.savedCard .duoUnit strong{display:block}
+.team.savedCard:not(.folded){padding:0 10px;gap:0}
+.savedCard .slot{border:1px solid var(--line);border-radius:9px;text-align:center}
+.savedCard .slot.vacant{border-style:dashed}
+.savedCard .run .listToggle{flex:1;width:auto}
+.savedCard .run .applySaved{flex:none}
+.savedCard .savedActions{gap:6px;padding:6px 0;flex-wrap:wrap}
+.savedCard .savedActions button{flex:1;padding:8px 4px;font-size:12px}
+.savedCard .savedActions:empty,.savedCard .links:empty{display:none}
+.savedCard .savedLinks>a,.savedCard .savedLinks>.quickLink{flex:1;font-size:12px}
+.savedCard .note{margin:6px 0}
 .savedLinks,.savedActions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .savedActions button{padding:10px}
 .deleteSaved{color:var(--danger)}
@@ -2090,16 +2098,19 @@ function portraitSlots(t){
   }).join('')
 }
 function savedUnits(t,shared=false){
-  return t.keys.map((key,j)=>{
-    if(!key)return ''
-    const x=byKey.get(key),m=t.members[key]||{}
-    const rating=shared?{stars:m.ex?6:Number(x?.data?.syncPairRarity)}:ratingFor(x)
-    const level=m.level||rating?.level,role=m.exr??rating?.role
-    const investment=x?.data?[level,(m.ex??(rating?.stars===6))?'EX':'',role?'R':''].filter(Boolean).join(' '):''
-    const subtitle=['Target '+t.targets[j],investment].filter(Boolean).join(' · ')
-    return '<div class="duoUnit">'+(x?portrait(x,level,role,m.ex,rating):'')+
-      '<div><strong>'+esc(x?.name||'Unavailable pair')+'</strong><small>'+esc(subtitle)+'</small></div></div>'
-  }).join('')
+  return '<div class="slots">'+t.targets.map((rank,j)=>{
+    const key=t.keys[j],x=byKey.get(key),m=t.members[key]||{}
+    if(!x)return '<span class="slot vacant">'+(key?'Unavailable pair':'Target '+rank)+'</span>'
+    const rating=shared?{stars:m.ex?6:Number(x.data?.syncPairRarity)}:ratingFor(x)
+    const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role
+    const label=esc('Target '+rank+': '+x.name+(level?' · '+levelLabel(level):''))
+    return '<span class="slotBox"><span class="slot" role="img" title="'+label+'" aria-label="'+label+'">'+
+      '<span class="badge">'+rank+'</span>'+portrait(x,level,role,m.ex,rating)+'</span></span>'
+  }).join('')+'</div>'
+}
+function savedLinks(t,links){
+  return '<div class="links savedLinks">'+links+(t.note?.trim()?
+    '<button class="teamNotes" aria-label="Team notes" aria-expanded="false">'+notepadIcon+'</button>':'')+'</div>'
 }
 // Each list has one saved default. Row overrides last through filtering and sorting.
 // Preserve the original stored collapse flags. Only explicit false means expanded.
@@ -2145,20 +2156,43 @@ function foldTeam(bind,card,t,draw,heading=t.title){
   header.className='line'
   header.innerHTML='<b>'+esc(t.boss)+'</b>'
   header.append(toggle)
-  body.className='duoDetails'
+  body.className='savedBody'
   card.append(header,body)
   const names=t.keys.filter(Boolean).map(key=>esc(byKey.get(key)?.name||'Unavailable pair'))
   bind(card,savedId(t),toggle,folded=>{
-    toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):esc(heading))+'</span>'
+    header.className=folded?'line':'run'
+    header.replaceChildren(toggle)
+    if(folded)header.insertAdjacentHTML('afterbegin','<b>'+esc(t.boss)+'</b>')
+    const title=heading?.startsWith(t.boss+' · ')?heading:[t.boss,heading].filter(Boolean).join(' · ')
+    toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):esc(title))+'</span>'
     body.replaceChildren()
-    if(!folded)draw(body)
+    if(folded)return
+    draw(body)
+    const apply=body.querySelector('.applySaved')
+    apply.className='applySaved saveTeam'
+    header.append(apply)
+    const edit=body.querySelector('.editSaved')
+    if(edit){
+      edit.classList.add('edit')
+      edit.setAttribute('aria-label','Edit saved team')
+      edit.innerHTML=editIcon
+      header.append(edit)
+    }
+    const notes=body.querySelector('.teamNotes')
+    if(notes)notes.onclick=()=>{
+      if(!card.closest('dialog'))return openEditor('<p class="note">'+esc(t.note)+'</p>')
+      const existing=body.querySelector('.note')
+      if(existing)existing.remove()
+      else notes.parentElement.insertAdjacentHTML('afterend','<p class="note">'+esc(t.note)+'</p>')
+      notes.setAttribute('aria-expanded',String(!existing))
+    }
   })
 }
 function savedCard(t,into){
   const blocked=loadBlocker(t,into)
   const links=into?['Grids','Reference'].filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+k+' ↗</a>').join(' '):quickLinks(t)
   return savedUnits(t)+
-    (links?'<div class="savedLinks">'+links+'</div>':'')+(t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
+    savedLinks(t,links)+
     (blocked?'<small>'+esc(blocked)+'</small>':'')+
     '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'+
     (!into&&bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
@@ -2309,7 +2343,7 @@ function showShared(){
       const links=linkNames.filter(k=>t[k]).map(k=>
         '<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+k+' · '+esc(new URL(t[k]).hostname)+' ↗</a>').join(' ')
       body.innerHTML=savedUnits(t,true)+
-        (links?'<div class="savedLinks">'+links+'</div>':'')+(t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
+        savedLinks(t,links)+
         (blocked?'<small>'+esc(blocked)+'</small>':'')+
         '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>Add to teams</button>'+
         '<button class="keepShared">Save</button></div>'
@@ -2548,6 +2582,8 @@ function slotBox(t,j){
     '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>'+
     '<button class="dropPair" data-slot="'+j+'" aria-label="Remove '+esc(label)+'"></button></div>'
 }
+const editIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+
+    '<path d="M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM14 6l4 4"/></svg>'
 const notepadIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="18" rx="2"/><path d="M8 2v4m8-4v4M8 11h8m-8 4h8m-8 4h4"/></svg>'
 // Individual exceptions follow the team through sorting without changing plan data.
 let teamExceptions=new WeakSet()
@@ -2571,8 +2607,7 @@ function battle(t,i){
   return start+'<div class="run">'+drag+heading+
     '<button class="saveTeam" '+(t.keys.some(Boolean)?'':'disabled')+'>'+(creating?'Add team':'Save team')+'</button>'+
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+names)+'">'+
-    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+
-    '<path d="M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM14 6l4 4"/></svg></button></div>'+
+    editIcon+'</button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
     '<div class="links">'+(creating?'<button class="loadSaved">Load saved</button>':'')+
     '<div class="battleTools">'+quickLinks(t)+'</div>'+
