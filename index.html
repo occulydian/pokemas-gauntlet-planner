@@ -307,20 +307,20 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 #sharedFilters:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #sharedFilters input[type=search],#sharedArena{flex:1 1 180px;font-size:16px}
 #sharedPanel .markUsed{font-size:14px}
-.savedCard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-wrap:anywhere}
 .foldControl.markUsed{grid-column:1/-1;justify-content:flex-start;margin:0;font-size:14px}
 .listToggle.teamToggle{width:100%;flex:none}
 .listToggle small,.mUnit small{display:block;color:var(--muted);font-weight:500}
 .savedCard,.team.duo{align-self:start}
-.savedCard.folded,.team.duo.folded{padding:5px 12px}
-.team.duo.folded{gap:0}
+.savedCard.folded,.team.folded{padding:5px 12px}
+.team.folded{gap:0}
 .duoDetails:empty{display:none}
-.duo .line .listToggle{flex:1;overflow-wrap:anywhere}
-.duo .listToggle small{font-size:12px}
+.team .line .listToggle{flex:1;overflow-wrap:anywhere}
+.team .listToggle small{font-size:12px}
 .sourceEntry{border:2px solid var(--muted);border-radius:10px;padding:0 8px;margin:6px 0}
-.savedCard h3,.savedCard p{margin:5px 0 12px}
-.savedCard p{font-size:14px}
-.savedCard .slot{cursor:default;padding-top:18px}
+.savedCard p{font-size:14px;margin:0}
+.savedCard .savedLinks,.savedCard .savedActions{margin:0}
+.savedCard .duoUnit>div{min-width:0}
+.savedCard .duoUnit strong{display:block}
 .savedLinks,.savedActions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .savedActions button{padding:10px}
 .deleteSaved{color:var(--danger)}
@@ -542,12 +542,12 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .duoOptions button{width:100%;text-align:left;background:var(--soft);margin:3px 0;overflow-wrap:anywhere}
 .duoOptions small{display:block;margin-top:4px}
 .duo .line:last-child{margin-top:auto}
-.duo .line{flex-wrap:wrap;gap:6px}
+.team .line{flex-wrap:wrap;gap:6px}
 .duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
 #communityFilters:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
 #includeUnverified{margin:0}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
-@media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}.duo{padding:12px}}
+@media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}:is(.duo,.savedCard){padding:12px}}
 #shareDuo .requiredMark{color:var(--danger);font-weight:800}
 #shareDuo .shareSummary{background:var(--inset);padding:10px;border-radius:8px;overflow-wrap:anywhere}
 #shareDuo .shareSummary small{display:block}
@@ -2082,12 +2082,23 @@ async function loadTeam(t,into){
   modal.close()
   save();switchTab(3)
 }
-function portraitSlots(t,shared=false){
+function portraitSlots(t){
   return t.targets.map((rank,j)=>{
     const key=t.keys[j],x=byKey.get(key),m=t.members[key]
     return '<span class="slot"><span class="badge">'+rank+'</span>'+
-      (shared&&x?.data?portrait(x,m.level,m.exr,m.ex,{stars:m.ex?6:Number(x.data.syncPairRarity)}):
-       x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'—')+'</span>'
+      (x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'—')+'</span>'
+  }).join('')
+}
+function savedUnits(t,shared=false){
+  return t.keys.map((key,j)=>{
+    if(!key)return ''
+    const x=byKey.get(key),m=t.members[key]||{}
+    const rating=shared?{stars:m.ex?6:Number(x?.data?.syncPairRarity)}:ratingFor(x)
+    const level=m.level||rating?.level,role=m.exr??rating?.role
+    const investment=x?.data?[level,(m.ex??(rating?.stars===6))?'EX':'',role?'R':''].filter(Boolean).join(' '):''
+    const subtitle=['Target '+t.targets[j],investment].filter(Boolean).join(' · ')
+    return '<div class="duoUnit">'+(x?portrait(x,level,role,m.ex,rating):'')+
+      '<div><strong>'+esc(x?.name||'Unavailable pair')+'</strong><small>'+esc(subtitle)+'</small></div></div>'
   }).join('')
 }
 // Each list has one saved default. Row overrides last through filtering and sorting.
@@ -2126,23 +2137,27 @@ function foldControls(container,section){
     update()
   }
 }
-function foldTeam(bind,card,t,draw){
+function foldTeam(bind,card,t,draw,heading=t.title){
   const toggle=document.createElement('button')
   toggle.className='teamToggle listToggle'
   const body=document.createElement('div')
-  card.append(toggle,body)
+  const header=document.createElement('div')
+  header.className='line'
+  header.innerHTML='<b>'+esc(t.boss)+'</b>'
+  header.append(toggle)
+  body.className='duoDetails'
+  card.append(header,body)
+  const names=t.keys.filter(Boolean).map(key=>esc(byKey.get(key)?.name||'Unavailable pair'))
   bind(card,savedId(t),toggle,folded=>{
-    toggle.innerHTML=disclosureArrow+'<span>'+esc(t.boss)+(folded?'<br>'+esc(savedSummary(t)):'')+'</span>'
+    toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):esc(heading))+'</span>'
     body.replaceChildren()
     if(!folded)draw(body)
   })
 }
 function savedCard(t,into){
   const blocked=loadBlocker(t,into)
-  const slots=portraitSlots(t)
   const links=into?['Grids','Reference'].filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+k+' ↗</a>').join(' '):quickLinks(t)
-  return '<h3>'+esc(t.title)+'</h3>'+
-    '<div class="slots">'+slots+'</div><p>'+esc(savedSummary(t))+'</p>'+
+  return savedUnits(t)+
     (links?'<div class="savedLinks">'+links+'</div>':'')+(t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
     (blocked?'<small>'+esc(blocked)+'</small>':'')+
     '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'+
@@ -2208,7 +2223,7 @@ function displaySaved(container,search,into){
   const terms=search.value.trim().toLowerCase().split(/\s+/)
   const rows=state.library.filter(t=>!hidden.ids.has(savedId(t))&&(arena==='rotation'?state.rotation.includes(t.boss):!arena||arena===t.boss)&&terms.every(q=>[t.title,t.boss,t.note,savedSummary(t)].join(' ').toLowerCase().includes(q)))
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
-  container.innerHTML='<section class="savedCard"></section>'.repeat(rows.length)||
+  container.innerHTML='<section class="team savedCard"></section>'.repeat(rows.length)||
     (state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
   hidden.mount()
   const bind=foldControls(container,into?'load':'saved')
@@ -2285,7 +2300,7 @@ function showShared(){
   })
   $('#heading').innerHTML='<h2>Shared Teams</h2><small role="status">'+(loaded?rows.length+' of '+sharedRows.length+' battles':'Read only')+'</small>'
   const list=$('#list')
-  list.innerHTML='<section class="savedCard"></section>'.repeat(rows.length)||(loaded?'<p>No matching battles.</p>':'')
+  list.innerHTML='<section class="team savedCard"></section>'.repeat(rows.length)||(loaded?'<p>No matching battles.</p>':'')
   const bind=foldControls(list,'shared')
   list.querySelectorAll('.savedCard').forEach((card,i)=>{
     const t=rows[i]
@@ -2293,15 +2308,14 @@ function showShared(){
       const blocked=loadBlocker(t)
       const links=linkNames.filter(k=>t[k]).map(k=>
         '<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+k+' · '+esc(new URL(t[k]).hostname)+' ↗</a>').join(' ')
-      body.innerHTML='<small>'+statusLabel(t)+'</small>'+
-        '<div class="slots">'+portraitSlots(t,true)+'</div><p>'+esc(savedSummary(t))+'</p>'+
+      body.innerHTML=savedUnits(t,true)+
         (links?'<div class="savedLinks">'+links+'</div>':'')+(t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
         (blocked?'<small>'+esc(blocked)+'</small>':'')+
         '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>Add to teams</button>'+
         '<button class="keepShared">Save</button></div>'
       body.querySelector('.applySaved').onclick=()=>loadTeam({...t,title:savedSummary(t)})
       body.querySelector('.keepShared').onclick=()=>saveToLibrary(t)
-    })
+    },statusLabel(t))
   })
 }
 function selectLibrary(shared){
