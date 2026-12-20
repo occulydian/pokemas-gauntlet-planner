@@ -54,6 +54,7 @@ body{margin:0;background:var(--page);color:var(--text);font:16px/1.5 system-ui,s
 header{background:#103735;color:white}
 #resetGauntlet{color:var(--danger);border-color:var(--danger)}
 #resetOptions[hidden]{display:none}
+#heading #soloOptions{margin-bottom:0}
 #ignoreLabel{font-size:14px;justify-content:flex-start}
 
 .top,strong,nav,#tools,#heading,.line{display:flex;align-items:center;gap:12px}
@@ -291,9 +292,9 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 #defaultOrder{display:block;margin:6px 0;width:100%}
 #playerName{display:block;width:100%;font-size:16px;margin-top:5px}
 #settingsMessage{color:var(--link)}
-#teamOrder:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:12px}
+#teamOrder:not([hidden]),#soloOptions{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:12px}
 @media(max-width:600px){
-  #teamOrder:not([hidden]){flex-direction:column;align-items:stretch;gap:0}
+  #teamOrder:not([hidden]),#soloOptions{flex-direction:column;align-items:stretch;gap:0}
   #teamOrder .markUsed{justify-content:flex-start}
 }
 .links .loadSaved,.complete .links .loadSaved{background:#155651;color:white;padding:6px 2px;line-height:1.15}
@@ -3372,7 +3373,7 @@ function showSolos(){
   $('#heading').innerHTML='<h2>Solos</h2><button id="retrieve" '+(retrieving||!canBrowse||!arenas.length?'disabled':'')+'>'+
     (retrieving?'Loading…':'Refresh')+'</button>'+
     '<small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small>'+
-    '<label class="markUsed" id="ignoreLabel"><input id="ignoreInvestment" type="checkbox" '+(state.ignoreSoloInvestment?'checked':'')+'>Ignore roster investment</label>'
+    '<div id="soloOptions"><label class="markUsed" id="ignoreLabel"><input id="ignoreInvestment" type="checkbox" '+(state.ignoreSoloInvestment?'checked':'')+'>Ignore roster investment</label></div>'
   $('#ignoreInvestment').onchange=e=>{
     state.ignoreSoloInvestment=e.target.checked
     save()
@@ -3431,7 +3432,8 @@ function showSolos(){
     save();showSolos()
   }
   hiddenList(board,'solos',skipKeys,key=>byKey.get(key)?.name||key,restoreSkipped,skipOpen)
-  const bind=foldControls(board,'solos')
+  const bind=foldControls($('#soloOptions'),'solos')
+  $('#soloOptions').prepend($('#ignoreLabel'))
   board.querySelectorAll('.mUnit').forEach(button=>{
     const pair=byKey.get(button.dataset.pair)
     bind(button.closest('.mRow'),pair.key,button,folded=>{
