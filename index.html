@@ -260,11 +260,11 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .teamCard .markUsed{font-size:13px;flex:none;min-height:44px}
 .compactRow .dragTeam{padding-inline:5px}
 .links{display:flex;justify-content:space-between;gap:0}
-.links .loadSaved{width:25%}
+.newTeam .loadSaved{flex:1}
 .battleTools{display:contents}
 .links .teamNotes{display:grid;place-items:center;flex:0 0 40px;min-height:44px;background:transparent}
 .teamNotes svg{width:19px;height:19px}
-.battle .battleTools>*{flex:1;min-width:0}
+.teamCard .battleTools>*{flex:1;min-width:0}
 .links button{padding-inline:0;line-height:1.2}
 .markUsed{display:flex;justify-content:center;align-items:center;gap:5px;cursor:pointer;min-height:44px;font-weight:650}
 .markUsed input{margin:0;width:19px;height:19px;accent-color:#203e60}
@@ -2561,7 +2561,7 @@ function battle(t,i){
   const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
   const names=collapsible?esc(savedSummary(t)):''
   const drag=collapsible&&state.teamSort==='custom'?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
-  const used='<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Used</label>'
+  const used=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Used</label>'
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
     disclosureArrow+
@@ -3681,7 +3681,7 @@ function teams(){
     const handle=el.querySelector('.dragTeam')
     if(handle)bindDrag(handle,el)
     if(swapping?.t===t)el.querySelector('.swapPair[data-slot="'+swapping.from+'"]')?.setAttribute('aria-pressed','true')
-    el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
+    if(!creating)el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
     const toggle=el.querySelector('.teamToggle')
     if(toggle)toggle.onclick=()=>{
       if(!teamExceptions.delete(t))teamExceptions.add(t)
