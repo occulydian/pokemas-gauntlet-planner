@@ -266,8 +266,7 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .battle>.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto}
 .links .teamNotes{display:grid;place-items:center;flex:0 0 40px;min-height:44px;background:transparent}
 .teamNotes svg{width:19px;height:19px}
-.teamCard .run .teamNotes:disabled,.teamCard .quickLink .editLink{color:var(--muted);filter:grayscale(1);background:transparent}
-.teamCard .run .teamNotes:disabled{cursor:default}
+.teamCard .run .teamNotes.emptyNote,.teamCard .quickLink .editLink{color:var(--muted);filter:grayscale(1);background:transparent}
 .teamCard .battleTools>*{flex:1;min-width:0}
 .links button{padding-inline:0;line-height:1.2}
 .markUsed{display:flex;justify-content:center;align-items:center;gap:5px;cursor:pointer;min-height:44px;font-weight:650}
@@ -2643,7 +2642,7 @@ function battle(t,i){
   if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
   return start+'<div class="run">'+drag+heading+
     '<button class="saveTeam" '+(t.keys.some(Boolean)?'':'disabled')+'>'+(creating?'Add team':'Save team')+'</button>'+
-    '<button class="teamNotes" '+(t.note?.trim()?'aria-label="View team notes" aria-haspopup="dialog"':'disabled aria-label="No team notes"')+'>'+notepadIcon+'</button>'+
+    '<button class="teamNotes'+(t.note?.trim()?'':' emptyNote')+'" aria-haspopup="dialog" aria-label="'+(t.note?.trim()?'View team notes':'Add team notes')+'">'+notepadIcon+'</button>'+
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+names)+'">'+
     editIcon+'</button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
@@ -3956,7 +3955,11 @@ function teams(){
     }
     if(creating)el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
     const notes=el.querySelector('.teamNotes')
-    if(notes&&!notes.disabled)notes.onclick=()=>openEditor('<p class="note">'+esc(t.note)+'</p>')
+    if(notes)notes.onclick=()=>{
+      if(t.note?.trim())return openEditor('<p class="note">'+esc(t.note)+'</p>')
+      editRun(t)
+      $('#note').focus()
+    }
     attachQuickLinks(el,()=>editRun(t))
     el.querySelector('.edit').onclick=()=>editRun(t)
     el.querySelectorAll('.slot').forEach((btn,j)=>btn.onclick=()=>isOwned(byKey.get(t.keys[j]))?editMember(t,j):picker(t,j))
