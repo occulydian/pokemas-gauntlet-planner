@@ -803,6 +803,7 @@ async function recover(kind){
     modal.close()
   }else{
     state=point.data
+    newTeams={}
     delete state.drafts
   }
   addMissing(state.extraCards||[])
@@ -867,19 +868,24 @@ document.addEventListener('keydown',event=>{
 })
 function recoveryControls(){
   const undo=recovery('undo')
+  let recoveryAction=''
+  try{
+    if(localStorage.getItem(recoveryKey('backup')))recoveryAction='<button id="restorePoint">Recovery point</button>'
+  }catch{}
   const panel=tab===3?$('#runDetails'):$('#runStats')
   if(tab===4)panel.replaceChildren()
   const reset=undo?.reason==='gauntlet reset'
   const actions=tab===3?
     '<div class="recovery teamActions">'+
       '<details><summary>Export</summary><div><button id="sharePlan">Share current teams</button><button id="backup">Backup CSV</button><button id="streakPNG">Streak PNG</button></div></details>'+
-      '<details><summary>Restore</summary><div><button id="restore">Backup CSV</button>'+
+      '<details><summary>Restore</summary><div><button id="restore">Backup CSV</button>'+recoveryAction+
       (undo?'<button id="undo">'+(reset?'Last reset':'Last deletion')+'</button>':'')+
       '</div></details><button id="resetGauntlet">Reset streak</button>':
-    '<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+
+    '<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+recoveryAction+
       (undo?'<button id="undo">'+(reset?'Undo reset':'Undo deletion')+'</button>':'')
   panel.insertAdjacentHTML('beforeend',actions+
     '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>Select Add team before leaving the page to keep a new team. One CSV backs up both rosters, battles, Saved Teams, arena rotation and target order. Keep the original CSV for restore. Anyone with the file can read your rosters and notes.</small>')
+  if($('#restorePoint'))$('#restorePoint').onclick=()=>recover('backup')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
   if(tab===3)$('#streakPNG').onclick=exportStreak
   if(tab===3)$('#resetGauntlet').onclick=resetGauntlet
@@ -1079,6 +1085,7 @@ $('#forget').onclick=async()=>{
     try{await archiveStore('clear')}catch{notify('Could not clear gauntlet history. Other data was kept.');return}
     for(const kind of ['undo','backup'])localStorage.removeItem(recoveryKey(kind))
     listOverrides.clear()
+    rememberStreak(null)
     localStorage.removeItem(sharedKey);sharedRows=[];resetSharedFilters();viewingShared=false
     newTeams={};state={roster:null,teams:[]};active=0;notify('');save();switchTab(0)
   }
@@ -2718,7 +2725,12 @@ function archiveStore(action,value){
     }
   })
 }
-let selectedStreak,writingStreak=false
+let selectedStreak=history.state?.selectedStreak,writingStreak=false
+function rememberStreak(id){
+  if(selectedStreak===id)return
+  selectedStreak=id
+  try{history.replaceState({...history.state,selectedStreak:id},'')}catch{}
+}
 $('#gauntletTitle').oninput=e=>{state.gauntletTitle=e.target.value;save()}
 $('#archiveNow').onclick=async()=>{
   if(await archiveStreak())confirmationNotice('Gauntlet saved to History.')
@@ -2758,7 +2770,8 @@ async function archiveStreak(){
     const current=state
     await archiveStore('put',entry)
     if(current!==state)return false
-    selectedStreak=state.archiveId=id
+    state.archiveId=id
+    rememberStreak(id)
     state.gauntletTitle=title
     $('#gauntletTitle').value=title
     save()
@@ -2793,7 +2806,7 @@ async function importHistory(event){
   }catch{return notify('Choose a Companion CSV with teams, known pairs and valid links.')}
   try{await archiveStore('put',entry)}
   catch{return notify('Could not save history. Check browser storage.')}
-  selectedStreak=entry.id
+  rememberStreak(entry.id)
   if(tab===8)showHistory()
 }
 let historyRequest=0
@@ -2813,11 +2826,12 @@ async function showHistory(){
   if(tab!==8||request!==historyRequest)return
   entries.sort((a,b)=>b.updated-a.updated)
   if(!entries.length){
+    rememberStreak(null)
     list.innerHTML='<p id="archivePanel">Name a gauntlet in Teams and choose Save to history, or save it when resetting your streak. History stays on this device.</p>'
     return
   }
   const entry=entries.find(e=>e.id===selectedStreak)||entries[0]
-  selectedStreak=entry.id
+  rememberStreak(entry.id)
   const rows=entry.teams,done=rows.filter(t=>t.status===2).length
   const arenas=[...new Set([...entry.rotation.filter(b=>b!=='Unassigned'),...rows.map(t=>t.boss)])]
   list.innerHTML='<section id="archivePanel"><select id="historyChoice" aria-label="Gauntlet history"></select>'+
@@ -2826,7 +2840,7 @@ async function showHistory(){
   const select=$('#historyChoice')
   for(const item of entries)select.add(new Option(item.gauntletTitle+' · '+new Date(item.updated).toLocaleString(),item.id))
   select.value=entry.id
-  select.onchange=()=>{selectedStreak=select.value;showHistory()}
+  select.onchange=()=>{rememberStreak(select.value);showHistory()}
   $('#historyExport').onclick=()=>exportSnapshot(entry)
   $('#historyDelete').onclick=async()=>{
     if(!await ask('Delete “'+entry.gauntletTitle+'” from History? Your active teams and saved teams will stay unchanged.','Delete'))return
@@ -4295,7 +4309,7 @@ function writePlanCSV(plan,filename){
   for(const key of Object.keys(plan.eggRoster||{}))add('Eggmon',byKey.get(key)?.name||key,'',{key})
   for(const card of plan.extraCards||[])add('Catalog pair',card.trainerName,card.pokemonName,card)
   add('Backup','Gauntlet Companion','',{
-    version:3,gauntletTitle:plan.gauntletTitle||'',rotation:plan.rotation,defaultTargets:filename?[1,2,3]:plan.defaultTargets,
+    version:3,purpose:filename?'teams':'backup',gauntletTitle:plan.gauntletTitle||'',rotation:plan.rotation,defaultTargets:filename?[1,2,3]:plan.defaultTargets,
     ...(!filename&&{hiddenTeams:plan.hiddenTeams||[],hiddenDuos:plan.hiddenDuos||[],
     ignoreSoloInvestment:!!plan.ignoreSoloInvestment,
     collapsedLists:plan.collapsedLists||{},collapseTeams:plan.collapseTeams!==false,
@@ -4338,7 +4352,12 @@ function readBackupCSV(text,check){
   const config=JSON.parse(last[11])
   check([2,3].includes(config.version)&&config.records===rows.length-1&&
     typeof config.roster==='boolean'&&typeof config.eggRoster==='boolean')
-  const plan={version:config.version,teams:[],library:[],extraCards:[],roster:config.roster?{}:null,eggRoster:config.eggRoster?{}:null}
+  check(config.purpose===undefined||['backup','teams'].includes(config.purpose))
+  // The first teams-only exports included a title but omitted all sort settings.
+  const teamsOnly=config.purpose==='teams'||(config.purpose===undefined&&config.version===3&&
+    config.gauntletTitle!==undefined&&config.teamSort===undefined&&!config.roster&&!config.eggRoster&&
+    !rows.some(row=>row[8]==='Saved team'))
+  const plan={teamsOnly,version:config.version,teams:[],library:[],extraCards:[],roster:config.roster?{}:null,eggRoster:config.eggRoster?{}:null}
   if(config.version===3){
     if(config.gauntletTitle!==undefined){
       check(typeof config.gauntletTitle==='string'&&config.gauntletTitle.length<=60)
@@ -4446,6 +4465,7 @@ async function restore(event){
     const full=!text.startsWith('{')
     await catalogReady
     const plan=full?readBackupCSV(text,check):JSON.parse(text)
+    if(full&&plan.teamsOnly)return notify('This CSV contains teams only. Open it in Saved Teams → View Shared or History → Import CSV. Your data is unchanged.')
     check((full||(plan.version===1&&validRotation(plan.rotation)))&&Array.isArray(plan.teams))
     const index=new Map(byKey)
     if(full){
