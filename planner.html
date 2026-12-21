@@ -145,7 +145,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .run select{font-size:13px}
 .edit,.run .teamNotes,.links button{padding:6px 9px;border:none;color:var(--link)}
-.run .teamNotes,.run .edit{flex:0 0 40px;min-height:40px;min-width:40px;display:grid;place-items:center}
+.run .teamNotes,.run .edit{flex:0 0 31px;min-height:40px;min-width:31px;padding-inline:0;display:grid;place-items:center}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .slot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:90px;padding:6px 2px;background:var(--inset);border-color:var(--line);font-size:12px;font-weight:450}
 .slot .face{width:min(72px,82%);height:auto;aspect-ratio:1}
@@ -159,8 +159,9 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 :is(.teamCard,.savedCard) .slots,.teamCard>.links{display:grid;grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;gap:6px;max-width:408px;margin-inline:auto}
 :is(.teamCard,.savedCard) .slots{grid-auto-rows:110px}
 :is(.teamCard,.savedCard) .slotBox .face{width:100%}
-.teamCard .saveTeam{flex:none;padding-right:16px}
-.teamCard .run .edit{margin-right:-7px;padding-inline:12px 6px}
+.teamCard .run{gap:2px}
+.teamCard .saveTeam{flex:none;padding-right:7.5px}
+.teamCard .run .edit{margin-right:-7px;padding-inline:3px 6px}
 .teamCard .run strong{padding-left:3px}
 .links{padding:2px 0}
 .links>*{font-size:12px;min-width:0;text-align:center;min-height:36px;line-height:24px}
@@ -345,6 +346,7 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
  .links>*{font-size:11px}
  .links .loadSaved{padding:5px}
  .run{gap:4px}
+ .teamCard .run{gap:0}
  .saveTeam{font-size:12px}
 }
 .sourceArena h3{background:#155651;color:white;padding:8px 12px;border-radius:8px;margin:14px 0 4px}
