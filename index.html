@@ -263,6 +263,9 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .links{display:flex;justify-content:space-between;gap:0}
 .newTeam .loadSaved{flex:1}
 .battleTools{display:contents}
+/* Three 80px slots and two 6px gaps occupy 252px. The two outside
+   spaces take half the remaining width of the 408px maximum grid. */
+.battle>.links{width:min(100%,calc(50% + 126px),330px);margin-inline:auto}
 .battle>.links .quickLink{flex:0 1 auto}
 .links .teamNotes{display:grid;place-items:center;flex:0 0 40px;min-height:44px;background:transparent}
 .teamNotes svg{width:19px;height:19px}
