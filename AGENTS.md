@@ -34,3 +34,7 @@ GitHub Pages serves the root of the `gh-pages` branch at https://occulydian.gith
 ## Compact team view
 - Use Expand all across the seven compact views. Missing preferences default to collapsed. Preserve legacy collapse flags in local storage and CSV where false means expanded. Individual row overrides are temporary and follow team objects. Collapsed rows omit portrait markup and keep Used and custom ordering available. Keep the new team editor expanded.
 - My Teams, Shared Teams, Save from plan, Load saved, Solos and Community Duo Clears use foldControls with independent collapsedLists defaults in local state and CSV. Keep collapsed rows portrait-free, solo arena names visible, and duo verification and attribution accessible.
+
+## Gauntlet history and sharing
+- Community groups Solos and Community Duo Clears. History stores independent snapshots in IndexedDB gauntlet-history-v1. Keep archived teams out of active allocations. Test save, repeat save, reset with and without archiving, undo and reload.
+- Share current teams and History export use the same single-plan CSV. Include team investments, notes, links and targets. Exclude roster records, preferences, saved teams and other gauntlets. Test through View Shared and History import. Backup CSV covers the active state, not the separate History database.
