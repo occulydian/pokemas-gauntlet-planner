@@ -301,9 +301,9 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .links a{display:grid;place-items:center;line-height:1.2}
 .saveTeam{padding:8px 3px;border:0;color:var(--link);background:transparent;font-size:13px}
 .saveTeam:disabled,.savedActions button:disabled{opacity:.5;cursor:default}
-#libraryMode:not([hidden]){display:flex;gap:4px;margin:18px auto 12px;max-width:440px}
-#libraryMode button{flex:1;padding-inline:6px}
-#libraryMode [aria-pressed=true]{background:#155651;color:white}
+.nestedViews:not([hidden]){display:flex;gap:4px;margin:18px auto 12px;max-width:440px}
+.nestedViews button{flex:1;padding-inline:6px}
+.nestedViews [aria-pressed=true]{background:#155651;color:white}
 #sharedPanel{padding:6px 14px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 #sharedFilters:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #sharedFilters input[type=search],#sharedArena{flex:1 1 180px;font-size:16px}
@@ -362,9 +362,6 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 #sections,#subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
 nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #subtabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--soft);border:0;border-radius:12px;padding:4px;margin:12px 0}
-#communityTabs:not([hidden]){display:flex;margin-bottom:14px}
-#communityTabs button{flex:1}
-#communityTabs [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px var(--link)}
 #streakName:not([hidden]){display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap}
 #streakName input{flex:1;min-width:120px}
 #streakName input,#historyChoice{font-size:16px}
@@ -596,10 +593,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 <nav id="sections" aria-label="Companion sections"></nav>
 <nav id="subtabs" aria-label="Section views"></nav>
-<nav id="communityTabs" aria-label="Community views" hidden></nav>
+<div id="communityTabs" class="nestedViews" role="group" aria-label="Community views" hidden></div>
 <div id="trackerIntro"><span>Manage your collection in <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, or plan with all sync pairs at base investment and all Eggmon roles.</span></div>
 <div id="notice" role="status"></div>
-<div id="libraryMode" hidden role="group" aria-label="Saved teams view">
+<div id="libraryMode" class="nestedViews" hidden role="group" aria-label="Saved teams view">
 <button id="myTeams">My Teams</button><button id="viewShared">View Shared</button>
 </div>
 <section id="sharedPanel" hidden aria-label="Shared Teams controls">
@@ -682,7 +679,7 @@ function notify(message,temporary=false){
   area.scrollTop=area.scrollHeight
 }
 const confirmationNotice=message=>notify(message,true)
-const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer','Solos','Community Duo Clears','History','Community']
+const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer','Solos','Duos','History','Community']
 const simpleRole=role=>/strike/i.test(role)?'Strike':role
 const eggSkills=catalog.eggSkills||{}
 // These in-game copies can be used independently, even when Tracker shares a trainer ID.
@@ -887,7 +884,7 @@ function recoveryControls(){
   if(tab===3)$('#streakPNG').onclick=exportStreak
   if(tab===3)$('#resetGauntlet').onclick=resetGauntlet
   $('#backup').onclick=exportPlan
-  $('#sharePlan').onclick=()=>{
+  if(tab===3)$('#sharePlan').onclick=()=>{
     const entry=currentSnapshot()
     if(!entry)return notify('Add a team before sharing.')
     exportSnapshot(entry)
@@ -1747,7 +1744,7 @@ function switchTab(i){
   $('#subtabs').innerHTML=buttons(current,community?9:i)
   $('#communityTabs').hidden=!community
   $('#communityTabs').innerHTML=community?buttons([6,7],i):''
-  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button,#communityTabs button').forEach(b=>b.onclick=()=>{
     const next=Number(b.dataset.tab)
     if(next===9){if(!community)switchTab(6)}
     else if(next!==tab)switchTab(next)
@@ -3038,7 +3035,7 @@ function shareDuo(t){
       confirmationNotice('Clear submitted · Unverified')
       if(tab===7)showCommunity()
     }catch{
-      message.textContent='Could not confirm submission. Refresh Community Duo Clears before retrying.'
+      message.textContent='Could not confirm submission. Refresh Duos before retrying.'
     }finally{button.disabled=false}
   }
 }
@@ -3227,7 +3224,7 @@ function showCommunity(keep=0){
     })
   }
   const showArena=matches.some(group=>group.boss!==matches[0].boss)
-  $('#heading').innerHTML='<div><h2>Community Duo Clears</h2><small role="status">'+
+  $('#heading').innerHTML='<div><h2>Duos</h2><small role="status">'+
     (communityLoading?(communityRows?'Refreshing saved clears…':'Loading clears…'):communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
       matches.length+' '+(matches.length===1?'duo':'duos'))+'</small></div>'+
     '<button id="refreshClears" '+(communityLoading?'disabled':'')+'>'+(communityError?'Retry':'Refresh')+'</button>'
