@@ -593,7 +593,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 <nav id="sections" aria-label="Companion sections"></nav>
 <nav id="subtabs" aria-label="Section views"></nav>
-<div id="communityTabs" class="nestedViews" role="group" aria-label="Community views" hidden></div>
+<div id="communityTabs" class="nestedViews" role="group" aria-label="Community Clears views" hidden></div>
 <div id="trackerIntro"><span>Manage your collection in <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, or plan with all sync pairs at base investment and all Eggmon roles.</span></div>
 <div id="notice" role="status"></div>
 <div id="libraryMode" class="nestedViews" hidden role="group" aria-label="Saved teams view">
@@ -679,7 +679,7 @@ function notify(message,temporary=false){
   area.scrollTop=area.scrollHeight
 }
 const confirmationNotice=message=>notify(message,true)
-const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer','Solos','Duos','History','Community']
+const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer','Solos','Duos','History','Community Clears']
 const simpleRole=role=>/strike/i.test(role)?'Strike':role
 const eggSkills=catalog.eggSkills||{}
 // These in-game copies can be used independently, even when Tracker shares a trainer ID.
