@@ -76,6 +76,7 @@ h1,h2,h3,p{margin:5px 0}h1{font-size:clamp(26px,4vw,43px);letter-spacing:-1.6px;
 nav{border-bottom:1px solid var(--line);gap:25px}
 nav button,#forget{border:none;background:none;border-radius:0;padding:16px 2px;color:var(--muted)}
 nav [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px #008875}
+#tools.sectionSearch{margin:0 0 14px}
 #tools{margin-top:24px;flex-wrap:wrap}#search{flex:1;min-width:180px}
 #heading{margin:20px 0 14px}h2{font-size:22px;letter-spacing:-.6px}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px}
@@ -609,7 +610,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <input id="sharedFile" type="file" accept=".csv,text/csv" hidden>
 <small>View battles from a Companion CSV on this device. Your teams and roster stay separate.</small>
 <div id="sharedFilters" hidden>
-<input id="sharedSearch" type="search" maxlength="50" placeholder="Search sync pairs" aria-label="Search shared sync pairs">
+<input id="sharedSearch" type="search" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search shared trainers or Pokémon">
 <select id="sharedArena" aria-label="Filter shared battles by arena"></select>
 <label class="markUsed"><input type="checkbox" id="sharedDone">Completed only</label>
 </div></section>
@@ -1764,7 +1765,6 @@ function switchTab(i){
   $('#communityFilters').hidden=i!==7
   if(i===7){
     setup()
-    $('#search').placeholder='Search pairs or contributors'
     const arena=$('#communityArena')
     if(!arena.options.length){
       arena.innerHTML='<option value="rotation">Current rotation</option><option value="">All arenas</option>'+options([...bosses].sort())
@@ -1778,7 +1778,14 @@ function switchTab(i){
     include.onchange=()=>{state.includeUnverified=include.checked;save();render()}
     arena.onchange=render
   }
-  const hideTools=[3,5,6,8].includes(i)
+  const searchable=[4,6,7].includes(i)
+  const heading=$('#heading')
+  if(searchable)$('#trackerIntro').before(heading)
+  else $('#runStats').before(heading)
+  $('#tools').classList.toggle('sectionSearch',searchable)
+  if(searchable)$('#search').placeholder=i===7?'Trainer, Pokémon or contributor':'Search trainers or Pokémon'
+  $('#search').setAttribute('aria-label',$('#search').placeholder||'Search')
+  const hideTools=[3,5,8].includes(i)
   $('#tools').hidden=hideTools
   $('#tools').style.display=hideTools?'none':'flex'
   $('#search').hidden=i===2
@@ -2297,8 +2304,8 @@ function hiddenControls(container,field,label,refresh){
 function displaySaved(container,search,into){
   const hidden=hiddenControls(container,'hiddenTeams','teams',()=>displaySaved(container,search,into))
   const arena=$(into?'#loadFilters':'#libraryFilters').value
-  const terms=search.value.trim().toLowerCase().split(/\s+/)
-  const rows=state.library.filter(t=>!hidden.ids.has(savedId(t))&&(arena==='rotation'?state.rotation.includes(t.boss):!arena||arena===t.boss)&&terms.every(q=>[t.title,t.boss,t.note,savedSummary(t)].join(' ').toLowerCase().includes(q)))
+  const terms=communityText(search.value.trim()).split(/\s+/)
+  const rows=state.library.filter(t=>!hidden.ids.has(savedId(t))&&(arena==='rotation'?state.rotation.includes(t.boss):!arena||arena===t.boss)&&terms.every(q=>communityText(into?[t.title,t.boss,t.note,savedSummary(t)].join(' '):savedSummary(t)).includes(q)))
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
   container.innerHTML='<section class="team savedCard"></section>'.repeat(rows.length)||
     (state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
@@ -2366,10 +2373,10 @@ function showShared(){
   $('#sharedImport').textContent=loaded?'Replace CSV':'Import CSV'
   $('#sharedClear').hidden=$('#sharedFilters').hidden=!loaded
   const arena=$('#sharedArena').value,done=$('#sharedDone').checked
-  const terms=$('#sharedSearch').value.toLowerCase().trim().split(/\s+/)
+  const terms=communityText($('#sharedSearch').value).trim().split(/\s+/)
   const rows=sharedRows.filter(t=>{
     if((arena&&t.boss!==arena)||(done&&t.status!==2))return false
-    const names=savedSummary(t).toLowerCase()
+    const names=communityText(savedSummary(t))
     return terms.every(term=>names.includes(term))
   }).map(source=>{
     // Reorder a display copy so changing settings never rewrites the imported CSV snapshot.
@@ -3608,6 +3615,7 @@ function showSolos(){
   const taken=assignments()
   const cards=[]
   const skipped=state.skippedSolos??=[]
+  const terms=communityText($('#search').value).split(/\s+/).filter(Boolean)
   const skipOpen=board.querySelector('.hiddenList[data-section=solos]')?.open
   // Keep arena-specific records so earlier skips and plan backups remain compatible.
   const current=entry=>arenas.includes(entry.boss)
@@ -3615,10 +3623,11 @@ function showSolos(){
   const groups=!canBrowse?[]:arenas.map(boss=>{
     const names=soloIndex.get(boss)
     const hidden=new Set(skipped.filter(s=>s.boss===boss).map(s=>s.key))
-    const available=arenaSolos(names,taken).available.filter(item=>!hidden.has(item.pair.key))
+    const available=arenaSolos(names,taken).available.filter(item=>!hidden.has(item.pair.key)&&
+      terms.every(term=>communityText(item.pair.name).includes(term)))
     const status=pendingSolos.has(boss)?(names?'Refreshing saved clears…':'Loading clears…'):soloErrors.has(boss)?
       'Could not retrieve solos. Try again.'+(names?' Showing previous results.':''):
-      !names?'Loading clears…':!available.length?'No available solos.':''
+      !names?'Loading clears…':!available.length?(terms.length?'No matching solos.':'No available solos.'):''
     return {boss,available,status}
   })
   const messages=!arenas.length?'Select arenas in Teams to see solos.':
