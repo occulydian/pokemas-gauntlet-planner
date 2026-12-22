@@ -3990,11 +3990,16 @@ function picker(t,j){
     $('.pickerBody').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
   }
-  const taken=assignments()
-  for(const key of t.keys){
-    const x=byKey.get(key)
-    if(x&&!taken.has(allocationId(x)))taken.set(allocationId(x),'Planned')
-  }
+  // A replacement releases only this slot's family, never another slot's allocation.
+  const current=byKey.get(t.keys[j])
+  const taken=assignments(t)
+  const teamStatus=t.status===2?'Used':'Planned'
+  t.keys.forEach((key,index)=>{
+    if(index===j&&current?.species)return
+    const id=allocationId(byKey.get(key))
+    if(id&&taken.get(id)!=='Used')taken.set(id,teamStatus)
+  })
+  const statusFor=x=>x===current?teamStatus:taken.get(allocationId(x))
   const available=[...catalog.pairs.filter(isOwned),...catalog.eggs]
   const pickOrder=pairSorter($('#pickSort'),filter,pickerSort)
   pairFilters($('#pickRole'),$('#pickType'),available)
@@ -4013,16 +4018,16 @@ function picker(t,j){
     const role=$('#pickRole').value,type=$('#pickType').value
     const usage=$('#pickUsage').value
     const source=$('#pickSource').value
-    const matches=available.filter(x=>(!source||Boolean(x.species)===(source==='egg'))&&matchesUsage(taken.get(allocationId(x)),usage)&&matchesFilters(x,role,type)&&
+    const matches=available.filter(x=>(!source||Boolean(x.species)===(source==='egg'))&&matchesUsage(statusFor(x),usage)&&matchesFilters(x,role,type)&&
       terms.every(s=>searchText(x).includes(s)))
     matches.sort(pickOrder)
     function choice(x){
-      const status=taken.get(allocationId(x))
+      const status=statusFor(x)
       const meta=[x.species?(isOwned(x)?'Eggmon':'Not owned'):'',status,investment(x,false)].filter(Boolean).join(' · ')
       return '<button'+(!isOwned(x)?' disabled class="notOwned"':status?' disabled':'')+(!isOwned(x)?'':status==='Used'?' class="usedPair"':status?' class="plannedPair"':'')+'>'+portrait(x)+'<span>'+esc(x.name)+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
     }
     syncCards($('#choices'),matches.map(x=>({key:x,html:choice(x)})),(b,x)=>b.onclick=()=>{
-      if(!isOwned(x)||taken.has(allocationId(x)))return
+      if(!isOwned(x)||statusFor(x))return
       while(t.keys.length<=j)t.keys.push(null)
       if(t.keys[j]&&state.teams.includes(t)&&!checkpoint('pair replacement'))return
       if(t.keys[j])delete t.members[t.keys[j]]
