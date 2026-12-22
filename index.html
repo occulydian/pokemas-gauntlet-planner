@@ -1838,7 +1838,7 @@ function render(){
   $('#sharedPanel').hidden=!shared
   if(tab===4)$('#tools').style.display=shared?'none':'flex'
   $('#trackerIntro').hidden=shared||tab===5||tab===7||tab===8||(Boolean(roster)&&tab!==0)
-  $('#teamOrder').hidden=$('#streakName').hidden=tab!==3
+  $('#teamOrder').hidden=streakName.hidden=tab!==3
   $('#runStats').hidden=shared||(tab!==3&&tab!==4)
   $('#list').classList.toggle('board',tab===3||tab===6)
   if(tab===5)return renderGauge()
@@ -2736,8 +2736,10 @@ function rememberStreak(id){
   selectedStreak=id
   try{history.replaceState({...history.state,selectedStreak:id},'')}catch{}
 }
-$('#gauntletTitle').oninput=e=>{state.gauntletTitle=e.target.value;save()}
-$('#archiveNow').onclick=async()=>{
+// Preserve the controls and their handlers when the dashboard is rebuilt.
+const streakName=$('#streakName'),titleInput=$('#gauntletTitle'),archiveButton=$('#archiveNow')
+titleInput.oninput=e=>{state.gauntletTitle=e.target.value;save()}
+archiveButton.onclick=async()=>{
   if(await archiveStreak())confirmationNotice('Gauntlet saved to History.')
 }
 function historyId(){return crypto.getRandomValues(new Uint32Array(4)).join('-')}
@@ -2770,7 +2772,7 @@ async function archiveStreak(){
   if(!entry)return false
   const {id,gauntletTitle:title}=entry
   writingStreak=true
-  $('#archiveNow').disabled=true
+  archiveButton.disabled=true
   try{
     const current=state
     await archiveStore('put',entry)
@@ -2778,7 +2780,7 @@ async function archiveStreak(){
     state.archiveId=id
     rememberStreak(id)
     state.gauntletTitle=title
-    $('#gauntletTitle').value=title
+    titleInput.value=title
     save()
     return true
   }catch{
@@ -2786,7 +2788,7 @@ async function archiveStreak(){
     return false
   }finally{
     writingStreak=false
-    $('#archiveNow').disabled=false
+    archiveButton.disabled=false
   }
 }
 function exportSnapshot(entry){
@@ -3840,11 +3842,12 @@ function teams(){
   const drafts=state.rotation.map(boss=>boss==='Unassigned'?null:
     (newTeams[boss]??={...newTeam(boss),members:{},status:1}))
   dashboard();recoveryControls()
+  $('#runDetails').append(streakName)
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
   if(!$('#teamCount'))$('#heading').innerHTML='<h2>Teams</h2><small id="teamCount"></small>'
-  $('#gauntletTitle').value=state.gauntletTitle||''
-  $('#archiveNow').disabled=!state.teams.some(t=>t.keys.some(Boolean))
+  titleInput.value=state.gauntletTitle||''
+  archiveButton.disabled=writingStreak||!state.teams.some(t=>t.keys.some(Boolean))
   $('#teamCount').textContent=done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total'
   $('#reverseTeams').setAttribute('aria-pressed',String(!!state.reverseTeams))
   $('#reverseTeams').textContent=state.reverseTeams?'↓':'↑'
