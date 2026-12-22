@@ -419,6 +419,8 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #gPlay{color:#153533;background:#ffcf62}
 #runStats{background:var(--surface);border:1px solid var(--line);padding:14px;border-radius:14px;margin-bottom:14px;font-size:14px}
 #runStats[hidden]{display:none}
+#savedRecovery{margin:0;padding:0;border:0}
+#savedRecovery summary{line-height:24px}
 .metrics{display:grid;width:100%;min-height:44px;padding:0;border:0;grid-template-columns:repeat(5,1fr) 20px;align-items:center;text-align:center;gap:4px}
 .metrics::after{content:"";justify-self:center;width:8px;height:8px;border:solid var(--link);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
 .metrics[aria-expanded=true]::after{transform:rotate(225deg) translate(-2px,-2px)}
@@ -878,8 +880,14 @@ function recoveryControls(){
   try{
     if(localStorage.getItem(recoveryKey('backup')))recoveryAction='<button id="restorePoint">Recovery point</button>'
   }catch{}
-  const panel=tab===3?$('#runDetails'):$('#runStats')
-  if(tab===4)panel.replaceChildren()
+  let panel=$('#runDetails')
+  if(tab===4){
+    if(!$('#savedRecovery')){
+      $('#runStats').innerHTML='<details id="savedRecovery"><summary>Export and recovery</summary><div></div></details>'
+    }
+    panel=$('#savedRecovery > div')
+    panel.replaceChildren()
+  }
   const reset=undo?.reason==='gauntlet reset'
   const actions=tab===3?
     '<div class="recovery teamActions">'+
