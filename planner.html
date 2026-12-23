@@ -145,7 +145,6 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .boss{background:#155651;color:white;padding:4px 12px;border-radius:10px;position:relative}
 .boss select,.run select{flex:1;min-width:0;background:transparent;border:none;font-weight:700;padding:8px 0}
 .boss select{font-size:18px}.boss option{color:var(--text);background:var(--surface)}
-.boss span{background:#fff2;border-radius:20px;min-width:27px;text-align:center;font-size:13px}
 .teamCard{background:var(--surface);border:1px solid var(--line);padding:0 10px;margin-bottom:7px;border-radius:0 0 10px 10px}
 .battle+.battle,.newTeam+.battle{border-radius:10px}
 .badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -183,15 +182,14 @@ article select{margin-left:8px}
 @media(max-width:900px){
 #list.board{grid-template-columns:minmax(0,1fr)}
 .lane:not(.current),.draftLane:not(.current){display:none}
-.laneTabs{gap:4px;padding:4px 0}
-.laneTabs .boss{padding:0;gap:0;min-height:44px;background:transparent}
-.laneTabs button,.boss .arenaLabel{white-space:pre-line;text-align:center;width:100%;height:100%;font-size:13px;line-height:1.25;padding:6px 2px;overflow-wrap:anywhere}
+.laneTabs{gap:3px}
+.laneTabs .boss{padding:0;gap:0;background:transparent}
+.laneTabs button,.boss .arenaLabel{text-align:center;width:100%;height:100%;font-size:13px;line-height:1.5;padding:10px 2px;overflow-wrap:anywhere}
 .laneTabs button{display:block;color:var(--text)}
 .boss:not(.current) select,.boss.current button{display:none}
-.boss.current .arenaLabel{display:grid;place-items:center;background:#155651;border-radius:9px;font-weight:700}
+.boss.current .arenaLabel{display:grid;place-items:center;background:#155651;border:1px solid var(--line);border-radius:9px;font-weight:650}
 .boss.current select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 .boss.current:focus-within{outline:2px solid var(--link)}
-.boss span:not(.arenaLabel){display:none}
 #heading{gap:6px;flex-wrap:wrap}
 #backup{font-size:12px;padding:10px}
 input,select,article textarea,article input[type=url]{font-size:16px}
@@ -3958,7 +3956,7 @@ function teams(){
   if(!board.firstElementChild?.classList.contains('laneTabs')){
     board.innerHTML='<div class="laneTabs">'+state.rotation.map((boss,lane)=>
       '<div class="boss"><button></button><span class="arenaLabel" aria-hidden="true"></span>'+
-      '<select aria-label="Change arena '+(lane+1)+'">'+options(['Unassigned',...bosses],boss)+'</select><span class="arenaCount"></span></div>'
+      '<select aria-label="Change arena '+(lane+1)+'">'+options(['Unassigned',...bosses],boss)+'</select></div>'
     ).join('')+'</div>'+
       '<div class="draftLane"></div>'.repeat(3)+
       '<div class="lane"><div class="teamRows"></div></div>'.repeat(3)+
@@ -3996,11 +3994,8 @@ function teams(){
       if(size)entries.push({t,i:index,size})
       else notes.push({t,i:index})
     })
-    const count=results?entries.filter(({t})=>results.has(t)).length:entries.length
-    const label=boss+(draft?'\n('+count+')':'')
-    b.textContent=label
-    header.querySelector('.arenaLabel').textContent=label+' ▾'
-    header.querySelector('.arenaCount').textContent=count
+    b.textContent=boss
+    header.querySelector('.arenaLabel').textContent=boss
     if(singleLane.matches&&i!==active){
       editor.replaceChildren()
       container.replaceChildren()
