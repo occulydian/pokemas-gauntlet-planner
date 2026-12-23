@@ -709,7 +709,12 @@ function simplify(x){
   if(copyNumbers.has(x.key)){
     x.id=x.key
     x.trackerName??=x.name
-    x.name=x.trackerName+' #'+copyNumbers.get(x.key)
+    // Only the display label follows ownership. IDs and Tracker names stay stable.
+    const number=copyNumbers.get(x.key)
+    const other=number===1?x.key+'|2':x.key.slice(0,-2)
+    Object.defineProperty(x,'name',{enumerable:true,configurable:true,get(){
+      return state.roster?.[x.key]&&!state.roster[other]?x.trackerName:x.trackerName+' #'+number
+    }})
   }
   if(x.species&&eggSkills[x.key]){
     const {type,weakness,...skills}=eggSkills[x.key]
@@ -1021,8 +1026,11 @@ async function readTracker(text){
     for(const key of new Set(variants.map(row=>row.matches[0].key))){
       const group=variants.filter(row=>row.matches[0].key===key)
       const {matches,settings}=group[0]
-      if(group.length===matches.length&&matches.every(pair=>copyNumbers.has(pair.key))){
-        for(const pair of matches)roster[pair.key]=group[copyNumbers.get(pair.key)-1].settings
+      if(group.length<=matches.length&&matches.every(pair=>copyNumbers.has(pair.key))){
+        for(const pair of matches){
+          const row=group[copyNumbers.get(pair.key)-1]
+          if(row)roster[pair.key]=row.settings
+        }
       }else if(group.length===matches.length&&group.every(row=>row.line===group[0].line)){
         for(const pair of matches)roster[pair.key]={...settings}
       }else unresolved.push(...group)
@@ -1860,6 +1868,7 @@ function investment(x,showRating=true){
 }
 const rosterText=new WeakMap()
 function searchText(x){
+  if(copyNumbers.has(x.key))return x.name.toLowerCase()
   if(!rosterText.has(x))rosterText.set(x,(x.species||x.name).toLowerCase())
   return rosterText.get(x)
 }
