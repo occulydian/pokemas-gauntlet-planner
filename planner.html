@@ -138,7 +138,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 #list.board{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:14px}
 .laneTabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;position:sticky;top:0;z-index:4;background:var(--page)}
 .laneTabs button,.boss .arenaLabel{display:none}
-#list>#tools{grid-column:1/-1;margin:0}
+#list>#tools,#list>#teamOrder{grid-column:1/-1;margin:0}
 .draftLane .teamCard{margin:0;border-radius:10px}
 .teamRows .battle{border-radius:10px}
 .boss,.run,.links,.legend,.others{display:flex;align-items:center;gap:8px}
@@ -1798,7 +1798,8 @@ function switchTab(i){
   }
   $('#soloOptions')?.remove()
   const searchable=[3,4,6,7].includes(i)
-  // Keep the search below the summary or backup panel and before list options.
+  // Move reusable controls out before another view replaces the team board.
+  $('#list').before($('#teamOrder'))
   if(i===3||i===4)$('#teamOrder').before($('#tools'))
   else $('#runStats').before($('#tools'))
   const heading=$('#heading')
@@ -3965,7 +3966,7 @@ function teams(){
       '<p>Select a portrait to edit</p></div>'
   }
   const tools=$('#tools')
-  if(tools.parentElement!==board)board.querySelector('.lane').before(tools)
+  if(tools.parentElement!==board)board.querySelector('.lane').before(tools,$('#teamOrder'))
   const others=board.querySelector('.others')
   others.style.display=hidden.length?'':'none'
   others.innerHTML=hidden.length?'Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' '):''
