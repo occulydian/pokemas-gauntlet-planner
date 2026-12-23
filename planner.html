@@ -303,7 +303,8 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .orderActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
 #applySettings:disabled{opacity:.45;cursor:default}
 .teamSort{display:flex;align-items:center;gap:4px;min-width:0}
-.teamSort select{padding:9px 6px;flex:1}
+.teamSort select{padding:9px 6px;flex:1 1 auto}
+@media(max-width:360px){.teamSort{display:grid;grid-template-columns:1fr 42px}.teamSort #teamStatus{grid-column:1/-1;width:100%}}
 #reverseTeams{font-size:20px;padding:0;width:42px;height:42px}
 #defaultOrder{display:block;margin:6px 0;width:100%}
 #playerName{display:block;width:100%;font-size:16px;margin-top:5px}
@@ -633,7 +634,9 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section>
 <div id="streakName" hidden><input id="gauntletTitle" type="text" maxlength="60" aria-label="Gauntlet title" placeholder="Gauntlet title"><button id="archiveNow">Save to history</button></div>
 <div id="teamOrder" hidden>
-  <div class="teamSort"><select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
+  <div class="teamSort">
+    <select id="teamStatus" aria-label="Filter teams by status"><option value="">All teams</option><option value="completed">Completed</option><option value="planned">Planned</option></select>
+    <select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
     <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
   </div>
   <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>
@@ -2694,7 +2697,7 @@ function battle(t,i){
   const attrs=creating?'aria-label="New team for '+esc(t.boss)+'"':'data-row="'+i+'"'
   const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
   const names=collapsible?esc(savedSummary(t)):''
-  const drag=collapsible&&state.teamSort==='custom'&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
+  const drag=collapsible&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
   const used=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Used</label>'
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
@@ -2968,7 +2971,7 @@ async function resetGauntlet(){
   const before=JSON.stringify(state.teams)
   if($('#archiveOnReset').checked&&!await archiveStreak())return
   if(before!==JSON.stringify(state.teams))return notify('Teams changed during save. Check your plan and reset again.')
-  const next={...state,gauntletTitle:'',archiveId:null,teams:[],skippedSolos:[],hiddenTeams:[],hiddenDuos:[],rotation}
+  const next={...state,gauntletTitle:'',archiveId:null,teamStatus:'',teams:[],skippedSolos:[],hiddenTeams:[],hiddenDuos:[],rotation}
   if(!checkpoint('gauntlet reset','undo')){
     notify('Could not save an undo copy. Nothing was reset.')
     return
@@ -3923,7 +3926,10 @@ function teams(){
   // Retire blank placeholders from older plans, keeping annotated drafts.
   state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   const matches=teamMatcher($('#search').value)
-  const results=matches?new Set(state.teams.filter(matches)):null
+  const status=state.teamStatus
+  const results=matches||status?new Set(state.teams.filter(t=>
+    (!matches||matches(t))&&(!status||(t.status===2)===(status==='completed'))
+  )):null
   const drafts=state.rotation.map(boss=>boss==='Unassigned'?null:
     (newTeams[boss]??={...newTeam(boss),members:{},status:1}))
   dashboard();recoveryControls()
@@ -3940,6 +3946,12 @@ function teams(){
     save()
     teams()
   }
+  $('#teamStatus').value=status||''
+  $('#teamStatus').onchange=e=>{
+    state.teamStatus=e.target.value
+    updateOrder()
+  }
+  $('#completedLast').disabled=Boolean(status)
   $('#teamSort').value=state.teamSort||'added'
   $('#teamSort').onchange=e=>{
     if(e.target.value==='custom'){
