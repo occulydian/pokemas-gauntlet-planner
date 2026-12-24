@@ -2049,7 +2049,7 @@ function linkFields(team,prefix=''){
     '<small role="status"></small></div>').join('')
 }
 function normalizeTeamLink(value){
-  return value.trim().replace(/^https?:/i,s=>s.toLowerCase()).replace(/^(?:https:\/\/|\/\/)?(pomatools\.github\.io|(?:www\.)?pomatools\.site|(?:www\.|m\.)?youtube\.com|youtu\.be)(?=[/?#]|$)/i,
+  return value.trim().replace(/^https?:/i,s=>s.toLowerCase()).replace(/^(?:https:\/\/|\/\/)?(pomatools\.github\.io|(?:www\.)?pomatools\.site|(?:www\.|m\.)?youtube\.com|youtu\.be|discord\.com)(?=[/?#]|$)/i,
     (_,host)=>'https://'+host.toLowerCase())
 }
 // Only hide HTTPS when the same URL can be reconstructed without guessing.
@@ -3066,6 +3066,9 @@ function clearLink(value, kind){
   }
   // Only direct resource paths. Rebuild links on the original host, dropping tracking parameters.
   if(/https?:\/\//i.test(value.slice(8)))return ''
+  // Only message links posted in the Pokémon Masters server.
+  const discord=value.match(/^https:\/\/discord\.com\/channels\/583120259708616715\/[1-9]\d{16,19}\/[1-9]\d{16,19}\/?$/)
+  if(discord)return value.replace(/\/$/,'')
   const nico=value.match(/^https:\/\/(?:(?:www\.|sp\.)?nicovideo\.jp\/watch\/|nico\.ms\/)((?:sm|so|nm)\d{1,12})\/?(?:[?#].*)?$/)
   const bili=value.match(/^https:\/\/(?:www\.|m\.)?bilibili\.com\/video\/(BV[A-Za-z0-9]{10}|av\d{1,14})\/?(?:[?#].*)?$/)
   if(nico||bili){
@@ -3113,7 +3116,7 @@ function shareDuo(t){
     '<div class="shareSummary">'+summary+'</div>'+
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
     '<label>Grid · Brybry or PoMaTools '+mark+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="500" name="grid" value="'+esc(displayLink(clearLink(normalizeTeamLink(t.Grids||''),'grid')))+'"></label>'+
-    '<label>Video · YouTube, X/Twitter, NicoNico, Bilibili or r/PokemonMasters '+mark+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="250" name="video" value="'+esc(displayLink(clearLink(normalizeTeamLink(t.Reference||''),'video')))+'"></label>'+
+    '<label>Video · YouTube, X/Twitter, NicoNico, Bilibili, r/PokemonMasters or a Pokémon Masters Discord message '+mark+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="250" name="video" value="'+esc(displayLink(clearLink(normalizeTeamLink(t.Reference||''),'video')))+'"></label>'+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button')
@@ -3128,7 +3131,7 @@ function shareDuo(t){
     const grid=clearLink(gridUrl,'grid'),video=clearLink(videoUrl,'video')
     if(!validContributor(credit))return message.textContent='Use up to 20 characters without leading symbols.'
     if(!grid)return message.textContent='Paste an HTTPS Brybry build or PoMaTools team or grid link.'
-    if(!video)return message.textContent='Use one HTTPS video link from YouTube, NicoNico or Bilibili, or a direct X/Twitter or r/PokemonMasters post.'
+    if(!video)return message.textContent='Use one HTTPS video link from YouTube, NicoNico or Bilibili, a direct X/Twitter or r/PokemonMasters post, or a message link from the Pokémon Masters Discord server.'
     if(units.some(u=>'level' in u&&(!Number.isInteger(u.level)||u.level<1||u.level>10)))
       return message.textContent='Investment unavailable. Check your roster or update the team in Teams and save it again.'
     if(units.some(u=>u.exr&&!u.ex))return message.textContent='EX Role requires EX. Update the team in Teams and save it again.'
@@ -3615,7 +3618,7 @@ document.addEventListener('click',event=>{
 })
 function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
-  return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
+  return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,clear.video?.startsWith('https://discord.com/channels/')?'Discord':'Video')||'<small>No links listed</small>')+'</span>'
 }
 function soloNotes(clear){
   const rows=clear.lowerClear?[clear,clear.lowerClear]:[clear]

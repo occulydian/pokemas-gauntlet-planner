@@ -186,6 +186,9 @@ function clearLink(value, kind){
   }
   // Only direct resource paths. Rebuild links on the original host, dropping tracking parameters.
   if(/https?:\/\//i.test(value.slice(8)))return ''
+  // Only message links posted in the Pokémon Masters server.
+  const discord=value.match(/^https:\/\/discord\.com\/channels\/583120259708616715\/[1-9]\d{16,19}\/[1-9]\d{16,19}\/?$/)
+  if(discord)return value.replace(/\/$/,'')
   const nico=value.match(/^https:\/\/(?:(?:www\.|sp\.)?nicovideo\.jp\/watch\/|nico\.ms\/)((?:sm|so|nm)\d{1,12})\/?(?:[?#].*)?$/)
   const bili=value.match(/^https:\/\/(?:www\.|m\.)?bilibili\.com\/video\/(BV[A-Za-z0-9]{10}|av\d{1,14})\/?(?:[?#].*)?$/)
   if(nico||bili){

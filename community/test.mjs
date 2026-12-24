@@ -99,6 +99,7 @@ for(const [input,expected] of [
   ['youtube.com/watch/abcdefghijk?t=93','www.youtube.com/watch?v=abcdefghijk&t=93'],
   ['www.youtube.com/embed/abcdefghijk?start=32','www.youtube.com/watch?v=abcdefghijk&t=32'],
   ['www.nicovideo.jp/watch/sm42480837?ref=share','www.nicovideo.jp/watch/sm42480837'],
+  ['discord.com/channels/583120259708616715/123456789012345678/1234567890123456789/','discord.com/channels/583120259708616715/123456789012345678/1234567890123456789'],
   ['nico.ms/sm42480837?t=12','www.nicovideo.jp/watch/sm42480837?t=12'],
   ['www.bilibili.com/video/BV1Ue4y1H7AL/?p=2&t=33&share=1','www.bilibili.com/video/BV1Ue4y1H7AL?p=2&t=33'],
   ['www.reddit.com/r/PokemonMasters/comments/163fnfm/example/','www.reddit.com/r/PokemonMasters/comments/163fnfm/']
@@ -109,6 +110,9 @@ for(const [input,expected] of [
   assert.equal(ctx.submissionRow({...data,video})[7],video)
 }
 for(const path of ['twitter.com.example.com/u/status/123','fixvx.com/redirect','reddit.com/r/other/comments/123456/',
+  'discord.com/channels/999999999999999999/123456789012345678/1234567890123456789','discord.com/channels/@me/123456789012345678/1234567890123456789',
+  'discord.com/channels/583120259708616715/123456789012345678','discord.com/channels/583120259708616715/123456789012345678/1234567890123456789/other','discord.com.example.com/channels/583120259708616715/123456789012345678/1234567890123456789',
+  'discord.gg/pokemonmasters','cdn.discordapp.com/attachments/123/456/video.mp4',
   'reddit.com/r/PokemonMasters/s/123456','www.nicovideo.jp/watch/../redirect','bilibili.com/video/unknown',
   'youtu.be/abcdefghijk?t=1https://youtu.be/abcdefghijk','youtube.com/watch/short','twitter.com@evil.com/a/status/1']){
   assert.equal(ctx.clearLink('https://'+path,'video'),'')
