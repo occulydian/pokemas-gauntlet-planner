@@ -4,10 +4,6 @@
 <meta name="referrer" content="no-referrer">
 <title>Legendary Gauntlet Companion · Pokémon Masters EX</title>
 <script>
-const jumpKey='pokemas-gauntlet-planner.jumpToTeams'
-let jumpToTeams=false
-try{jumpToTeams=localStorage.getItem(jumpKey)==='true'}catch{}
-if(jumpToTeams)history.scrollRestoration='manual'
 const themeKey='pokemas-gauntlet-planner.theme'
 try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.theme='dark'}catch{}
 </script>
@@ -140,7 +136,6 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .card>.line{grid-column:1/-1}
 .card:has(>.face)>.line{grid-column:2}
 #list.board{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:14px}
-html.jumpTeams #list:has(>.laneTabs){min-height:100vh;min-height:100dvh;align-content:start}
 .laneTabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;position:sticky;top:0;z-index:4;padding:4px 0;background:var(--page)}
 /* Extend the pinned background and bottom rule without widening the scrollable layout. */
 .laneTabs::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
@@ -1769,8 +1764,9 @@ function syncCards(container,items,bind,empty=''){
     next=el.nextElementSibling
   }
 }
-// Keep navigation with this history entry, alongside the browser's scroll position.
+// Retain history navigation as a fallback when device storage is unavailable.
 function rememberView(){
+  schedulePosition()
   const previous=history.state?.companionView
   if(previous?.tab===tab&&previous.active===active&&previous.shared===viewingShared)return
   try{
@@ -1929,7 +1925,7 @@ function render(){
   const batch=48
   // Leave enough rows for the browser to restore a deep scroll on reload.
   const unfiltered=tab===0&&!$('#search').value&&!role&&!type&&!usage
-  const previous=unfiltered?Number(history.state?.rosterDepth)||0:0
+  const previous=unfiltered?Number(history.state?.rosterDepth||savedView?.depth)||0:0
   const limit=tab===0&&window.IntersectionObserver?Math.max(batch,previous):rows.length
   const item=x=>({key:x,html:card(x)})
   const bind=(b,x)=>b.onclick=()=>details(x)
@@ -3006,8 +3002,7 @@ function settings(){
   openEditor('<h2>Companion settings</h2>'+
     '<label>Your name (optional)<input id="playerName" type="text" maxlength="20" autocomplete="off" aria-describedby="nameInfo"></label>'+
     '<small id="nameInfo" role="status">Up to 20 characters. Used for public clear credits and CSV filenames.</small>'+
-    '<div class="themeControl"><input type="checkbox" id="darkMode" aria-labelledby="darkModeText"><span id="darkModeText">Dark mode</span></div><div class="themeControl"><input type="checkbox" id="showCommander" aria-labelledby="showCommanderText"><span id="showCommanderText">Display Gauntlet Commander</span></div>'+
-    '<label class="themeControl"><input type="checkbox" id="jumpToTeams">Jump to Teams on load</label><label>Target order<select id="defaultOrder">'+
+    '<div class="themeControl"><input type="checkbox" id="darkMode" aria-labelledby="darkModeText"><span id="darkModeText">Dark mode</span></div><div class="themeControl"><input type="checkbox" id="showCommander" aria-labelledby="showCommanderText"><span id="showCommanderText">Display Gauntlet Commander</span></div><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<p id="settingsMessage" role="status"></p>'+
@@ -3031,16 +3026,6 @@ function settings(){
   const order=$('#defaultOrder')
   $('#checkCatalog').onclick=async()=>{await catalogReady;checkCatalog(true)}
   updateStatus()
-  $('#jumpToTeams').checked=jumpToTeams
-  $('#jumpToTeams').onchange=e=>{
-    try{localStorage.setItem(jumpKey,String(e.target.checked))}catch{
-      e.target.checked=jumpToTeams
-      $('#settingsMessage').textContent='Could not save the setting. Browser storage is unavailable.'
-      return
-    }
-    jumpToTeams=e.target.checked
-    history.scrollRestoration=jumpToTeams?'manual':'auto'
-  }
   $('#showCommander').checked=!!state.showCommander
   order.value=state.defaultTargets.join('')
   const darkMode=$('#darkMode')
@@ -4677,16 +4662,90 @@ setup()
 const requestedArena=new URLSearchParams(location.search).get('arena')
 const linkedArena=openGauge&&catalog.bosses.find(b=>b.name===requestedArena)
 resetSharedFilters()
-const lastView=history.state?.companionView
+// Device-local navigation only. Never include this in plan exports.
+const resumeKey='pokemas-gauntlet-planner.resume.v1'
+function readPosition(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(resumeKey))
+    if(Number.isInteger(saved?.tab)&&saved.tab!==9&&tabs[saved.tab]&&Number.isFinite(saved.y))return saved
+  }catch{}
+}
+function teamBookmark(t){
+  return JSON.stringify([t.boss,...t.keys.filter(Boolean).sort()])
+}
+function visibleBattle(){
+  const header=$('.laneTabs')
+  if(!header)return
+  const edge=header.getBoundingClientRect().bottom
+  if(edge>=innerHeight)return
+  for(const rows of document.querySelectorAll('.teamRows')){
+    const bounds=rows.getBoundingClientRect()
+    if(bounds.bottom<=edge||bounds.top>=innerHeight)continue
+    // Find the first visible battle without scanning a long streak on scroll.
+    let low=0,high=rows.children.length
+    while(low<high){
+      const mid=(low+high)>>1
+      if(rows.children[mid].getBoundingClientRect().bottom<=edge)low=mid+1
+      else high=mid
+    }
+    const card=rows.children[low],team=cardInfo.get(card)?.key
+    if(team?.keys.some(Boolean)&&card.getBoundingClientRect().top<innerHeight)
+      return {key:teamBookmark(team),top:card.getBoundingClientRect().top,expanded:card.querySelector('.teamToggle')?.getAttribute('aria-expanded')==='true'}
+  }
+}
+let resumeTimer,restoring=false
+function savePosition(){
+  clearTimeout(resumeTimer)
+  if(openGauge||restoring)return
+  const view={tab,active,shared:viewingShared,y:Math.max(0,scrollY),
+    depth:tab===0?history.state?.rosterDepth:undefined,
+    streak:tab===8?selectedStreak:undefined,
+    battle:tab===3?visibleBattle():undefined}
+  try{localStorage.setItem(resumeKey,JSON.stringify(view))}catch{}
+}
+function schedulePosition(){
+  clearTimeout(resumeTimer)
+  resumeTimer=setTimeout(savePosition,180)
+}
+function restorePosition(view,team){
+  restoring=true
+  // The community and history lists can arrive after first paint.
+  const observer=new ResizeObserver(place)
+  const events=['pointerdown','touchstart','wheel','keydown']
+  function finish(){
+    observer.disconnect()
+    restoring=false
+    for(const event of events)window.removeEventListener(event,finish,true)
+    schedulePosition()
+  }
+  function place(){
+    if(!restoring||tab!==view.tab)return
+    let y=view.y
+    if(team){
+      const card=Array.from(document.querySelectorAll('.teamRows .teamCard')).find(el=>cardInfo.get(el)?.key===team)
+      if(card)y=scrollY+card.getBoundingClientRect().top-view.battle.top
+    }
+    window.scrollTo({top:y,behavior:'instant'})
+  }
+  for(const event of events)window.addEventListener(event,finish,{capture:true,passive:true})
+  observer.observe(document.body)
+  place()
+  setTimeout(()=>{if(restoring)finish()},5000)
+}
+const savedView=!openGauge&&readPosition()
+const lastView=savedView||(!openGauge&&history.state?.companionView)
 if([0,1,2].includes(lastView?.active))active=lastView.active
 viewingShared=lastView?.shared===true
-const jumpOnLoad=jumpToTeams&&!openGauge
-const initialTab=jumpOnLoad?3:Number.isInteger(lastView?.tab)&&lastView.tab!==9&&tabs[lastView.tab]?lastView.tab:(openGauge?5:3)
+const initialTab=Number.isInteger(lastView?.tab)&&lastView.tab!==9&&tabs[lastView.tab]?lastView.tab:(openGauge?5:3)
+const bookmarked=initialTab===3&&Number.isFinite(savedView?.battle?.top)&&state.teams.find(t=>teamBookmark(t)===savedView.battle.key)
+if(bookmarked&&savedView.battle.expanded!==(state.collapseTeams===false))teamExceptions.add(bookmarked)
+if(initialTab===8&&savedView?.streak)selectedStreak=savedView.streak
 switchTab(initialTab)
-if(jumpOnLoad){
-  document.documentElement.classList.add('jumpTeams')
-  $('#list').scrollIntoView({block:'start',behavior:'instant'})
-}
+if(savedView)history.scrollRestoration='manual'
+if(savedView)restorePosition(savedView,bookmarked)
+window.addEventListener('scroll',schedulePosition,{passive:true})
+window.addEventListener('pagehide',savePosition)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)savePosition()})
 if(initialTab===5&&linkedArena)resetGauge(linkedArena)
 
 function assert(ok,msg){if(!ok)throw Error(msg)}
