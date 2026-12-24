@@ -179,7 +179,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 #choices button{width:100%;display:flex;align-items:center;text-align:left;gap:12px;margin:5px 0;padding:6px}
 article label{display:block;margin:14px 0}
-article input[type=url],textarea{width:100%;display:block;border:1px solid var(--line);border-radius:8px;padding:10px;color:inherit;font:inherit}
+article input[inputmode=url],textarea{width:100%;display:block;border:1px solid var(--line);border-radius:8px;padding:10px;color:inherit;font:inherit}
 article select{margin-left:8px}
 #find{width:100%;margin:10px 0}
 @media(max-width:900px){
@@ -195,7 +195,7 @@ article select{margin-left:8px}
 .boss.current:focus-within{outline:2px solid var(--link)}
 #heading{gap:6px;flex-wrap:wrap}
 #backup{font-size:12px;padding:10px}
-input,select,article textarea,article input[type=url]{font-size:16px}
+input,select,article textarea,article input[inputmode=url]{font-size:16px}
 }
 .transfer{grid-column:1/-1;color:var(--muted);font-size:13px}
 body:has(.board) #hero div{padding:16px 22px}
@@ -2045,18 +2045,25 @@ function linkFields(team,prefix=''){
   return linkNames.map(k=>'<div class="linkField"><label for="'+prefix+k+'">'+k+'</label>'+
     '<button type="button" data-clip="copy" aria-label="Copy '+k+'">Copy</button>'+
     '<button type="button" data-clip="paste" aria-label="Paste '+k+'">Paste</button>'+
-    '<input type="url" maxlength="'+teamLimits[k]+'" pattern="https?://.+" placeholder="https://" id="'+prefix+k+'" value="'+esc(team[k]||'')+'">'+
+    '<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="'+teamLimits[k]+'" placeholder="Paste link" id="'+prefix+k+'" value="'+esc(displayLink(team[k]||''))+'">'+
     '<small role="status"></small></div>').join('')
 }
 function normalizeTeamLink(value){
-  return value.trim().replace(/^(?:https:\/\/|\/\/)?(pomatools\.github\.io|(?:www\.)?pomatools\.site|(?:www\.|m\.)?youtube\.com|youtu\.be)(?=[/?#]|$)/i,
+  return value.trim().replace(/^https?:/i,s=>s.toLowerCase()).replace(/^(?:https:\/\/|\/\/)?(pomatools\.github\.io|(?:www\.)?pomatools\.site|(?:www\.|m\.)?youtube\.com|youtu\.be)(?=[/?#]|$)/i,
     (_,host)=>'https://'+host.toLowerCase())
 }
+// Only hide HTTPS when the same URL can be reconstructed without guessing.
+function displayLink(value){
+  const bare=value.replace(/^https:\/\//,'')
+  return normalizeTeamLink(bare)===value?bare:value
+}
+function validTeamLink(text){
+  if(!/^https?:\/\/[^\s]+$/i.test(text))return false
+  try{new URL(text);return true}catch{return false}
+}
 async function readLink(){
-  const text=normalizeTeamLink(await navigator.clipboard.readText())
-  if(!/^https?:\/\/[^\s]+$/i.test(text))return null
-  try{new URL(text)}catch{return null}
-  return text.replace(/^https?:/i,scheme=>scheme.toLowerCase())
+  const text=(await navigator.clipboard.readText()).trim()
+  return validTeamLink(normalizeTeamLink(text))?text:null
 }
 function attachFields(){
   const notes=$('article textarea')
@@ -2070,10 +2077,13 @@ function attachFields(){
   // Existing longer backup values can stay unchanged, but new edits must fit.
   $('article form').addEventListener('submit',event=>{
     for(const field of event.currentTarget.querySelectorAll('[maxlength]')){
-      if(field.value.length<=field.maxLength||field.value===field.defaultValue)continue
+      const link=field.inputMode==='url'
+      const value=link?normalizeTeamLink(field.value):field.value
+      const invalid=link&&value&&!validTeamLink(value)
+      if(!invalid&&(value.length<=field.maxLength||field.value===field.defaultValue))continue
       event.preventDefault()
       event.stopImmediatePropagation()
-      field.setCustomValidity('Use up to '+field.maxLength+' characters.')
+      field.setCustomValidity(invalid?'Enter a valid HTTP or HTTPS link.':'Use up to '+field.maxLength+' characters including the prefix.')
       field.reportValidity()
       field.setCustomValidity('')
       return
@@ -2083,8 +2093,6 @@ function attachFields(){
     const input=field.querySelector('input'),message=field.querySelector('small')
     const copy=field.querySelector('[data-clip=copy]')
     input.oninput=()=>{
-      const link=normalizeTeamLink(input.value)
-      if(link!==input.value)input.value=link
       copy.disabled=!input.value
       message.textContent=''
     }
@@ -2093,13 +2101,13 @@ function attachFields(){
       const before=input.value
       try{
         if(button===copy){
-          await navigator.clipboard.writeText(before)
+          await navigator.clipboard.writeText(normalizeTeamLink(before))
           message.textContent='Copied'
         }else{
           const text=await readLink()
           if(!field.isConnected||input.value!==before)return
           if(!text){message.textContent='Copy one HTTP or HTTPS link first.';return}
-          if(text.length>input.maxLength){message.textContent='Link exceeds '+input.maxLength+' characters.';return}
+          if(normalizeTeamLink(text).length>input.maxLength){message.textContent='Link exceeds '+input.maxLength+' characters.';return}
           input.value=text
           input.oninput()
           message.textContent='Pasted. Save to keep changes.'
@@ -2143,7 +2151,7 @@ function saveToLibrary(t,existing=false){
     copy.title=existing?title:title.slice(0,120)
     copy.status=1
     copy.note=$('#savedNote').value
-    for(const k of ['Grids','Reference'])copy[k]=$('#saved'+k).value
+    for(const k of ['Grids','Reference'])copy[k]=normalizeTeamLink($('#saved'+k).value)
     const index=state.library.findIndex(row=>teamIdentity(row)===teamIdentity(copy))
     if(!existing&&index>=0&&!await ask('This team is already saved for '+copy.boss+'. Replace “'+state.library[index].title+'” including its links and notes?','Replace'))return
     if((existing||index>=0)&&!checkpoint('saved team replacement'))return
@@ -3104,23 +3112,20 @@ function shareDuo(t){
     '<p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
     '<div class="shareSummary">'+summary+'</div>'+
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
-    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="url" required maxlength="500" name="grid" value="'+esc(clearLink(normalizeTeamLink(t.Grids||''),'grid'))+'"></label>'+
-    '<label>Video · YouTube, X/Twitter, NicoNico, Bilibili or r/PokemonMasters '+mark+'<input type="url" required maxlength="250" name="video" value="'+esc(clearLink(t.Reference,'video'))+'"></label>'+
+    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="500" name="grid" value="'+esc(displayLink(clearLink(normalizeTeamLink(t.Grids||''),'grid')))+'"></label>'+
+    '<label>Video · YouTube, X/Twitter, NicoNico, Bilibili or r/PokemonMasters '+mark+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="250" name="video" value="'+esc(displayLink(clearLink(normalizeTeamLink(t.Reference||''),'video')))+'"></label>'+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button')
   form.elements.credit.value=state.playerName||''
-  form.elements.grid.oninput=({target})=>{
-    const link=normalizeTeamLink(target.value)
-    if(link!==target.value)target.value=link
-  }
   form.onsubmit=async e=>{
     e.preventDefault()
     if(!communityEndpoint||button.disabled)return
     const fields=new FormData(form)
     const credit=fields.get('credit').trim()||'Anonymous'
-    if(fields.get('grid').length>500||fields.get('video').length>250)return message.textContent='Use up to 500 characters for grids and 250 for videos.'
-    const grid=clearLink(fields.get('grid').trim(),'grid'),video=clearLink(fields.get('video').trim(),'video')
+    const gridUrl=normalizeTeamLink(fields.get('grid')),videoUrl=normalizeTeamLink(fields.get('video'))
+    if(gridUrl.length>500||videoUrl.length>250)return message.textContent='Use up to 500 characters for grids and 250 for videos.'
+    const grid=clearLink(gridUrl,'grid'),video=clearLink(videoUrl,'video')
     if(!validContributor(credit))return message.textContent='Use up to 20 characters without leading symbols.'
     if(!grid)return message.textContent='Paste an HTTPS Brybry build or PoMaTools team or grid link.'
     if(!video)return message.textContent='Use one HTTPS video link from YouTube, NicoNico or Bilibili, or a direct X/Twitter or r/PokemonMasters post.'
@@ -4230,7 +4235,8 @@ function editRun(t){
   }
   $('article form').onsubmit=e=>{
     e.preventDefault()
-    for(const k of ['Grids','Reference','note'])t[k]=$('#'+k).value
+    for(const k of linkNames)t[k]=normalizeTeamLink($('#'+k).value)
+    t.note=$('#note').value
     if(!creating)t.boss=$('#opponent').value
     focusBoss(t.boss);finish()
   }
