@@ -2049,7 +2049,7 @@ function linkFields(team,prefix=''){
     '<small role="status"></small></div>').join('')
 }
 function normalizeTeamLink(value){
-  return value.trim().replace(/^(?:https:\/\/|\/\/)?(pomatools\.github\.io|(?:www\.|m\.)?youtube\.com|youtu\.be)(?=[/?#]|$)/i,
+  return value.trim().replace(/^(?:https:\/\/|\/\/)?(pomatools\.github\.io|(?:www\.)?pomatools\.site|(?:www\.|m\.)?youtube\.com|youtu\.be)(?=[/?#]|$)/i,
     (_,host)=>'https://'+host.toLowerCase())
 }
 async function readLink(){
@@ -3104,12 +3104,16 @@ function shareDuo(t){
     '<p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
     '<div class="shareSummary">'+summary+'</div>'+
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
-    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="url" required maxlength="500" name="grid" value="'+esc(clearLink(t.Grids,'grid'))+'"></label>'+
+    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="url" required maxlength="500" name="grid" value="'+esc(clearLink(normalizeTeamLink(t.Grids||''),'grid'))+'"></label>'+
     '<label>Video · YouTube, X/Twitter, NicoNico, Bilibili or r/PokemonMasters '+mark+'<input type="url" required maxlength="250" name="video" value="'+esc(clearLink(t.Reference,'video'))+'"></label>'+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button')
   form.elements.credit.value=state.playerName||''
+  form.elements.grid.oninput=({target})=>{
+    const link=normalizeTeamLink(target.value)
+    if(link!==target.value)target.value=link
+  }
   form.onsubmit=async e=>{
     e.preventDefault()
     if(!communityEndpoint||button.disabled)return
