@@ -2317,7 +2317,8 @@ function hiddenId(arena,keys){
   return JSON.stringify([arena,keys.filter(Boolean).sort()])
 }
 const savedId=t=>hiddenId(t.boss,t.keys)
-const duoId=g=>hiddenId(g.boss,g.versions[0].units.map(u=>u.key))
+const duoUnitId=u=>u.anyAlcremie?'Player & Alcremie':u.key
+const duoId=g=>hiddenId(g.boss,g.versions[0].units.map(duoUnitId))
 function hiddenLabel(id){
   const [arena,keys]=JSON.parse(id)
   return arena+' · '+keys.map(k=>byKey.get(k)?.name||k).join(' + ')
@@ -3159,8 +3160,17 @@ function shareDuo(t){
 const communitySheet='https://docs.google.com/spreadsheets/d/10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA'
 let communityRows=null,communityLoading=false,communityError=false
 const communityText=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-// Corrections for five reviewed imports. Leave subsequent edits and moderation intact.
+// Corrections for reviewed imports. Leave subsequent edits and moderation intact.
 function correctedClear(row){
+  if(!row[9]&&row[0]==='Moltres'&&row[8]==='147|0450'&&row[4]==='Egg Hitmonchan'&&row[7]==='https://www.youtube.com/watch?v=SzxgciF2JqE'){
+    const copy=row.slice()
+    copy[4]='Hitmonchan (Support)'
+    copy[5]='Support'
+    copy[9]='egg-hitmonchan-support'
+    copy[10]='matched'
+    copy[11]=''
+    return copy
+  }
   const id=String(row[7]).split('watch?v=')[1]
   if(row[10]!=='review'||row[16]==='Community')return row
   const clemont=id==='Gu7Ed_tJtXI&t=9409'&&row[9]==='089|0695'&&row[5]==='EX'&&row[11]==='Move level missing'
@@ -3188,6 +3198,12 @@ function parseCommunity(text){
     const units=[[k1,name1,inv1],[k2,name2,inv2]].map(([key,name,inv])=>({
       key,name,inv,level:inv.match(/^(10|[1-9])\b/)?.[1]||'',ex:/\bEX\b/.test(inv),exr:/\bEX R\b/.test(inv)
     }))
+    for(const unit of units){
+      if(!unit.key&&unit.name==='Player & Alcremie'){
+        unit.anyAlcremie=true
+        unit.key='001|0869'
+      }
+    }
     if(row[17]==='pair2')units.reverse()
     const search=communityText([name1,name2,row[13],row[14],byKey.get(k1)?.name,byKey.get(k2)?.name].join(' '))
     result.push({boss,credit,units,grid,video,search,unverified,uncertain:row[20]!=='confirmed',
@@ -3245,7 +3261,7 @@ function communityBlocker(clear,taken){
     (state.rotation.includes(clear.boss)?'':'Select '+clear.boss+' in Teams first')
 }
 function visibleClearReview(clear){
-  return clear.review.split(', ').filter(note=>note!=='Move level differs from grid').join(', ')
+  return clear.review.split(', ').filter(note=>note!=='Move level differs from grid'&&note!=='Alcremie copy unspecified').join(', ')
 }
 function planCommunity(clear){
   if(communityBlocker(clear,assignments()))return
@@ -3264,11 +3280,14 @@ function planCommunity(clear){
 function groupCommunity(rows){
   const groups=new Map()
   for(const clear of rows){
-    const keys=clear.units.map(u=>u.key).sort()
+    const keys=clear.units.map(duoUnitId).sort()
     // Missing IDs may refer to different copies. Keep those records independent.
     const id=keys.every(Boolean)?JSON.stringify([clear.boss,...keys]):clear
     if(!groups.has(id))groups.set(id,{boss:clear.boss,versions:[],selected:0})
-    groups.get(id).versions.push(clear)
+    const group=groups.get(id)
+    const flexible=clear.units.find(u=>u.anyAlcremie)
+    if(flexible)(group.flexible??=[]).push(flexible)
+    group.versions.push(clear)
   }
   for(const group of groups.values()){
     const investments=new Map()
@@ -3305,7 +3324,13 @@ function showCommunity(keep=0){
   const hidden=hiddenControls(list,'hiddenDuos','duos',()=>showCommunity(shown))
   const candidates=[]
   const include=$('#includeUnverified').checked
+  // Resolve again after roster or plan changes. Explicit copy IDs stay fixed.
+  const availableAlcremie=['001|0869','001|0869|2'].find(key=>isOwned(byKey.get(key))&&!taken.has(key))
   for(const group of communityRows||[]){
+    if(group.flexible){
+      if(!availableAlcremie)continue
+      for(const unit of group.flexible)unit.key=availableAlcremie
+    }
     if(scope==='rotation'?!rotation.includes(group.boss):scope&&scope!==group.boss)continue
     if(hidden.ids.size&&hidden.ids.has(duoId(group)))continue
     const versions=include?group.versions:group.versions.filter(v=>!v.unverified)
