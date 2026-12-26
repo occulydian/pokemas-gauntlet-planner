@@ -3526,7 +3526,10 @@ function showCommunity(keep=0){
         'Verified — A moderator has reviewed and approved this clear for the database.'
       const folded=card.classList.contains('folded')
       const members=c.units.map((u,i)=>({name:byKey.get(u.key)?.name||u.name,rank:i+1}))
-      toggle.innerHTML=disclosureArrow+'<span>'+(folded?compactPairs(members,c.uncertain):'')+'<small>'+(concealed&&unverified?'Unverified · ':'')+'By '+esc(c.credit)+'</small></span>'
+      const warning=concealed&&unverified
+      const caption=folded?(warning?'Unverified':''):(warning?'Unverified · ':'')+'By '+esc(c.credit)
+      toggle.innerHTML=disclosureArrow+'<span>'+(folded?compactPairs(members,c.uncertain):'')+
+        (caption?'<small>'+caption+'</small>':'')+'</span>'
       if(folded){details.replaceChildren();return}
       details.innerHTML=
         (concealed&&unverified?'<small>'+esc(tip.textContent)+'</small>':'')+
