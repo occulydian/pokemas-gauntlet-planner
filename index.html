@@ -2192,15 +2192,24 @@ function saveToLibrary(t,existing=false){
 }
 function loadBlocker(t,except){
   if((except??t).boss==='Unassigned')return 'Choose an arena in Teams first.'
-  if(!except&&!state.rotation.includes(t.boss))return "Outside current rotation. Use the arena dropdowns in Teams to add this battle."
+  const reasons=[],planned=[],used=[],missing=[]
+  if(!except&&!state.rotation.includes(t.boss))reasons.push('Outside current rotation. Use the arena dropdowns in Teams to add this battle.')
   const taken=assignments(except)
   for(const key of t.keys.filter(Boolean)){
     const x=byKey.get(key)
-    if(!isOwned(x))return 'Outside roster · '+(x?.name||'Unavailable pair')
-    if(taken.has(allocationId(x)))return 'Already assigned · '+x.name
-    taken.set(allocationId(x),'Planned')
+    if(!isOwned(x)){
+      missing.push(x?.name||'Unavailable pair')
+      continue
+    }
+    const id=allocationId(x)
+    if(taken.get(id)==='Used')used.push(x.name)
+    else if(taken.has(id))planned.push(x.name)
+    else taken.set(id,'Planned')
   }
-  return ''
+  if(planned.length)reasons.push('Already planned · '+planned.join(', '))
+  if(used.length)reasons.push('Already used · '+used.join(', '))
+  if(missing.length)reasons.push('Outside roster · '+missing.join(', '))
+  return reasons.join(' · ')
 }
 async function loadTeam(t,into){
   if(loadBlocker(t,into))return
