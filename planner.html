@@ -660,7 +660,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <div id="list"></div>
 <footer>
 <template id="creditText">
-<h2>Credits and info</h2>
+<h2>Credits and Info</h2>
 <p>Legendary Gauntlet Companion would not be possible without the work of the Pokémon Masters EX community.</p>
 <h3>Sync Pairs Tracker</h3>
 <p>Created by <a href="https://www.reddit.com/user/Xtraterrestre/" target="_blank" rel="noopener noreferrer">u/Xtraterrestre</a>.</p>
@@ -670,10 +670,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <p>Originally created by <a href="https://www.youtube.com/channel/UCrpZzTO6xJu7HvISHI5bKrw" target="_blank" rel="noopener noreferrer">Maelmc</a> and currently maintained by <a href="https://www.youtube.com/channel/UCQqButNtyZQ1Daplyw7ODZw" target="_blank" rel="noopener noreferrer">Naomi</a>.</p>
 <p>Thank you to everyone who has contributed solo runs, strategies and recordings to the document.</p>
 <p><a href="https://tinyurl.com/LArenaInfoAndSolo" target="_blank" rel="noopener noreferrer">Legendary Arena Solo Document</a></p>
-<h3>Legendary Arena data</h3>
+<h3>Legendary Arena Data</h3>
 <p>Special thanks to <a href="https://www.youtube.com/@pomatools" target="_blank" rel="noopener noreferrer">StDk</a> for their work on Legendary Arena research, battle mechanics and <a href="https://ng-pomatools.web.app/" target="_blank" rel="noopener noreferrer">PoMaTools</a>.</p>
 <p><a href="https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit" target="_blank" rel="noopener noreferrer">Legendary Arena Stats &amp; Patterns</a></p>
-<h3>Additional acknowledgements</h3>
+<h3>Additional Acknowledgements</h3>
 <ul>
 <li><a href="https://www.reddit.com/user/Sages" target="_blank" rel="noopener noreferrer">u/Sages</a> for contributions to sync pair assets.</li>
 <li>The Pokémon Masters EX community for sharing knowledge, strategies and resources.</li>
@@ -889,7 +889,7 @@ function dashboard(){
     save()
   }
   details.innerHTML=
-    '<h3 class="arenaHeading">Cleared / total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
+    '<h3 class="arenaHeading">Cleared / Total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
     '<table class="assignmentCounts" aria-label="Team assignments"><thead><tr><th></th><th scope="col">Available</th><th scope="col">Assigned</th></tr></thead><tbody>'+
     assignmentRow('Sync pairs',catalog.pairs)+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table>'+
     (state.roster?'':'<small>Sync pairs at base investment</small>')+
@@ -917,7 +917,7 @@ function recoveryControls(){
   let panel=$('#runDetails')
   if(tab===4){
     if(!$('#savedRecovery')){
-      $('#runStats').innerHTML='<details id="savedRecovery"><summary>Export and recovery</summary><div></div></details>'
+      $('#runStats').innerHTML='<details id="savedRecovery"><summary>Export and Recovery</summary><div></div></details>'
     }
     panel=$('#savedRecovery > div')
     panel.replaceChildren()
@@ -2011,8 +2011,8 @@ function stats(obj){
 function details(x){
   let html='<h2>'+esc(x.species||x.name)+'</h2>'
   if(x.bars){
-    html+='<h3>Sync move</h3>'+tag(x.sync_move.type+' · '+x.sync_move.category+' · '+x.sync_move.power+' BP')
-    html+='<h3>Condition mitigation</h3>'+stats(x.condition_mitigation)+'<h3>Stat mitigation</h3>'+stats(x.stat_mitigation)
+    html+='<h3>Sync Move</h3>'+tag(x.sync_move.type+' · '+x.sync_move.category+' · '+x.sync_move.power+' BP')
+    html+='<h3>Condition Mitigation</h3>'+stats(x.condition_mitigation)+'<h3>Stat Mitigation</h3>'+stats(x.stat_mitigation)
     for(const r of x.special_rules)html+='<p>'+esc(r.filter(Boolean).join('  '))+'</p>'
     for(const s of x.sides)html+='<details><summary>'+esc(s.name)+' · Weak to '+esc(s.weakness)+'</summary>'+stats(s.stats)+'<p>'+stats(s.condition_mitigation)+'</p>'+stats(s.stat_mitigation)+'</details>'
     for(const b of x.bars){
@@ -2576,7 +2576,7 @@ function savedTeams(){
     const sections=Array.from(groups,([boss,buttons])=>
       '<section class="sourceArena"><h3>'+esc(boss)+'</h3>'+buttons.join('')+'</section>')
     const select='<select id="sourceFilter" aria-label="Filter plan by arena"><option value="">All arenas</option>'+options([...groups.keys()])+'</select>'
-    openEditor('<h2>Save from plan</h2><div class="pickerBody">'+(sections.length?select+sections.join(''):'<p>Add pairs to a team first.</p>')+'</div>')
+    openEditor('<h2>Save from Plan</h2><div class="pickerBody">'+(sections.length?select+sections.join(''):'<p>Add pairs to a team first.</p>')+'</div>')
     if(sections.length)$('#sourceFilter').onchange=e=>{
       for(const section of document.querySelectorAll('.sourceArena'))
         section.hidden=!!e.target.value&&section.querySelector('h3').textContent!==e.target.value
@@ -2605,7 +2605,7 @@ function savedTeams(){
   }else refresh()
 }
 function chooseSaved(t){
-  openEditor('<h2>Load saved team</h2><div class="pickerBody"><p>Loading into '+esc(t.boss)+' keeps this opponent.</p><input type="search" maxlength="50" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><select id="loadFilters" aria-label="Filter saved teams by arena"></select><div id="savedChoices"></div></div>')
+  openEditor('<h2>Load Saved Team</h2><div class="pickerBody"><p>Loading into '+esc(t.boss)+' keeps this opponent.</p><input type="search" maxlength="50" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><select id="loadFilters" aria-label="Filter saved teams by arena"></select><div id="savedChoices"></div></div>')
   const search=$('#savedSearch')
   const refresh=()=>displaySaved($('#savedChoices'),search,t)
   search.oninput=searchHandler(refresh)
@@ -3056,14 +3056,14 @@ function validContributor(name){
 }
 function settings(){
   const orders=['123','132','213','231','312','321']
-  openEditor('<h2>Companion settings</h2>'+
+  openEditor('<h2>Companion Settings</h2>'+
     '<label>Your name (optional)<input id="playerName" type="text" maxlength="20" autocomplete="off" aria-describedby="nameInfo"></label>'+
     '<small id="nameInfo" role="status">Up to 20 characters. Used for public clear credits and CSV filenames.</small>'+
     '<div class="themeControl"><input type="checkbox" id="darkMode" aria-labelledby="darkModeText"><span id="darkModeText">Dark mode</span></div><div class="themeControl"><input type="checkbox" id="showCommander" aria-labelledby="showCommanderText"><span id="showCommanderText">Display Gauntlet Commander</span></div><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<p id="settingsMessage" role="status"></p>'+
-    '<h3>Tracker catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
+    '<h3>Tracker Catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
     '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Import your Tracker export to update ownership.</p>')
   const playerName=$('#playerName'),info=$('#nameInfo'),hint=info.textContent
   playerName.value=state.playerName||''
@@ -3488,7 +3488,7 @@ function showCommunity(keep=0){
           }).join('')+
           (c.uncertain?'<small>Target order uncertain</small>':'')+
           (review?'<small>Review · '+esc(review)+'</small>':'')+
-          (versions.length>1?'<details class="duoOptions"><summary>Other investments</summary>'+
+          (versions.length>1?'<details class="duoOptions"><summary>Other Investments</summary>'+
             versions.map((v,i)=>{
               if(i===group.selected)return ''
               const label=v.units.map(u=>esc(byKey.get(u.key)?.name||u.name)+' · '+esc(u.inv||'—')).join('<br>')
