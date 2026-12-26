@@ -629,8 +629,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .duoStatus button{margin-inline:auto}
 .duo>.line>.hideDuo{flex:none;padding-inline:9px}
 .duo>.line small{flex:1;overflow-wrap:anywhere}
-.duoDetails>.line{position:relative;display:grid;grid-template-columns:1fr auto 1fr}
-.duoDetails>.line>.clearLinks{justify-content:space-between;gap:6px}
+.duoDetails>.line{position:relative;display:grid;grid-template-columns:auto auto auto minmax(0,max-content);justify-content:space-between}
+.duoDetails>.line>.clearLinks{display:contents}
+/* Space the visible 24px icon evenly while retaining the 36px tap target. */
+.duoDetails>.line>.duoStatus{margin-inline:-6px}
 .duoDetails>.line>button{justify-self:end;padding-inline:8px}
 .duoStatus button{display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:transparent;color:#128342}
 [data-theme="dark"] .duoStatus button{color:#71df95}
