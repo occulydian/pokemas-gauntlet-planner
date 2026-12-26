@@ -620,6 +620,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 #shareDuo .shareSummary{background:var(--inset);padding:10px;border-radius:8px;overflow-wrap:anywhere}
 #shareDuo .shareSummary small{display:block}
 #shareDuo [role=status]{color:var(--link);font-weight:600}
+.team.duo{padding:5px 12px}
+.duo>.line>.clearArena{align-self:flex-start;margin-top:10px}
+.duo>.line>.hideDuo{flex:none;padding-inline:9px}
+.duo.folded>.line>.duoStatus,.duo:not(.folded)>.line>.hideDuo{display:none}
 .duo>.line small{flex:1;overflow-wrap:anywhere}
 .duoStatus{position:relative;margin-left:auto}
 .duoStatus button{display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:transparent;color:#128342}
@@ -3502,6 +3506,14 @@ function showCommunity(keep=0){
     if(concealed){
       card.querySelector('.duoStatus').outerHTML='<button type="button" data-unhide="'+hiddenIndex+'">Unhide</button>'
     }
+    if(!concealed){
+      const hide=document.createElement('button')
+      hide.type='button'
+      hide.className='hideDuo'
+      hide.textContent='Hide'
+      hide.onclick=()=>hidden.hide(duoId(group))
+      card.firstElementChild.append(hide)
+    }
     tip.id='clearStatus'+shown
     badge.setAttribute('aria-describedby',tip.id)
     badge.onclick=()=>{
@@ -3527,7 +3539,7 @@ function showCommunity(keep=0){
       const folded=card.classList.contains('folded')
       const members=c.units.map((u,i)=>({name:byKey.get(u.key)?.name||u.name,rank:i+1}))
       const warning=concealed&&unverified
-      const caption=folded?(warning?'Unverified':''):(warning?'Unverified · ':'')+'By '+esc(c.credit)
+      const caption=folded?'':(warning?'Unverified · ':'')+'By '+esc(c.credit)
       toggle.innerHTML=disclosureArrow+'<span>'+(folded?compactPairs(members,c.uncertain):'')+
         (caption?'<small>'+caption+'</small>':'')+'</span>'
       if(folded){details.replaceChildren();return}
