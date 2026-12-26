@@ -547,6 +547,8 @@ dialog,textarea{background:var(--surface)}
 .hiddenList{grid-column:1/-1;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
 .hiddenList summary{cursor:pointer;font-weight:bold}
 .hiddenList .line{margin:8px 0}
+.hiddenList .line>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.hiddenList [data-unhide]{flex:none;white-space:nowrap}
 .mUnit{border:0;color:inherit;white-space:normal;min-width:0;background:var(--soft)}
 .mPair .mUnit.teamToggle{background:var(--soft);font-size:14px}
 .mRow.folded .mPair{grid-column:1/-1;flex-direction:row;padding:0 8px 0 0}
