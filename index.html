@@ -2386,9 +2386,9 @@ function hiddenList(container,label,ids,describe,restore,open){
   function populate(){
     if(!panel.open){body.replaceChildren();return}
     if(!ids.length){body.textContent='No hidden '+label+'.';return}
-    body.innerHTML=ids.map((id,i)=>'<div class="line"><span>'+esc(describe(id))+
-      '</span><button data-unhide="'+i+'">Unhide</button></div>').join('')+
-      '<button class="unhideAll">Unhide all</button>'
+    body.innerHTML='<button class="unhideAll">Unhide all</button>'+
+      ids.map((id,i)=>'<div class="line"><span>'+esc(describe(id))+
+        '</span><button data-unhide="'+i+'">Unhide</button></div>').join('')
     body.querySelectorAll('[data-unhide]').forEach(b=>b.onclick=()=>restore(ids[b.dataset.unhide]))
     body.querySelector('.unhideAll').onclick=()=>restore()
   }
@@ -3510,7 +3510,7 @@ function showCommunity(keep=0){
       shown++
     }
     if(shown<matches.length){
-      list.insertAdjacentHTML('beforeend','<button id="moreClears">Show more duos</button>')
+      list.insertAdjacentHTML('beforeend','<button id="moreClears">Show more</button>')
       $('#moreClears').onclick=more
     }
   }
