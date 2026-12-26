@@ -589,6 +589,11 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 #includeUnverified{margin:0}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}:is(.duo,.savedCard){padding:12px}}
+#shareDuo .linkHeading{display:flex;align-items:center;margin-top:10px}
+#shareDuo .linkHeading label{margin:0}
+#shareDuo .linkInfo{display:grid;place-items:center;background:none;border:none;color:var(--link);width:34px;height:34px;padding:0}
+.linkInfo span{border:2px solid currentColor;border-radius:50%;width:18px;height:18px;font:bold 14px/14px Georgia,serif}
+#shareDuo [popover]{position:fixed;inset:0;margin:auto;width:min(310px,85vw);height:fit-content;max-height:80dvh;overflow:auto;background:var(--surface);color:var(--text);padding:14px;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0004;font-size:14px;line-height:1.5}
 #shareDuo .requiredMark{color:var(--danger);font-weight:800}
 #shareDuo .shareSummary{background:var(--inset);padding:10px;border-radius:8px;overflow-wrap:anywhere}
 #shareDuo .shareSummary small{display:block}
@@ -3148,16 +3153,24 @@ function shareDuo(t){
     return 'Target '+(i+1)+' · '+esc(x.name)+'<small>'+esc(investment)+'</small>'
   }).join('<br>')
   const mark='<span class="requiredMark" aria-hidden="true">*</span>'
+  function linkField(kind,label,value,max,help){
+    const id='share-'+kind
+    return '<div class="linkHeading"><label for="'+id+'">'+label+' '+mark+'</label>'+
+      '<button type="button" class="linkInfo" aria-label="Accepted '+kind+' links" popovertarget="'+id+'-help"><span aria-hidden="true">i</span></button>'+
+      '<div popover id="'+id+'-help"><strong>Accepted '+kind+' links</strong><br>'+help+'</div></div>'+
+      '<input id="'+id+'" type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="'+max+'" name="'+kind+'" value="'+
+      esc(displayLink(clearLink(normalizeTeamLink(value||''),kind)))+'">'
+  }
   openEditor(heading+notice+'<form id="shareDuo">'+
     '<p>'+mark+' Grid and video links are required.</p>'+
     '<p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
     '<div class="shareSummary">'+summary+'</div>'+
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
-    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="500" name="grid" value="'+esc(displayLink(clearLink(normalizeTeamLink(t.Grids||''),'grid')))+'"></label>'+
-    '<label>Video · YouTube, X/Twitter, NicoNico, Bilibili, r/PokemonMasters or a Pokémon Masters Discord message '+mark+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="250" name="video" value="'+esc(displayLink(clearLink(normalizeTeamLink(t.Reference||''),'video')))+'"></label>'+
+    linkField('grid','Grid',t.Grids,500,'Use a Brybry build or a PoMaTools team or grid link.')+
+    linkField('video','Video',t.Reference,250,'Use a video on YouTube, NicoNico or Bilibili, a post on X/Twitter or r/PokemonMasters, or a message link from the Pokémon Masters Discord server.')+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
-  const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button')
+  const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button.primary')
   form.elements.credit.value=state.playerName||''
   form.onsubmit=async e=>{
     e.preventDefault()
