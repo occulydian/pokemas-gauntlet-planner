@@ -3211,7 +3211,7 @@ function shareDuo(t){
 
 const communitySheet='https://docs.google.com/spreadsheets/d/10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA'
 let communityRows=null,communityLoading=false,communityError=false
-const communityText=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+const communityText=s=>s.normalize('NFD').replace(/[‘’ʼ]/g,"'").replace(/[\u0300-\u036f]/g,'').toLowerCase()
 // Corrections for reviewed imports. Leave subsequent edits and moderation intact.
 function correctedClear(row){
   if(!row[9]&&row[0]==='Moltres'&&row[8]==='147|0450'&&row[4]==='Egg Hitmonchan'&&row[7]==='https://www.youtube.com/watch?v=SzxgciF2JqE'){
