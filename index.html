@@ -591,9 +591,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}:is(.duo,.savedCard){padding:12px}}
 #shareDuo .linkHeading{display:flex;align-items:center;margin-top:10px}
 #shareDuo .linkHeading label{margin:0}
-#shareDuo .linkInfo{display:grid;place-items:center;background:none;border:none;color:var(--link);width:34px;height:34px;padding:0}
+.unverifiedOption{display:flex;align-items:center}
+:is(#shareDuo,#communityFilters) .linkInfo{display:grid;place-items:center;background:none;border:none;color:var(--link);width:34px;height:34px;padding:0}
 .linkInfo span{border:2px solid currentColor;border-radius:50%;width:18px;height:18px;font:bold 14px/14px Georgia,serif}
-#shareDuo [popover]{position:fixed;inset:0;margin:auto;width:min(310px,85vw);height:fit-content;max-height:80dvh;overflow:auto;background:var(--surface);color:var(--text);padding:14px;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0004;font-size:14px;line-height:1.5}
+#shareDuo [popover],#unverifiedHelp{position:fixed;inset:0;margin:auto;width:min(310px,85vw);height:fit-content;max-height:80dvh;overflow:auto;background:var(--surface);color:var(--text);padding:14px;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0004;font-size:14px;line-height:1.5}
 #shareDuo .requiredMark{color:var(--danger);font-weight:800}
 #shareDuo .shareSummary{background:var(--inset);padding:10px;border-radius:8px;overflow-wrap:anywhere}
 #shareDuo .shareSummary small{display:block}
@@ -635,7 +636,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <select id="sharedArena" aria-label="Filter shared battles by arena"></select>
 <label class="markUsed"><input type="checkbox" id="sharedDone">Completed only</label>
 </div></section>
-<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label></div><div class="pairSort" id="rosterSort" hidden></div></div>
+<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><div class="unverifiedOption"><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label><button type="button" class="linkInfo" aria-label="About unverified clears" popovertarget="unverifiedHelp"><span aria-hidden="true">i</span></button><div id="unverifiedHelp" popover>Unverified — This submission is awaiting moderator approval. Its grid and video links have not been reviewed. Open at your own risk.</div></div></div><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section>
 <div id="streakName" hidden><input id="gauntletTitle" type="text" maxlength="60" aria-label="Gauntlet title" placeholder="Gauntlet title"><button id="archiveNow">Save to history</button></div>
 <div id="teamOrder" hidden>
@@ -3455,7 +3456,7 @@ function showCommunity(keep=0){
         badge.setAttribute('aria-label',unverified?'Unverified':'Verified')
         badge.innerHTML='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+
           (unverified?'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v6m0 4h0"/>':'<path d="M4 12l5 5L20 6"/>')+'</svg>'
-        tip.textContent=unverified?'Unverified — This submission is awaiting moderator approval. Its grid and video links have not been reviewed. Open at your own risk.':
+        tip.textContent=unverified?$('#unverifiedHelp').textContent:
           'Verified — A moderator has reviewed and approved this clear for the database.'
         const folded=card.classList.contains('folded')
         const names=c.units.map(u=>esc(byKey.get(u.key)?.name||u.name))
