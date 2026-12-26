@@ -272,6 +272,16 @@ article>.face{width:64px;height:64px}
 .dropPair:hover::before{background:#991c2c}
 .run strong{flex:1;font-size:13px}
 button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:6px;flex:1;min-height:44px;padding:6px 0;border:none;background:transparent;color:inherit;font-size:13px;text-align:left;line-height:1.35;overflow-wrap:anywhere}
+.teamToggle>span{min-width:0}
+.pairLine{display:grid;grid-template-columns:16px minmax(0,1fr);gap:5px;align-items:start}
+.pairLine+.pairLine{margin-top:3px}
+.targetRank{display:grid;place-items:center;color:var(--muted);font-size:11px;line-height:1;width:16px;height:16px;margin-top:1px;border:1px solid currentColor;border-radius:50%}
+.targetRank.unknown{border:none;font-size:16px}
+.hiddenList .team.duo{margin:8px -7px 0;padding:5px 6px}
+.hiddenList .duo>.line{margin:0}
+.hiddenList .duo [data-unhide]{padding-inline:7px;font-size:13px}
+.hiddenList .duo .clearArena{max-width:32%}
+.hiddenList .duo .clearArena::before{max-width:100%}
 .teamToggle svg{width:16px;height:16px;flex:none}
 .teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
 .compactRow{display:flex;align-items:center;gap:6px}
@@ -2314,6 +2324,20 @@ function foldControls(container,section){
     update()
   }
 }
+function compactPairs(units,uncertain=false){
+  if(units.length<2)return esc(units[0]?.name||'')
+  const unknown=uncertain||units.some((_,i)=>!units.some(u=>u.rank===i+1))
+  // Vertical summaries always follow target order, independent of portrait positions.
+  const ordered=unknown?units:units.slice().sort((a,b)=>a.rank-b.rank)
+  return ordered.map(({name,rank})=>'<span class="pairLine">'+
+    (unknown?'<span class="targetRank unknown" aria-hidden="true">•</span>':
+      '<span class="targetRank" aria-label="Target '+rank+'">'+rank+'</span>')+
+    '<span>'+esc(name)+'</span></span>').join('')
+}
+function compactTeam(t){
+  return compactPairs(t.keys.flatMap((key,i)=>key?[{name:byKey.get(key)?.name||'Unavailable pair',rank:t.targets?.[i]}]:[]),
+    t.note?.split(' · ').includes('Target order uncertain'))
+}
 function foldTeam(bind,card,t,draw,heading=t.boss,summary=t.boss,scope=""){
   const toggle=document.createElement('button')
   toggle.className='teamToggle listToggle'
@@ -2324,12 +2348,11 @@ function foldTeam(bind,card,t,draw,heading=t.boss,summary=t.boss,scope=""){
   header.append(toggle)
   body.className='savedBody'
   card.append(header,body)
-  const names=t.keys.filter(Boolean).map(key=>esc(byKey.get(key)?.name||'Unavailable pair'))
   bind(card,scope+savedId(t),toggle,folded=>{
     header.className=folded?'line':'run'
     header.replaceChildren(toggle)
     if(folded)header.insertAdjacentHTML('afterbegin','<b class="'+(scope?'':'clearArena')+'">'+esc(summary)+'</b>')
-    toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):esc(heading))+'</span>'
+    toggle.innerHTML=disclosureArrow+'<span>'+(folded?compactTeam(t):esc(heading))+'</span>'
     body.replaceChildren()
     if(folded)return
     draw(body)
@@ -2379,17 +2402,19 @@ function hiddenLabel(id){
   const [arena,keys]=JSON.parse(id)
   return arena+' · '+keys.map(k=>byKey.get(k)?.name||k).join(' + ')
 }
-function hiddenList(container,label,ids,describe,restore,open){
+function hiddenList(container,label,ids,describe,restore,open,renderRows){
   const panel=document.createElement('details')
   panel.className='hiddenList'
   panel.dataset.section=label
   panel.innerHTML='<summary>Hidden '+label+' ('+ids.length+')</summary><div></div>'
   const body=panel.lastElementChild
   function populate(){
-    if(!panel.open){body.replaceChildren();return}
+    if(!panel.open){if(!renderRows)body.replaceChildren();return}
+    if(body.childElementCount)return
     if(!ids.length){body.textContent='No hidden '+label+'.';return}
-    body.innerHTML='<button class="unhideAll">Unhide all</button>'+
-      ids.map((id,i)=>'<div class="line"><span>'+esc(describe(id))+
+    body.innerHTML='<button class="unhideAll">Unhide all</button>'
+    if(renderRows)renderRows(body,ids)
+    else body.innerHTML+=ids.map((id,i)=>'<div class="line"><span>'+esc(describe(id))+
         '</span><button data-unhide="'+i+'">Unhide</button></div>').join('')
     body.querySelectorAll('[data-unhide]').forEach(b=>b.onclick=()=>restore(ids[b.dataset.unhide]))
     body.querySelector('.unhideAll').onclick=()=>restore()
@@ -2409,11 +2434,11 @@ function hiddenControls(container,field,label,refresh){
   return {
     ids,
     hide(id){ids.add(id);update()},
-    mount(){hiddenList(container,label,[...ids],hiddenLabel,id=>{
+    mount(renderRows){hiddenList(container,label,[...ids],hiddenLabel,id=>{
       if(id===undefined)ids.clear()
       else ids.delete(id)
       update()
-    },open)}
+    },open,renderRows)}
   }
 }
 function displaySaved(container,search,into){
@@ -2589,7 +2614,7 @@ function savedTeams(){
         const t=rows[card.dataset.index]
         const toggle=document.createElement('button')
         toggle.className='teamToggle listToggle'
-        toggle.innerHTML=disclosureArrow+'<span>'+esc(savedSummary(t))+'</span>'
+        toggle.innerHTML=disclosureArrow+'<span>'+compactTeam(t)+'</span>'
         card.append(toggle)
         bind(card,savedId(t),toggle,folded=>{
           card.querySelector('.sourceTeam')?.remove()
@@ -2770,7 +2795,7 @@ function battle(t,i){
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
     disclosureArrow+
-    '<span>'+(compact?t.keys.filter(Boolean).map(k=>esc(byKey.get(k)?.name||'Unavailable pair')).join('<br>'):statusLabel(t))+'</span></button>':
+    '<span>'+(compact?compactTeam(t):statusLabel(t))+'</span></button>':
     '<strong>'+(creating?'New team':'Draft')+'</strong>'
   if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
   return start+'<div class="run">'+drag+heading+
@@ -3444,71 +3469,98 @@ function showCommunity(keep=0){
       candidates.length?'No available duos. Matching pairs are outside your roster, already allocated or need review.':
       'No matching duos. Try another pair or change the filters.')+'</p>'
   if(matches.length&&!rotation.length)list.innerHTML='<small class="duoEmpty">Select arenas in Teams to add clears to your plan.</small>'
-  hidden.mount()
   const duoOptions=$('#duoOptions')
   duoOptions.querySelector('.foldControl')?.remove()
   const bind=foldControls(duoOptions,'duos')
+  hidden.mount((body,ids)=>{
+    // Hidden IDs are sorted for matching. Only the feed knows actual target order.
+    const groups=new Map()
+    for(const group of communityRows||[]){
+      const id=duoId(group)
+      if(hidden.ids.has(id))groups.set(id,group)
+    }
+    ids.forEach((id,i)=>{
+      const group=groups.get(id)
+      const versions=group?.versions.filter(v=>include||!v.unverified)
+      if(versions?.length){
+        body.append(duoCard({...group,versions,selected:Math.max(0,versions.indexOf(group.versions[group.selected]))},i))
+      }else{
+        const [boss,keys]=JSON.parse(id)
+        const members=keys.map(key=>({name:byKey.get(key)?.name||key}))
+        body.insertAdjacentHTML('beforeend','<div class="team duo folded"><div class="line"><b class="clearArena">'+esc(boss)+
+          '</b><span>'+compactPairs(members,true)+'</span><button data-unhide="'+i+'">Unhide</button></div></div>')
+      }
+    })
+  })
+  function duoCard(group,hiddenIndex){
+      const concealed=hiddenIndex!==undefined
+    const {boss,versions}=group
+    const card=document.createElement('div')
+    card.className='team duo'
+    card.innerHTML='<div class="line">'+(concealed||showArena?'<b class="clearArena">'+esc(boss)+'</b>':'')+'<button type="button" class="teamToggle listToggle"></button><div class="duoStatus"><button type="button" aria-expanded="false"></button><span hidden></span></div></div>'
+    const badge=card.querySelector('.duoStatus button'),tip=badge.nextElementSibling
+    if(concealed){
+      card.querySelector('.duoStatus').outerHTML='<button type="button" data-unhide="'+hiddenIndex+'">Unhide</button>'
+    }
+    tip.id='clearStatus'+shown
+    badge.setAttribute('aria-describedby',tip.id)
+    badge.onclick=()=>{
+      tip.hidden=!tip.hidden
+      badge.setAttribute('aria-expanded',String(!tip.hidden))
+    }
+    const toggle=card.querySelector('.listToggle')
+    const details=document.createElement('div')
+    details.className='duoDetails'
+    details.setAttribute('aria-live','polite')
+    card.append(details)
+    function displayVersion(){
+      const c=versions[group.selected],block=communityBlocker(c,taken)
+      const review=visibleClearReview(c)
+      tip.hidden=true
+      badge.setAttribute('aria-expanded','false')
+      const unverified=c.unverified
+      badge.setAttribute('aria-label',unverified?'Unverified':'Verified')
+      badge.innerHTML='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+
+        (unverified?'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v6m0 4h0"/>':'<path d="M4 12l5 5L20 6"/>')+'</svg>'
+      tip.textContent=unverified?$('#unverifiedHelp').textContent:
+        'Verified — A moderator has reviewed and approved this clear for the database.'
+      const folded=card.classList.contains('folded')
+      const members=c.units.map((u,i)=>({name:byKey.get(u.key)?.name||u.name,rank:i+1}))
+      toggle.innerHTML=disclosureArrow+'<span>'+(folded?compactPairs(members,c.uncertain):'')+'<small>'+(concealed&&unverified?'Unverified · ':'')+'By '+esc(c.credit)+'</small></span>'
+      if(folded){details.replaceChildren();return}
+      details.innerHTML=
+        (concealed&&unverified?'<small>'+esc(tip.textContent)+'</small>':'')+
+        c.units.map(u=>{
+          const x=byKey.get(u.key)
+          return '<div class="duoUnit">'+(x?portrait(x,u.level,u.exr,u.ex):'')+
+            '<div><strong>'+esc(x?.name||u.name)+'</strong><small>'+esc(u.inv)+'</small></div></div>'
+        }).join('')+
+        (c.uncertain?'<small>Target order uncertain</small>':'')+
+        (review?'<small>Review · '+esc(review)+'</small>':'')+
+        (versions.length>1?'<details class="duoOptions"><summary>Other Investments</summary>'+
+          versions.map((v,i)=>{
+            if(i===group.selected)return ''
+            const label=v.units.map(u=>esc(byKey.get(u.key)?.name||u.name)+' · '+esc(u.inv||'—')).join('<br>')
+            return '<button type="button" data-version="'+i+'">'+label+'<small>By '+esc(v.credit)+
+              (v.unverified?' · Unverified':'')+'</small></button>'
+          }).join('')+'</details>':'')+
+        '<div class="line">'+clearLinksHTML(c)+(concealed?'':'<button class="hideDuo">Hide</button>')+'<button '+(block?'disabled':'class="primary"')+'>'+
+          esc(block||'Add to plan')+'</button></div>'
+      details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
+        group.selected=Number(button.dataset.version)
+        displayVersion()
+        details.querySelector('summary').focus({preventScroll:true})
+      })
+      if(!concealed)details.querySelector('.hideDuo').onclick=()=>hidden.hide(duoId(group))
+      details.querySelector('.line button:last-child').onclick=()=>planCommunity(c)
+    }
+    bind(card,duoId(group),toggle,displayVersion)
+    return card
+  }
   function more(){
     $('#moreClears')?.remove()
     for(const group of matches.slice(shown,Math.max(shown+24,keep))){
-      const {boss,versions}=group
-      const card=document.createElement('div')
-      card.className='team duo'
-      card.innerHTML='<div class="line">'+(showArena?'<b class="clearArena">'+esc(boss)+'</b>':'')+'<button type="button" class="teamToggle listToggle"></button><div class="duoStatus"><button type="button" aria-expanded="false"></button><span hidden></span></div></div>'
-      const badge=card.querySelector('.duoStatus button'),tip=badge.nextElementSibling
-      tip.id='clearStatus'+shown
-      badge.setAttribute('aria-describedby',tip.id)
-      badge.onclick=()=>{
-        tip.hidden=!tip.hidden
-        badge.setAttribute('aria-expanded',String(!tip.hidden))
-      }
-      const toggle=card.querySelector('.listToggle')
-      const details=document.createElement('div')
-      details.className='duoDetails'
-      details.setAttribute('aria-live','polite')
-      card.append(details)
-      function displayVersion(){
-        const c=versions[group.selected],block=communityBlocker(c,taken)
-        const review=visibleClearReview(c)
-        tip.hidden=true
-        badge.setAttribute('aria-expanded','false')
-        const unverified=c.unverified
-        badge.setAttribute('aria-label',unverified?'Unverified':'Verified')
-        badge.innerHTML='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+
-          (unverified?'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v6m0 4h0"/>':'<path d="M4 12l5 5L20 6"/>')+'</svg>'
-        tip.textContent=unverified?$('#unverifiedHelp').textContent:
-          'Verified — A moderator has reviewed and approved this clear for the database.'
-        const folded=card.classList.contains('folded')
-        const names=c.units.map(u=>esc(byKey.get(u.key)?.name||u.name))
-        toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):'')+'<small>By '+esc(c.credit)+'</small></span>'
-        if(folded){details.replaceChildren();return}
-        details.innerHTML=
-          c.units.map(u=>{
-            const x=byKey.get(u.key)
-            return '<div class="duoUnit">'+(x?portrait(x,u.level,u.exr,u.ex):'')+
-              '<div><strong>'+esc(x?.name||u.name)+'</strong><small>'+esc(u.inv)+'</small></div></div>'
-          }).join('')+
-          (c.uncertain?'<small>Target order uncertain</small>':'')+
-          (review?'<small>Review · '+esc(review)+'</small>':'')+
-          (versions.length>1?'<details class="duoOptions"><summary>Other Investments</summary>'+
-            versions.map((v,i)=>{
-              if(i===group.selected)return ''
-              const label=v.units.map(u=>esc(byKey.get(u.key)?.name||u.name)+' · '+esc(u.inv||'—')).join('<br>')
-              return '<button type="button" data-version="'+i+'">'+label+'<small>By '+esc(v.credit)+
-                (v.unverified?' · Unverified':'')+'</small></button>'
-            }).join('')+'</details>':'')+
-          '<div class="line">'+clearLinksHTML(c)+'<button class="hideDuo">Hide</button><button '+(block?'disabled':'class="primary"')+'>'+
-            esc(block||'Add to plan')+'</button></div>'
-        details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
-          group.selected=Number(button.dataset.version)
-          displayVersion()
-          details.querySelector('summary').focus({preventScroll:true})
-        })
-        details.querySelector('.hideDuo').onclick=()=>hidden.hide(duoId(group))
-        details.querySelector('.line button:last-child').onclick=()=>planCommunity(c)
-      }
-      bind(card,duoId(group),toggle,displayVersion)
-      list.append(card)
+      list.append(duoCard(group))
       shown++
     }
     if(shown<matches.length){
