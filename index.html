@@ -1851,15 +1851,16 @@ function rememberView(){
   const previous=history.state?.companionView
   if(previous?.tab===tab&&previous.active===active&&previous.shared===viewingShared)return
   try{
-    history.replaceState({...history.state,rosterDepth:tab===0?history.state?.rosterDepth:0,companionView:{tab,active,shared:viewingShared}},'')
+    history.replaceState({...history.state,rosterDepth:tab===0?history.state?.rosterDepth:0,companionView:{tab,active,shared:viewingShared,communityTab}},'')
   }catch{ /* Navigation still works when history updates are restricted. */ }
 }
 function switchTab(i){
   if(tab===5&&i!==5)pauseGauge()
   $('#libraryFilters')?.remove()
   tab=i
-  rememberView()
   const community=i===6||i===7
+  if(community)communityTab=i
+  rememberView()
   const groups=[[3,4,9,8],[0,1],[2,5]]
   const current=groups.find(group=>group.includes(community?9:i))
   function buttons(ids,selected){
@@ -1871,7 +1872,7 @@ function switchTab(i){
   $('#communityTabs').innerHTML=community?buttons([6,7],i):''
   document.querySelectorAll('nav button,#communityTabs button').forEach(b=>b.onclick=()=>{
     const next=Number(b.dataset.tab)
-    if(next===9){if(!community)switchTab(6)}
+    if(next===9){if(!community)switchTab(communityTab)}
     else if(next!==tab)switchTab(next)
   })
   $('#search').value=''
@@ -4965,7 +4966,7 @@ let resumeTimer,restoring=false
 function savePosition(){
   clearTimeout(resumeTimer)
   if(openGauge||restoring)return
-  const view={tab,active,shared:viewingShared,y:Math.max(0,scrollY),
+  const view={tab,active,shared:viewingShared,communityTab,y:Math.max(0,scrollY),
     depth:tab===0?history.state?.rosterDepth:undefined,
     streak:tab===8?selectedStreak:undefined,
     battle:tab===3?visibleBattle():undefined}
@@ -5003,6 +5004,7 @@ function restorePosition(view,team){
 const savedView=!openGauge&&readPosition()
 const lastView=savedView||(!openGauge&&history.state?.companionView)
 if([0,1,2].includes(lastView?.active))active=lastView.active
+let communityTab=lastView?.communityTab===7?7:6
 viewingShared=lastView?.shared===true
 const initialTab=Number.isInteger(lastView?.tab)&&lastView.tab!==9&&tabs[lastView.tab]?lastView.tab:(openGauge?5:3)
 const bookmarked=initialTab===3&&Number.isFinite(savedView?.battle?.top)&&state.teams.find(t=>teamBookmark(t)===savedView.battle.key)
