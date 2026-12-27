@@ -3274,8 +3274,8 @@ function shareDuo(t){
     '<p>This team, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
     '<div class="shareSummary">'+summary+'</div>'+
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
-    linkField('grid',teamLinkLabel(t,'Grids'),t.Grids,500,'Use a Brybry build or a PoMaTools team or grid link.')+
-    '<div id="videoGroup">'+linkField('video','Video',t.Reference,250,'Use a video on YouTube, NicoNico or Bilibili, a post on X/Twitter or r/PokemonMasters, or a message link from the Pokémon Masters Discord server.')+
+    linkField('grid',teamLinkLabel(t,'Grids'),t.Grids,500,'Use an HTTPS link to one of the following.<ul><li>A Brybry build</li><li>A PoMaTools team or sync grid</li></ul>')+
+    '<div id="videoGroup">'+linkField('video','Video',t.Reference,250,'Use an HTTPS link to one of the following.<ul><li>A video on YouTube, NicoNico, or Bilibili</li><li>A post on X (Twitter) or r/PokemonMasters</li><li>A message in the Pokémon Masters Discord server</li></ul>')+
     '</div><p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button.primary')
@@ -3298,8 +3298,8 @@ function shareDuo(t){
     if(gridUrl.length>500||videoUrl.length>250)return message.textContent='Use up to 500 characters for grids and 250 for videos.'
     const grid=clearLink(gridUrl,'grid'),video=clearLink(videoUrl,'video')
     if(!validContributor(credit))return message.textContent='Use up to 20 characters without leading symbols.'
-    if(!grid)return message.textContent='Paste an HTTPS Brybry build or PoMaTools team or grid link.'
-    if((!auto||videoUrl)&&!video)return message.textContent='Use one HTTPS video link from YouTube, NicoNico or Bilibili, a direct X/Twitter or r/PokemonMasters post, or a message link from the Pokémon Masters Discord server.'
+    if(!grid)return message.textContent='Check your grid link. Use an HTTPS link from Brybry or PoMaTools. Tap ⓘ for accepted formats.'
+    if((!auto||videoUrl)&&!video)return message.textContent='Check your video link. Use a direct HTTPS link from a supported source. Tap ⓘ for the list.'
     if(units.some(u=>'level' in u&&(!Number.isInteger(u.level)||u.level<1||u.level>10)))
       return message.textContent='Investment unavailable. Check your roster or update the team in Teams and save it again.'
     if(units.some(u=>u.exr&&!u.ex))return message.textContent='EX Role requires EX. Update the team in Teams and save it again.'
