@@ -3399,9 +3399,9 @@ function visibleClearReview(clear){
 function communityTeam(clear){
   const t=newTeam(clear.boss)
   t.members={}
-  clear.units.forEach(({key,level,ex,exr},i)=>{
+  // Leave investment overrides empty so both views follow the roster until edited.
+  clear.units.forEach(({key},i)=>{
     t.keys[t.targets.indexOf(i+1)]=key
-    if(!byKey.get(key).species)t.members[key]={level,ex,exr}
   })
   t.Grids=clear.grid
   t.Reference=clear.video
