@@ -634,11 +634,14 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .duoStatus button{margin-inline:auto}
 .duo>.line>.hideDuo{flex:none;padding-inline:9px}
 .duo>.line small{flex:1;overflow-wrap:anywhere}
-.duoDetails>.line{position:relative;display:grid;grid-template-columns:auto auto auto minmax(0,max-content);justify-content:space-between}
+.duoDetails>.line{position:relative;display:grid;grid-template-columns:auto auto auto;justify-content:space-between}
 .duoDetails>.line>.clearLinks{display:contents}
 /* Space the visible 24px icon evenly while retaining the 36px tap target. */
 .duoDetails>.line>.duoStatus{margin-inline:-6px}
-.duoDetails>.line>button{justify-self:end;padding-inline:8px}
+.clearActions{display:flex;align-items:stretch;gap:6px}
+.clearActions button{flex:1;min-width:0}
+.mCell .clearActions{grid-row:6;align-self:end;width:100%;flex-wrap:wrap;gap:0 4px}
+.mCell .clearActions button{flex:1 1 56px;width:auto;padding-inline:3px;overflow-wrap:anywhere}
 .duoStatus button{display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:transparent;color:#128342}
 [data-theme="dark"] .duoStatus button{color:#71df95}
 .duoStatus button[aria-label="Unverified"]{color:var(--danger)}
@@ -3388,8 +3391,7 @@ function communityBlocker(clear,taken){
 function visibleClearReview(clear){
   return clear.review.split(', ').filter(note=>note!=='Move level differs from grid'&&note!=='Alcremie copy unspecified').join(', ')
 }
-function planCommunity(clear){
-  if(communityBlocker(clear,assignments()))return
+function communityTeam(clear){
   const t=newTeam(clear.boss)
   t.members={}
   clear.units.forEach(({key,level,ex,exr},i)=>{
@@ -3400,7 +3402,7 @@ function planCommunity(clear){
   t.Reference=clear.video
   t.note=[clear.unverified?'Unverified':'',clear.units.map(u=>u.name+' '+u.inv).join(' + '),
     clear.uncertain?'Target order uncertain':'',visibleClearReview(clear)].filter(Boolean).join(' · ')
-  loadTeam(t)
+  return t
 }
 function groupCommunity(rows){
   const groups=new Map()
@@ -3589,16 +3591,21 @@ function showCommunity(keep=0){
             return '<button type="button" data-version="'+i+'">'+label+'<small>By '+esc(v.credit)+
               (v.unverified?' · Unverified':'')+'</small></button>'
           }).join('')+'</details>':'')+
-        '<div class="line">'+clearLinksHTML(c)+'<button '+(block?'disabled':'class="primary"')+'>'+
-          esc(block||'Add to plan')+'</button></div>'
+        '<div class="line">'+clearLinksHTML(c)+'</div>'+
+        '<div class="clearActions"><button '+(block?'disabled':'class="primary"')+'>'+
+          esc(block||'Add to plan')+'</button><button class="saveDuo" aria-haspopup="dialog">Save</button></div>'
       details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
         group.selected=Number(button.dataset.version)
         displayVersion()
         details.querySelector('summary').focus({preventScroll:true})
       })
-      const add=details.lastElementChild.lastElementChild
-      add.before(status)
-      add.onclick=()=>planCommunity(c)
+      details.querySelector('.line').append(status)
+      const [add,keep]=details.querySelectorAll('.clearActions button')
+      add.onclick=()=>{
+        if(!communityBlocker(c,assignments()))loadTeam(communityTeam(c))
+      }
+      keep.disabled=block==='Pair match needs review'
+      keep.onclick=()=>saveToLibrary(communityTeam(c))
     }
     bind(card,duoId(group),toggle,displayVersion)
     return card
@@ -3823,6 +3830,11 @@ function soloNotes(clear){
     advice:c.advice||(!c.difficulty?'No notes listed.':'')
   }))
 }
+function soloTeam({boss,pair,clear}){
+  const team=newTeam(boss)
+  team.keys[team.targets.indexOf(1)]=pair.key
+  return {...team,members:{},Grids:clear.grid||'',Reference:clear.video||'',note:soloPlanNote(clear)}
+}
 function soloPlanNote(clear){
   return soloNotes(clear).map(c=>
     [c.heading,c.difficulty,c.advice].filter(Boolean).join('\n')
@@ -3959,8 +3971,9 @@ function showSolos(){
             '<span class="soloTitle">'+esc(boss)+'</span>')
           cards.push({boss,pair,clear})
           const blocked=taken.has(allocationId(pair))
-          return start+clearInfo(clear)+'<button class="addSolo" data-card="'+(cards.length-1)+'" '+
-            (blocked?'disabled>Allocated':'aria-label="Add '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button></div>'
+          return start+clearInfo(clear)+'<div class="clearActions"><button class="addSolo" data-card="'+(cards.length-1)+'" '+
+            (blocked?'disabled>Allocated':'aria-label="Add '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button>'+
+            '<button class="saveSolo" aria-haspopup="dialog" data-card="'+(cards.length-1)+'" aria-label="Save '+esc(pair.name)+' · '+esc(boss)+'">Save</button></div></div>'
         }).join('')+'</div>').join('')+'</div>'+missing
   }
   board.innerHTML=soloMatrix(false)+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
@@ -3987,11 +4000,13 @@ function showSolos(){
       save();showSolos()
     })
     root.querySelectorAll('.soloNotes').forEach(button=>button.onclick=()=>showSoloNotes(cards[button.dataset.card]))
+    root.querySelectorAll('.saveSolo').forEach(button=>button.onclick=()=>saveToLibrary(soloTeam(cards[button.dataset.card])))
     root.querySelectorAll('.addSolo').forEach(button=>button.onclick=()=>{
-      const {boss,pair:x,clear}=cards[button.dataset.card]
-      if(assignments().has(allocationId(x))||!isOwned(x))return
-      state.teams.push({...newTeam(boss),Grids:clear.grid||'',Reference:clear.video||'',note:soloPlanNote(clear)})
-      assignPair(state.teams.length-1,x.key)
+      const card=cards[button.dataset.card]
+      if(assignments().has(allocationId(card.pair))||!isOwned(card.pair))return
+      state.teams.push(soloTeam(card))
+      focusBoss(card.boss)
+      save()
       showSolos()
     })
   }
