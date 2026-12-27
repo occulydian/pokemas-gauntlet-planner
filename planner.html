@@ -631,13 +631,15 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .duoHeading>*{grid-area:1/1;min-width:0}
 .duo:not(.folded) .duoNames{visibility:hidden}
 .duo>.line:has(.clearArena)>.hideDuo{width:56px;flex:none}
-.duoStatus button{margin-inline:auto}
+.duo>.line{position:relative}
+.duo:not(.folded)>.line{gap:5px}
+.duoStatus{flex:none}
 .duo>.line>.hideDuo{flex:none;padding-inline:9px}
 .duo>.line small{flex:1;overflow-wrap:anywhere}
-.duoDetails>.line{position:relative;display:grid;grid-template-columns:auto auto auto;justify-content:space-between}
+.duoDetails>.line{display:grid;gap:5px;grid-template-columns:auto auto auto minmax(0,max-content);justify-content:space-between}
 .duoDetails>.line>.clearLinks{display:contents}
-/* Space the visible 24px icon evenly while retaining the 36px tap target. */
-.duoDetails>.line>.duoStatus{margin-inline:-6px}
+.duoDetails>.line>button{padding-inline:8px;min-width:0;white-space:normal}
+@media(max-width:375px){.duoDetails>.line>button{font-size:13px;padding-inline:5px}}
 .clearActions{display:flex;align-items:stretch;gap:6px}
 .clearActions button{flex:1;min-width:0}
 .mCell .clearActions{grid-row:6;align-self:end;width:100%;flex-wrap:wrap;gap:0 4px}
@@ -645,7 +647,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .duoStatus button{display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:transparent;color:#128342}
 [data-theme="dark"] .duoStatus button{color:#71df95}
 .duoStatus button[aria-label="Unverified"]{color:var(--danger)}
-.duoStatus span{position:absolute;left:50%;transform:translateX(-50%);bottom:100%;z-index:5;width:min(235px,68vw);background:var(--surface);color:var(--text);padding:10px;border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 15px #0003;font-size:14px;line-height:1.4}
+.duoStatus span{position:absolute;right:0;top:100%;z-index:5;width:min(235px,68vw);background:var(--surface);color:var(--text);padding:10px;border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 15px #0003;font-size:14px;line-height:1.4}
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
@@ -3544,6 +3546,7 @@ function showCommunity(keep=0){
     }
     card.firstElementChild.append(action)
     const status=document.createElement('div')
+    action.before(status)
     status.className='duoStatus'
     status.innerHTML='<button type="button" aria-expanded="false"></button><span hidden></span>'
     const badge=status.firstElementChild,tip=badge.nextElementSibling
@@ -3575,6 +3578,7 @@ function showCommunity(keep=0){
       const names=folded||concealed||showArena?'<span class="duoNames">'+compactPairs(members,c.uncertain)+'</span>':''
       toggle.innerHTML=disclosureArrow+'<span class="duoHeading">'+names+
         (caption?'<small>'+caption+'</small>':'')+'</span>'
+      status.hidden=folded
       if(folded){details.replaceChildren();return}
       details.innerHTML=
         c.units.map(u=>{
@@ -3591,16 +3595,14 @@ function showCommunity(keep=0){
             return '<button type="button" data-version="'+i+'">'+label+'<small>By '+esc(v.credit)+
               (v.unverified?' · Unverified':'')+'</small></button>'
           }).join('')+'</details>':'')+
-        '<div class="line">'+clearLinksHTML(c)+'</div>'+
-        '<div class="clearActions"><button '+(block?'disabled':'class="primary"')+'>'+
-          esc(block||'Add to plan')+'</button><button class="saveDuo" aria-haspopup="dialog">Save</button></div>'
+        '<div class="line">'+clearLinksHTML(c)+'<button class="saveDuo" aria-haspopup="dialog">Save</button>'+
+        '<button '+(block?'disabled':'class="primary"')+'>'+esc(block||'Add to plan')+'</button></div>'
       details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
         group.selected=Number(button.dataset.version)
         displayVersion()
         details.querySelector('summary').focus({preventScroll:true})
       })
-      details.querySelector('.line').append(status)
-      const [add,keep]=details.querySelectorAll('.clearActions button')
+      const [keep,add]=details.querySelectorAll('.line>button')
       add.onclick=()=>{
         if(!communityBlocker(c,assignments()))loadTeam(communityTeam(c))
       }
