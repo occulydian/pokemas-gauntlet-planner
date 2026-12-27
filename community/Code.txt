@@ -4,7 +4,7 @@ const schema='arena contributor pair1 investment1 pair2 investment2 grid_url vid
 // Only the public response has a verification field. The tab is authoritative.
 const fields=[...schema.slice(0,10),'source_pair1','source_pair2']
 const approvals=['Approve',...fields]
-const autoFields='Verified arena contributor pair1 investment1 pair2 investment2 pair3 investment3 grid_url pair1_key pair2_key pair3_key'.split(' ')
+const autoFields='Verified arena contributor pair1 investment1 pair2 investment2 pair3 investment3 grid_url pair1_key pair2_key pair3_key video_url'.split(' ')
 const reportFields='Unflag reported_utc reason category arena contributor pair1 investment1 pair2 investment2 pair3 investment3 grid_url video_url pair1_key pair2_key pair3_key'.split(' ')
 function checkedSheet(book,name,columns){
   const sheet=book.getSheetByName(name)
@@ -109,10 +109,11 @@ function submissionRow(data){
   const {boss,credit,units}=data
   if(!arenas.includes(boss)||typeof credit!=='string'||!credit.trim()||credit.length>20||
     /^[=+@'-]/.test(credit.trim())||/[\x00-\x1f\x7f<>\u202a-\u202e\u2066-\u2069]/.test(credit))return
-  const auto=data.action==='auto'
+  const auto=data.action==='auto'||data.action==='autoVideo'
   if(!Array.isArray(units)||(auto?units.length<1||units.length>3:units.length!==2))return
   const grid=clearLink(data.grid,'grid'),video=clearLink(data.video,'video')
-  if(!grid||data.grid.length>500||(!auto&&(!video||data.video.length>250)))return
+  const optional=data.action==='auto'&&(data.video===undefined||data.video==='')
+  if(!grid||data.grid.length>500||(!optional&&(!video||data.video.length>250)))return
   const ids=new Set(),fields=[]
   for(const u of units){
     if(!u||typeof u.key!=='string'||!Object.prototype.hasOwnProperty.call(cards,u.key))return
@@ -125,32 +126,33 @@ function submissionRow(data){
   }
   if(auto){
     while(fields.length<6)fields.push('')
-    return [boss,credit.trim(),...fields,grid,...[0,1,2].map(i=>units[i]?.key||'')]
+    return [boss,credit.trim(),...fields,grid,...[0,1,2].map(i=>units[i]?.key||''),video]
   }
   // Units arrive in target order. Only the sheet determines approval.
   return [boss,credit.trim(),...fields,grid,video,units[0].key,units[1].key,
     '','']
 }
 function autoKey(r){
-  return JSON.stringify([r[0],r.slice(9).filter(Boolean).sort()])
+  return JSON.stringify([r[0],r.slice(9,12).filter(Boolean).sort()])
 }
 function reportClear(book,data){
   const {category,reason,source}=data
   const auto=category==='Auto'
+  if(auto&&Array.isArray(source)&&source.length===12)source.push('')
   if((!auto&&category!=='Duo')||!['Broken link','Incorrect team or investment','Clear does not work','Inappropriate content','Other'].includes(reason)||
-    !Array.isArray(source)||source.length!==(auto?12:10)||!source[0]||
+    !Array.isArray(source)||source.length!==(auto?13:10)||!source[0]||
     source.some(v=>typeof v!=='string'||/^\s*=/.test(v)))return {error:'Invalid report.'}
   // Only copy exact published values. Never use a mutable sheet row number.
   const matches=r=>r.every((v,i)=>v===source[i])
   let found
-  if(auto)found=records(checkedSheet(book,'Autos',autoFields),2,12).some(matches)
+  if(auto)found=records(checkedSheet(book,'Autos',autoFields),2,13).some(matches)
   else{
     const {pending,verified}=tables(book)
     found=records(pending,2,10).some(matches)||records(verified,1,10).some(matches)
   }
   if(!found)return {error:'Clear changed or removed. Refresh and try again.'}
   const reports=checkedSheet(book,'Reports',reportFields)
-  const snapshot=auto?[...source.slice(0,9),'',...source.slice(9)]:[...source.slice(0,6),'','',...source.slice(6),'']
+  const snapshot=auto?[...source.slice(0,9),source[12],...source.slice(9,12)]:[...source.slice(0,6),'','',...source.slice(6),'']
   const item=[category,...snapshot]
   if(records(reports,1,reportFields.length).some(r=>r[0]!=='TRUE'&&item.every((v,i)=>r[i+3]===v)))
     return {ok:true,duplicate:true}
@@ -161,7 +163,7 @@ function doPost(e){
   let row,data
   try{
     if(e.postData.contents.length<=12000)data=JSON.parse(e.postData.contents)
-    if(data&&[undefined,'duo','auto'].includes(data.action))row=submissionRow(data)
+    if(data&&[undefined,'duo','auto','autoVideo'].includes(data.action))row=submissionRow(data)
   }catch{}
   const report=data?.action==='report'
   if(!row&&!report)return reply({error:'Check your name, arena, team, investments and links.'})
@@ -176,7 +178,7 @@ function doPost(e){
       cache.put(bucket,String(count+1),60)
       return reply(reportClear(book,data))
     }
-    if(data.action==='auto'){
+    if(data.action==='auto'||data.action==='autoVideo'){
       const sheet=checkedSheet(book,'Autos',autoFields)
       const key=autoKey(row)
       if(records(sheet,2,12).some(r=>autoKey(r)===key))return reply({error:'This auto team already has a clear for that arena.'})

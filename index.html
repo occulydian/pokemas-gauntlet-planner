@@ -632,7 +632,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 :is(#shareDuo,#communityFilters) .linkInfo{display:grid;place-items:center;background:none;border:none;color:var(--link);width:34px;height:34px;padding:0}
 .linkInfo span{border:2px solid currentColor;border-radius:50%;width:18px;height:18px;font:bold 14px/14px Georgia,serif}
 #shareDuo [popover],#unverifiedHelp{position:fixed;inset:0;margin:auto;width:min(310px,85vw);height:fit-content;max-height:80dvh;overflow:auto;background:var(--surface);color:var(--text);padding:14px;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0004;font-size:14px;line-height:1.5}
-#shareDuo .requiredMark{color:var(--danger);font-weight:800}
+.requiredMark{color:var(--danger);font-weight:800}
 #shareDuo .shareSummary{background:var(--inset);padding:10px;border-radius:8px;overflow-wrap:anywhere}
 #shareDuo .shareSummary small{display:block}
 #shareDuo [role=status]{color:var(--link);font-weight:600}
@@ -760,6 +760,7 @@ function notify(message,temporary=false){
   area.scrollTop=area.scrollHeight
 }
 const confirmationNotice=message=>notify(message,true)
+const requiredMark='<span class="requiredMark" aria-hidden="true">*</span>'
 const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer','Solos','Duos','History','Community Clears','Autos']
 const communityViews=[6,7,10]
 const simpleRole=role=>/strike/i.test(role)?'Strike':role
@@ -1021,7 +1022,7 @@ function chooseVariants(rows,roster,skipped){
   box.innerHTML=`<form>
     <h2 id="variantTitle">Match sync pairs</h2>
     <p>These names belong to multiple pairs. Check each match or import the Tracker JSON export for exact IDs.</p>
-    ${rows.map(({line,matches})=>`<label style="display:block;margin-bottom:16px">${esc(line)}
+    ${rows.map(({line,matches})=>`<label style="display:block;margin-bottom:16px">${esc(line)} ${requiredMark}
       <select required style="display:block;width:100%">
         <option value="">Choose a variant</option>
         ${matches.map((x,i)=>{
@@ -3259,7 +3260,7 @@ function shareDuo(t){
       [u.level?levelLabel(u.level):'Investment unavailable',u.ex?'EX':'',u.exr?'EX Role':''].filter(Boolean).join(' · ')
     return 'Target '+(i+1)+' · '+esc(x.name)+'<small>'+esc(investment)+'</small>'
   }).join('<br>')
-  const mark='<span class="requiredMark" aria-hidden="true">*</span>'
+  const mark=requiredMark
   function linkField(kind,label,value,max,help){
     const id='share-'+kind
     return '<div class="linkHeading"><label for="'+id+'">'+label+' '+mark+'</label>'+
@@ -3280,10 +3281,9 @@ function shareDuo(t){
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button.primary')
   const autoBox=$('#shareAuto')
   autoBox.onchange=()=>{
-    $('#videoGroup').hidden=autoBox.checked
-    form.elements.video.disabled=autoBox.checked
+    $('#videoGroup .requiredMark').hidden=autoBox.checked
     form.elements.video.required=!autoBox.checked
-    $('#shareRequired').textContent=autoBox.checked?'A grid link is required. No video is submitted.':'Grid and video links are required.'
+    $('#shareRequired').textContent=autoBox.checked?'A grid link is required. Video is optional.':'Grid and video links are required.'
     message.textContent=''
   }
   autoBox.onchange()
@@ -3294,12 +3294,12 @@ function shareDuo(t){
     const auto=autoBox.checked
     const fields=new FormData(form)
     const credit=fields.get('credit').trim()||'Anonymous'
-    const gridUrl=normalizeTeamLink(fields.get('grid')),videoUrl=auto?'':normalizeTeamLink(fields.get('video'))
+    const gridUrl=normalizeTeamLink(fields.get('grid')),videoUrl=normalizeTeamLink(fields.get('video'))
     if(gridUrl.length>500||videoUrl.length>250)return message.textContent='Use up to 500 characters for grids and 250 for videos.'
     const grid=clearLink(gridUrl,'grid'),video=clearLink(videoUrl,'video')
     if(!validContributor(credit))return message.textContent='Use up to 20 characters without leading symbols.'
     if(!grid)return message.textContent='Paste an HTTPS Brybry build or PoMaTools team or grid link.'
-    if(!auto&&!video)return message.textContent='Use one HTTPS video link from YouTube, NicoNico or Bilibili, a direct X/Twitter or r/PokemonMasters post, or a message link from the Pokémon Masters Discord server.'
+    if((!auto||videoUrl)&&!video)return message.textContent='Use one HTTPS video link from YouTube, NicoNico or Bilibili, a direct X/Twitter or r/PokemonMasters post, or a message link from the Pokémon Masters Discord server.'
     if(units.some(u=>'level' in u&&(!Number.isInteger(u.level)||u.level<1||u.level>10)))
       return message.textContent='Investment unavailable. Check your roster or update the team in Teams and save it again.'
     if(units.some(u=>u.exr&&!u.ex))return message.textContent='EX Role requires EX. Update the team in Teams and save it again.'
@@ -3307,7 +3307,9 @@ function shareDuo(t){
     autoBox.disabled=true
     message.textContent='Submitting…'
     try{
-      const response=await postCommunity({boss:t.boss,credit,units,grid,...(auto?{action:'auto'}:{video})})
+      // Older deployments ignore video on 'auto'. Use a distinct action so they reject it instead.
+      const response=await postCommunity({boss:t.boss,credit,units,grid,
+        ...(auto?{action:video?'autoVideo':'auto'}:{}),...(video?{video}:{})})
       if(response.error)return message.textContent=response.error
       if(auto){autoRows=null;autoError=false}
       else{communityRows=null;communityError=false}
@@ -3493,7 +3495,7 @@ function reportButton(category,source){
   button.onclick=()=>{
     const names=(category==='Auto'?[source[2],source[4],source[6]]:[source[2],source[4]]).filter(Boolean)
     openEditor('<h2>Report clear · '+esc(source[0])+'</h2><p>'+esc(names.join(' + '))+'</p>'+
-      '<form id="reportClear"><label>Reason<select required name="reason"><option value="">Choose a reason</option>'+
+      '<form id="reportClear"><label>Reason '+requiredMark+'<select required name="reason"><option value="">Choose a reason</option>'+
       options(['Broken link','Incorrect team or investment','Clear does not work','Inappropriate content','Other'])+'</select></label>'+
       '<p>This flags the clear for review. Its visibility and verification stay unchanged.</p>'+
       '<p role="status"></p><button class="primary">Send report</button></form>')
@@ -3525,11 +3527,11 @@ async function fetchAutos(){
     const {autos}=await res.json()
     if(!Array.isArray(autos))throw Error()
     autoRows=autos.flatMap(row=>{
-      if(!Array.isArray(row)||row.length!==13||!row.every(v=>typeof v==='string'))return []
+      if(!Array.isArray(row)||![13,14].includes(row.length)||!row.every(v=>typeof v==='string'))return []
       const [verified,boss,credit]=row,grid=clearLink(row[9],'grid')
       if(!bosses.includes(boss)||!credit||!grid||!row[3])return []
       const units=[0,1,2].map(i=>({name:row[3+i*2],inv:row[4+i*2],key:row[10+i]})).filter(u=>u.name)
-      return [{source:row.slice(1),boss,credit,grid,units,verified:verified==='TRUE',
+      return [{source:row.slice(1),boss,credit,grid,video:clearLink(row[13],'video'),units,verified:verified==='TRUE',
         search:communityText([credit,...units.map(u=>u.name)].join(' '))}]
     })
   }catch{autoError=true}
@@ -3559,7 +3561,7 @@ function showAutos(){
           const x=byKey.get(u.key),level=u.inv.match(/^(10|[1-9])\b/)?.[1]||''
           return '<div><small>Target '+(i+1)+'</small>'+(x?portrait(x,level,/\bEX R\b/.test(u.inv),/\bEX\b/.test(u.inv)):'')+
             '<small>'+esc(u.name)+' · '+esc(u.inv)+'</small></div>'
-        }).join('')+'</div><div class="line"><a target="_blank" rel="noopener noreferrer" href="'+esc(r.grid)+'">'+(r.units.length===1?'Grid':'Grids')+'</a></div>'
+        }).join('')+'</div><div class="line">'+clearLinksHTML(r)+'</div>'
       card.lastElementChild.append(reportButton('Auto',r.source))
       list.append(card)
       shown++
@@ -3952,7 +3954,7 @@ document.addEventListener('click',event=>{
 })
 function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
-  return '<span class="clearLinks">'+(link(clear.grid,clear.units?'Grids':'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
+  return '<span class="clearLinks">'+(link(clear.grid,clear.units?.length>1?'Grids':'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
 }
 function soloNotes(clear,forTeam=false){
   const rows=clear.lowerClear?[clear,clear.lowerClear]:[clear]

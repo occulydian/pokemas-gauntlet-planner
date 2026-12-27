@@ -132,16 +132,21 @@ assert(send({...data,video:undefined}).error)
 assert(send({...auto,grid:''}).error)
 assert(send(auto).ok)
 assert.equal(feed()[0][0],'FALSE')
-assert.equal(feed()[0].length,13)
+assert.equal(feed()[0].length,14)
+assert.equal(feed()[0][13],'')
+assert(send({...auto,action:'autoVideo'}).error)
+assert(send({...auto,video:'https://example.org/test'}).error)
+assert(send({...auto,action:'autoVideo',video:data.video}).error)
 assert.equal(feed()[0][9],data.grid)
 assert(send({...auto,units:auto.units.slice().reverse()}).error)
-assert(send({...auto,units:auto.units.slice(0,1)}).ok)
+assert(send({...auto,action:'autoVideo',video:data.video,units:auto.units.slice(0,1)}).ok)
+assert.equal(feed()[1][13],ctx.clearLink(data.video,'video'))
 const third=runInNewContext("Object.keys(cards).find(k=>!cards[k][2]&&!['010|0174','001|0025'].some(id=>cards[k][1]===cards[id][1]))",ctx)
 assert(send({...auto,units:[...auto.units,{...auto.units[0],key:third}]}).ok)
 autos.rows[1][0]=true
 assert.equal(feed()[0][0],'TRUE')
 const original=JSON.stringify([ctx.doGet(),feed()])
-for(const [category,source] of [['Duo',ctx.doGet()[1].slice(0,10)],['Auto',feed()[0].slice(1)]]){
+for(const [category,source] of [['Duo',ctx.doGet()[1].slice(0,10)],['Auto',feed()[1].slice(1)]]){
   const report={action:'report',category,source,reason:'Broken link'}
   const n=reports.rows.length
   assert(send({...report,source:source.map((v,i)=>i===1?'forged':v)}).error)
@@ -151,6 +156,7 @@ for(const [category,source] of [['Duo',ctx.doGet()[1].slice(0,10)],['Auto',feed(
   assert.equal(reports.rows[n][0],false)
   assert.equal(reports.rows[n][3],category)
   assert.equal(reports.rows[n][12],data.grid)
+  assert.equal(reports.rows[n][13],ctx.clearLink(data.video,'video'))
   assert(send(report).duplicate)
   assert.equal(reports.rows.length,n+1)
   reports.rows[n][0]=true
