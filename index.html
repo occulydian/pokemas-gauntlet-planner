@@ -3541,7 +3541,7 @@ function showAutos(){
   if(!autoRows&&!autoError&&!autoLoading)fetchAutos()
   const list=$('#list'),scope=$('#autoArena').value,terms=communityText($('#search').value).split(/\s+/)
   const rows=(autoRows||[]).filter(r=>(scope==='rotation'?state.rotation.includes(r.boss):!scope||scope===r.boss)&&terms.every(t=>r.search.includes(t)))
-  $('#heading').innerHTML='<h2>Autos</h2><button id="refreshAutos" '+(autoLoading?'disabled':'')+'>'+(autoError?'Retry':'Refresh')+'</button>'
+  $('#heading').innerHTML='<h2>Autos</h2><button id="refreshAutos" '+(autoLoading?'disabled':'')+'>Refresh</button>'
   $('#refreshAutos').onclick=()=>{fetchAutos();showAutos()}
   list.replaceChildren()
   if(autoError||autoLoading||!rows.length){
@@ -3628,7 +3628,7 @@ function showCommunity(keep=0){
   $('#heading').innerHTML='<div><h2>Duos</h2><small role="status">'+
     (communityLoading?(communityRows?'Refreshing saved clears…':'Loading clears…'):communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
       matches.length+' '+(matches.length===1?'duo':'duos'))+'</small></div>'+
-    '<button id="refreshClears" '+(communityLoading?'disabled':'')+'>'+(communityError?'Retry':'Refresh')+'</button>'
+    '<button id="refreshClears" '+(communityLoading?'disabled':'')+'>Refresh</button>'
   $('#refreshClears').onclick=()=>{fetchCommunity();showCommunity()}
   list.replaceChildren()
   if(!matches.length&&communityRows)list.innerHTML='<p class="duoEmpty">'+
