@@ -2110,7 +2110,12 @@ function teamMatcher(query){
 function savedSummary(t){
   return t.keys.filter(Boolean).map(k=>byKey.get(k)?.name||'Unavailable pair').join(' · ')
 }
+// Keep the stored keys and CSV headers compatible with earlier backups.
 const linkNames=['Grids','Reference']
+function teamLinkLabel(team,key){
+  if(key==='Reference')return 'Video'
+  return team.keys.filter(Boolean).length===1?'Grid':'Grids'
+}
 const teamLimits={Grids:500,Reference:250,note:500}
 function exceedsTeamLimits(team){
   return Object.entries(teamLimits).some(([key,max])=>team[key]?.length>max)
@@ -2128,9 +2133,9 @@ document.addEventListener('paste',event=>{
   field.setCustomValidity('')
 })
 function linkFields(team,prefix=''){
-  return linkNames.map(k=>'<div class="linkField"><label for="'+prefix+k+'">'+k+'</label>'+
-    '<button type="button" data-clip="copy" aria-label="Copy '+k+'">Copy</button>'+
-    '<button type="button" data-clip="paste" aria-label="Paste '+k+'">Paste</button>'+
+  return linkNames.map(k=>'<div class="linkField"><label for="'+prefix+k+'">'+teamLinkLabel(team,k)+'</label>'+
+    '<button type="button" data-clip="copy" aria-label="Copy '+teamLinkLabel(team,k)+'">Copy</button>'+
+    '<button type="button" data-clip="paste" aria-label="Paste '+teamLinkLabel(team,k)+'">Paste</button>'+
     '<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="'+teamLimits[k]+'" placeholder="Paste link" id="'+prefix+k+'" value="'+esc(displayLink(team[k]||''))+'">'+
     '<small role="status"></small></div>').join('')
 }
@@ -2207,8 +2212,8 @@ function attachFields(){
 }
 function quickLinks(t){
   return linkNames.map(k=>{
-    if(!t[k])return '<div class="quickLink"><button class="editLink">'+k+'</button></div>'
-    return '<div class="quickLink"><a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+k+' ↗</a></div>'
+    if(!t[k])return '<div class="quickLink"><button class="editLink">'+teamLinkLabel(t,k)+'</button></div>'
+    return '<div class="quickLink"><a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+teamLinkLabel(t,k)+' ↗</a></div>'
   }).join('')
 }
 function attachQuickLinks(el,edit){
@@ -2411,7 +2416,7 @@ function foldTeam(bind,card,t,draw,heading=t.boss,summary=t.boss,scope=""){
 }
 function savedCard(t,into){
   const blocked=loadBlocker(t,into)
-  const links=into?['Grids','Reference'].filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+k+' ↗</a>').join(' '):quickLinks(t)
+  const links=into?['Grids','Reference'].filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' '):quickLinks(t)
   return savedUnits(t)+
     savedLinks(t,links)+
     (blocked?'<small>'+esc(blocked)+'</small>':'')+
@@ -2567,7 +2572,7 @@ function showShared(){
     foldTeam(bind,card,t,body=>{
       const blocked=loadBlocker(t)
       const links=linkNames.filter(k=>t[k]).map(k=>
-        '<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+k+' · '+esc(new URL(t[k]).hostname)+' ↗</a>').join(' ')
+        '<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' · '+esc(new URL(t[k]).hostname)+' ↗</a>').join(' ')
       body.innerHTML=savedUnits(t,true)+
         savedLinks(t,links)+
         (blocked?'<small>'+esc(blocked)+'</small>':'')+
@@ -3073,7 +3078,7 @@ async function showHistory(){
       list.append(card)
       const status=cleared?'Cleared':'Uncleared'
       foldTeam(bind,card,t,body=>{
-        const links=linkNames.filter(k=>t[k]).map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+k+' ↗</a>').join('')
+        const links=linkNames.filter(k=>t[k]).map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+teamLinkLabel(t,k)+' ↗</a>').join('')
         body.innerHTML=savedUnits(t,true)+savedLinks(t,links)
       },status,status,entry.id)
     }
@@ -3250,7 +3255,7 @@ function shareDuo(t){
     '<p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
     '<div class="shareSummary">'+summary+'</div>'+
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
-    linkField('grid','Grid',t.Grids,500,'Use a Brybry build or a PoMaTools team or grid link.')+
+    linkField('grid','Grids',t.Grids,500,'Use a Brybry build or a PoMaTools team or grid link.')+
     linkField('video','Video',t.Reference,250,'Use a video on YouTube, NicoNico or Bilibili, a post on X/Twitter or r/PokemonMasters, or a message link from the Pokémon Masters Discord server.')+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
@@ -3827,7 +3832,7 @@ document.addEventListener('click',event=>{
 })
 function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
-  return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
+  return '<span class="clearLinks">'+(link(clear.grid,clear.units?'Grids':'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
 }
 function soloNotes(clear,forTeam=false){
   const rows=clear.lowerClear?[clear,clear.lowerClear]:[clear]
