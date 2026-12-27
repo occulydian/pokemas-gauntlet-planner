@@ -635,12 +635,13 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .duo>.line{position:relative;--duo-gap:5px;gap:var(--duo-gap)}
 .duoStatus{flex:none}
 .duo>.line>.hideDuo{flex:none}
-.duo>.line>.hideDuo,.duoDetails>.line>.saveDuo{padding-inline:9px}
+.duo>.line>.hideDuo{padding-inline:9px}
 .duo>.line small{flex:1;overflow-wrap:anywhere}
-.duoDetails>.line{display:grid;gap:5px;grid-template-columns:auto auto auto minmax(0,max-content);justify-content:space-between}
-.duoDetails>.line>.clearLinks{display:contents}
-.duoDetails>.line>button{padding-inline:8px;min-width:0;white-space:normal}
-@media(max-width:375px){.duoDetails>.line>button{font-size:13px;padding-inline:5px}}
+.duoDetails>.line{display:grid;gap:6px;grid-template-columns:1fr repeat(2,min(110px,calc(50% - 50px)));align-items:stretch}
+.duoDetails>.line>.clearLinks{gap:0;justify-content:space-evenly;align-items:center}
+.duoDetails>.line>button{padding-inline:4px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:375px){.duoDetails>.line{font-size:13px;grid-template-columns:1fr repeat(2,min(100px,calc(50% - 45px)))}
+  .duoDetails>.line>button{font-size:13px;padding-inline:2px}}
 .clearActions{display:flex;align-items:stretch;gap:6px}
 .clearActions button{flex:1;min-width:0}
 .mCell .clearActions{grid-row:6;align-self:end;width:100%;flex-wrap:wrap;gap:0 4px}
