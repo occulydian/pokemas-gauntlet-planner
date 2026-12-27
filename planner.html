@@ -627,14 +627,15 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 #shareDuo [role=status]{color:var(--link);font-weight:600}
 .team.duo{padding:5px 12px}
 /* Keep the collapsed names in layout so wrapped lines set the same header height in both states. */
-.duo>.line>.clearArena+.listToggle>.duoHeading{display:grid;flex:1;align-items:center}
+.duo>.line>.listToggle>.duoHeading{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-width:0;align-items:center}
 .duoHeading>*{grid-area:1/1;min-width:0}
-.duo:not(.folded) .duoNames{visibility:hidden}
+/* Let the hidden names keep their original wrapping behind the expanded badge. */
+.duo:not(.folded) .duoNames{visibility:hidden;margin-right:calc(-1 * (36px + var(--duo-gap)))}
 .duo>.line:has(.clearArena)>.hideDuo{width:56px;flex:none}
-.duo>.line{position:relative}
-.duo:not(.folded)>.line{gap:5px}
+.duo>.line{position:relative;--duo-gap:5px;gap:var(--duo-gap)}
 .duoStatus{flex:none}
-.duo>.line>.hideDuo{flex:none;padding-inline:9px}
+.duo>.line>.hideDuo{flex:none}
+.duo>.line>.hideDuo,.duoDetails>.line>.saveDuo{padding-inline:9px}
 .duo>.line small{flex:1;overflow-wrap:anywhere}
 .duoDetails>.line{display:grid;gap:5px;grid-template-columns:auto auto auto minmax(0,max-content);justify-content:space-between}
 .duoDetails>.line>.clearLinks{display:contents}
@@ -3575,7 +3576,7 @@ function showCommunity(keep=0){
       const folded=card.classList.contains('folded')
       const members=c.units.map((u,i)=>({name:byKey.get(u.key)?.name||u.name,rank:i+1}))
       const caption=folded?'':'By '+esc(c.credit)
-      const names=folded||concealed||showArena?'<span class="duoNames">'+compactPairs(members,c.uncertain)+'</span>':''
+      const names='<span class="duoNames">'+compactPairs(members,c.uncertain)+'</span>'
       toggle.innerHTML=disclosureArrow+'<span class="duoHeading">'+names+
         (caption?'<small>'+caption+'</small>':'')+'</span>'
       status.hidden=folded
