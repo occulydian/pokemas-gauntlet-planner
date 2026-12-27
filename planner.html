@@ -3587,10 +3587,10 @@ function showCommunity(keep=0){
         '<div class="duoMembers">'+c.units.map((u,i)=>{
           const x=byKey.get(u.key)
           const rank=c.uncertain?'?':i+1
-          const label=esc((c.uncertain?'Target unknown':'Target '+rank)+' · '+(x?.name||u.name))
+          const label=esc((c.uncertain?'Target unknown':'Target '+rank)+' · '+(x?.name||u.name)+(u.inv?' · '+u.inv:''))
           return '<div class="duoUnit"><span class="slotBox"><span class="slot" role="img" title="'+label+'" aria-label="'+label+'">'+
             '<span class="badge">'+rank+'</span>'+(x?portrait(x,u.level,u.exr,u.ex):esc(u.name))+
-            '</span></span><small>'+esc(u.inv||'—')+'</small></div>'
+            '</span></span>'+(x?'':'<small>'+esc(u.inv||'—')+'</small>')+'</div>'
         }).join('')+'</div>'+clearLinksHTML(c)+
         (c.uncertain?'<small>Target order uncertain</small>':'')+
         (review?'<small>Review · '+esc(review)+'</small>':'')+
