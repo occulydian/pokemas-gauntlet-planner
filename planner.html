@@ -599,9 +599,15 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 #commanderChoices button[aria-pressed=true]{outline:2px solid var(--link);outline-offset:-2px}
 #commanderMore{width:100%;margin-top:10px}
 #moreClears,.duoEmpty{grid-column:1/-1}
-.duoUnit{display:flex;align-items:center;gap:12px;font-size:14px;min-height:50px}
-.duoUnit small{display:block;margin-top:3px}
-.duoDetails{display:flex;flex-direction:column;gap:10px;flex:1}
+.duoDetails{display:flex;flex-direction:column;gap:8px;flex:1}
+.duoMembers,.duoDetails>.clearLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:center}
+.duoUnit{display:flex;flex-direction:column;align-items:center;gap:5px;overflow-wrap:anywhere}
+.duoUnit .slotBox{width:80px;max-width:100%;height:110px}
+.duoUnit .slot{border:1px solid var(--line);border-radius:9px}
+.duoUnit .face{width:100%}
+.duoDetails>.clearLinks a{padding:6px 0}
+.duoDetails>.clearActions{margin-top:auto;padding-bottom:5px}
+.duoDetails>.clearActions button{padding:8px 4px;overflow-wrap:anywhere}
 .duoOptions summary{cursor:pointer;color:var(--link);font-weight:650;font-size:14px;padding:8px 0}
 .duoOptions button{width:100%;text-align:left;background:var(--soft);margin:3px 0;overflow-wrap:anywhere}
 .duoOptions small{display:block;margin-top:4px}
@@ -637,11 +643,6 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .duo>.line>.hideDuo{flex:none}
 .duo>.line>.hideDuo{padding-inline:9px}
 .duo>.line small{flex:1;overflow-wrap:anywhere}
-.duoDetails>.line{display:grid;gap:6px;grid-template-columns:1fr repeat(2,min(110px,calc(50% - 50px)));align-items:stretch}
-.duoDetails>.line>.clearLinks{gap:0;justify-content:space-evenly;align-items:center}
-.duoDetails>.line>button{padding-inline:4px;min-width:0;white-space:normal;overflow-wrap:anywhere}
-@media(max-width:375px){.duoDetails>.line{font-size:13px;grid-template-columns:1fr repeat(2,min(100px,calc(50% - 45px)))}
-  .duoDetails>.line>button{font-size:13px;padding-inline:2px}}
 .clearActions{display:flex;align-items:stretch;gap:6px}
 .clearActions button{flex:1;min-width:0}
 .mCell .clearActions{grid-row:6;align-self:end;width:100%;flex-wrap:wrap;gap:0 4px}
@@ -3583,11 +3584,14 @@ function showCommunity(keep=0){
       status.hidden=folded
       if(folded){details.replaceChildren();return}
       details.innerHTML=
-        c.units.map(u=>{
+        '<div class="duoMembers">'+c.units.map((u,i)=>{
           const x=byKey.get(u.key)
-          return '<div class="duoUnit">'+(x?portrait(x,u.level,u.exr,u.ex):'')+
-            '<div><strong>'+esc(x?.name||u.name)+'</strong><small>'+esc(u.inv)+'</small></div></div>'
-        }).join('')+
+          const rank=c.uncertain?'?':i+1
+          const label=esc((c.uncertain?'Target unknown':'Target '+rank)+' · '+(x?.name||u.name))
+          return '<div class="duoUnit"><span class="slotBox"><span class="slot" role="img" title="'+label+'" aria-label="'+label+'">'+
+            '<span class="badge">'+rank+'</span>'+(x?portrait(x,u.level,u.exr,u.ex):esc(u.name))+
+            '</span></span><small>'+esc(u.inv||'—')+'</small></div>'
+        }).join('')+'</div>'+clearLinksHTML(c)+
         (c.uncertain?'<small>Target order uncertain</small>':'')+
         (review?'<small>Review · '+esc(review)+'</small>':'')+
         (versions.length>1?'<details class="duoOptions"><summary>Other Investments</summary>'+
@@ -3597,14 +3601,14 @@ function showCommunity(keep=0){
             return '<button type="button" data-version="'+i+'">'+label+'<small>By '+esc(v.credit)+
               (v.unverified?' · Unverified':'')+'</small></button>'
           }).join('')+'</details>':'')+
-        '<div class="line">'+clearLinksHTML(c)+'<button class="saveDuo" aria-haspopup="dialog">Save</button>'+
+        '<div class="clearActions"><button class="saveDuo" aria-haspopup="dialog">Save</button>'+
         '<button '+(block?'disabled':'class="primary"')+'>'+esc(block||'Add to plan')+'</button></div>'
       details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
         group.selected=Number(button.dataset.version)
         displayVersion()
         details.querySelector('summary').focus({preventScroll:true})
       })
-      const [keep,add]=details.querySelectorAll('.line>button')
+      const [keep,add]=details.querySelectorAll('.clearActions>button')
       add.onclick=()=>{
         if(!communityBlocker(c,assignments()))loadTeam(communityTeam(c))
       }
