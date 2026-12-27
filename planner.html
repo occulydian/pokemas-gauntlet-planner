@@ -3829,13 +3829,13 @@ function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
   return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
 }
-function soloNotes(clear){
+function soloNotes(clear,forTeam=false){
   const rows=clear.lowerClear?[clear,clear.lowerClear]:[clear]
-  if(!rows.some(c=>c.difficulty||c.advice))return []
+  if(!forTeam&&!rows.some(c=>c.difficulty||c.advice))return []
   return rows.map(c=>({
-    heading:clear.lowerClear?c.investment+' · Lv. '+c.pairLevel:'',
+    heading:forTeam||clear.lowerClear?c.investment+(c.pairLevel?' · Lv. '+c.pairLevel:''):'',
     difficulty:c.difficulty,
-    advice:c.advice||(!c.difficulty?'No notes listed.':'')
+    advice:c.advice||(!forTeam&&!c.difficulty?'No notes listed.':'')
   }))
 }
 function soloTeam({boss,pair,clear}){
@@ -3844,7 +3844,7 @@ function soloTeam({boss,pair,clear}){
   return {...team,members:{},Grids:clear.grid||'',Reference:clear.video||'',note:soloPlanNote(clear)}
 }
 function soloPlanNote(clear){
-  return soloNotes(clear).map(c=>
+  return soloNotes(clear,true).map(c=>
     [c.heading,c.difficulty,c.advice].filter(Boolean).join('\n')
   ).join('\n\n')
 }
