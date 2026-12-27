@@ -1,21 +1,23 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Community Duo Clears · Owner setup</title>
+<title>Community Clears · Owner setup</title>
 <style>body{font:16px/1.55 system-ui;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#183735;background:#fafaf7}h1,h2{line-height:1.15}a{color:#07695e}li{margin:1rem 0}button{background:#155651;color:white;padding:.75rem;border:0;border-radius:.5rem;font:inherit}code{overflow-wrap:anywhere}</style>
-<h1>Community Duo Clears</h1>
+<h1>Community Clears</h1>
 <h2>Owner setup</h2>
-<p>Only the owner needs to do this. The script lets anyone read clear records and submit a duo. Verification stays in Google Sheets.</p>
+<p>Only the owner needs to do this. The script lets anyone read clear records and submit a duo, auto team or report. Verification stays in Google Sheets.</p>
 <ol>
-<li>Keep the <a href="https://docs.google.com/spreadsheets/d/10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA/edit">database</a> editable only by trusted moderators. Anyone with edit access can approve clears. Leave the existing data and column V in place for setup.</li>
+<li>Keep the <a href="https://docs.google.com/spreadsheets/d/10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA/edit">database</a> editable only by trusted moderators. Anyone with edit access can approve clears. Restrict viewing if reports should be private.</li>
 <li><button id="copy">Copy Apps Script</button> or <a href="Code.txt">open the code</a>. In <a href="https://script.google.com/home">Apps Script</a>, open the existing private Companion project. Replace the entire contents of Code.gs and save.</li>
-<li>Choose <b>Deploy → Manage deployments → Edit → New version → Deploy</b> for the existing web app. Keep its current URL and access settings. Submissions pause until the next step.</li>
-<li>Select <b>setupCommunity</b> and click <b>Run</b> as the owner. Allow spreadsheet and trigger permissions. Setup makes a backup before migration, keeps existing verified clears on the original tab, moves pending clears to Unverified, archives any hidden rows and installs the checkbox trigger. The backup link is in the execution log. You can rerun setup safely.</li>
-<li>Confirm both tabs exist and refresh Community Duo Clears. Once the web app works signed out, you can restrict access to the spreadsheet. The app serves both lists publicly.</li>
+<li>Run <b>setupCommunity</b> as the owner. Allow spreadsheet and trigger permissions. Setup checks the headers in Verified, Unverified, Autos and Reports and installs the duo approval trigger if missing.</li>
+<li>Choose <b>Deploy → Manage deployments → Edit → New version → Deploy</b> for the existing web app. Keep its current URL and access settings.</li>
+<li>Refresh Duos and Autos in the Companion. Both lists are public. Reports are excluded from the feed.</li>
 </ol>
 <h2>Review submissions</h2>
 <p>Open <b>Unverified</b>. Check the contributor, video, grid, investments and target order. Tick <b>Approve</b> in column A. The script copies the clear to <b>Verified</b>, checks the copy and removes the pending row. Refresh the Companion to see the green check. If a checked row remains, check Apps Script executions and retry by unticking and ticking it again.</p>
+<p><b>Autos</b> accepts one to three pairs in target order with a grid link. Tick Verified after review. Auto teams stay on this tab regardless of verification.</p>
+<p><b>Reports</b> stores a snapshot of the reported version with a reason and UTC timestamp. Filter for unchecked rows to see open reports. Tick Unflag to close one. Repeat reports for the same version are combined until it is closed. Review actions here never change the original clear.</p>
 <p>To remove a clear from public results, move its data to a separate private archive and delete its original row. Leaving a checkbox unchecked keeps the submission visible as unverified.</p>
-<p>Names are self-reported. Link checks cannot verify video content. Anonymous requests consume Google quotas. The service limits successful submissions to 10 per minute across all users on a best-effort basis and rejects repeat duos for an arena. Disable the deployment to stop access if needed.</p>
+<p>Names are self-reported. Link checks cannot verify video content. Anonymous requests consume Google quotas. The service limits successful submissions to 10 per minute across all users on a best-effort basis and rejects repeat teams within each category for an arena. Reports have a separate limit of 10 attempts per minute. Disable the deployment to stop access if needed.</p>
 <script>
 const button=document.querySelector('button')
 button.onclick=async()=>{

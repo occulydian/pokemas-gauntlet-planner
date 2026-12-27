@@ -350,6 +350,11 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .team>.line>.clearArena+.listToggle{min-width:0}
 .savedCard.folded,.team.folded{padding:5px 12px}
 .team.folded{gap:0}
+.reportClear{align-self:center;color:var(--muted);font-size:13px;background:transparent;border:0;padding:6px 12px}
+.autoMembers{display:flex;justify-content:space-evenly;gap:4px;text-align:center}
+.autoMembers>div{flex:1;min-width:0}
+.autoMembers .face{width:min(76px,100%);height:auto;aspect-ratio:1}
+.autoMembers small{display:block}
 .duoDetails:empty{display:none}
 .team .line .listToggle{flex:1;overflow-wrap:anywhere}
 .team .listToggle small{font-size:12px}
@@ -1878,6 +1883,16 @@ function switchTab(i){
   })
   $('#search').value=''
   $('#search').placeholder=['Search trainers or Pokemon','Search Eggmons','','','Search for pairs'][i]||''
+  $('#autoArena')?.remove()
+  if(i===10){
+    setup()
+    const select=document.createElement('select')
+    select.id='autoArena'
+    select.setAttribute('aria-label','Filter autos by arena')
+    select.innerHTML='<option value="">All arenas</option><option value="rotation">Current rotation</option>'+options([...bosses].sort())
+    select.onchange=showAutos
+    $('#tools').append(select)
+  }
   $('#communityFilters').hidden=i!==7
   if(i===7){
     setup()
@@ -1898,7 +1913,7 @@ function switchTab(i){
     arena.onchange=render
   }
   $('#soloOptions')?.remove()
-  const searchable=[3,4,6,7].includes(i)
+  const searchable=[3,4,6,7,10].includes(i)
   // Move reusable controls out before another view replaces the team board.
   $('#list').before($('#teamOrder'))
   if(i===3||i===4)$('#teamOrder').before($('#tools'))
@@ -1907,9 +1922,9 @@ function switchTab(i){
   if(i===4||community)$('#trackerIntro').before(heading)
   else $('#runStats').before(heading)
   $('#tools').classList.toggle('sectionSearch',searchable)
-  if(searchable)$('#search').placeholder=i===7?'Trainer, Pokémon or contributor':'Search trainers or Pokémon'
+  if(searchable)$('#search').placeholder=i===7||i===10?'Trainer, Pokémon or contributor':'Search trainers or Pokémon'
   $('#search').setAttribute('aria-label',$('#search').placeholder||'Search')
-  const hideTools=[5,8,10].includes(i)
+  const hideTools=[5,8].includes(i)
   $('#tools').hidden=hideTools
   $('#tools').style.display=hideTools?'none':'flex'
   $('#search').hidden=i===2
@@ -3228,10 +3243,10 @@ function shareDuo(t){
   const order=t.targets.map((rank,i)=>({rank,x:byKey.get(t.keys[i])})).filter(s=>s.x).sort((a,b)=>a.rank-b.rank)
   if(!bosses.includes(t.boss))return
   const heading='<h2>Share clear · '+esc(t.boss)+'</h2>'
-  const notice='<p><strong>Only duos are accepted.</strong> A clear must have exactly two sync pairs.</p>'
-  if(t.keys.filter(Boolean).length!==2||order.length!==2||order[0].x.key===order[1].x.key){
-    return openEditor(heading+notice+'<p>Choose a saved duo or edit this team before sharing.</p>')
-  }
+  if(!order.length||order.length>3||order.length!==t.keys.filter(Boolean).length)
+    return openEditor(heading+'<p>Check the saved pairs before sharing.</p>')
+  const notice='<label class="markUsed"><input id="shareAuto" type="checkbox" '+(order.length===2?'':'checked disabled')+'> Auto battle</label>'+
+    (order.length===2?'':'<small>Only duos can be shared as manual clears.</small>')
   const units=order.map(({x})=>{
     if(x.species)return {key:x.key}
     const m=t.members?.[x.key]||{},v=ratingFor(x)
@@ -3253,48 +3268,55 @@ function shareDuo(t){
       '<input id="'+id+'" type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="'+max+'" name="'+kind+'" value="'+
       esc(displayLink(clearLink(normalizeTeamLink(value||''),kind)))+'">'
   }
-  openEditor(heading+notice+'<form id="shareDuo">'+
-    '<p>'+mark+' Grid and video links are required.</p>'+
-    '<p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
+  openEditor(heading+'<form id="shareDuo">'+notice+
+    '<p>'+mark+' <span id="shareRequired"></span></p>'+
+    '<p>This team, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
     '<div class="shareSummary">'+summary+'</div>'+
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
-    linkField('grid','Grids',t.Grids,500,'Use a Brybry build or a PoMaTools team or grid link.')+
-    linkField('video','Video',t.Reference,250,'Use a video on YouTube, NicoNico or Bilibili, a post on X/Twitter or r/PokemonMasters, or a message link from the Pokémon Masters Discord server.')+
-    '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
+    linkField('grid',teamLinkLabel(t,'Grids'),t.Grids,500,'Use a Brybry build or a PoMaTools team or grid link.')+
+    '<div id="videoGroup">'+linkField('video','Video',t.Reference,250,'Use a video on YouTube, NicoNico or Bilibili, a post on X/Twitter or r/PokemonMasters, or a message link from the Pokémon Masters Discord server.')+
+    '</div><p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button.primary')
+  const autoBox=$('#shareAuto')
+  autoBox.onchange=()=>{
+    $('#videoGroup').hidden=autoBox.checked
+    form.elements.video.disabled=autoBox.checked
+    form.elements.video.required=!autoBox.checked
+    $('#shareRequired').textContent=autoBox.checked?'A grid link is required. No video is submitted.':'Grid and video links are required.'
+    message.textContent=''
+  }
+  autoBox.onchange()
   form.elements.credit.value=state.playerName||''
   form.onsubmit=async e=>{
     e.preventDefault()
     if(!communityEndpoint||button.disabled)return
+    const auto=autoBox.checked
     const fields=new FormData(form)
     const credit=fields.get('credit').trim()||'Anonymous'
-    const gridUrl=normalizeTeamLink(fields.get('grid')),videoUrl=normalizeTeamLink(fields.get('video'))
+    const gridUrl=normalizeTeamLink(fields.get('grid')),videoUrl=auto?'':normalizeTeamLink(fields.get('video'))
     if(gridUrl.length>500||videoUrl.length>250)return message.textContent='Use up to 500 characters for grids and 250 for videos.'
     const grid=clearLink(gridUrl,'grid'),video=clearLink(videoUrl,'video')
     if(!validContributor(credit))return message.textContent='Use up to 20 characters without leading symbols.'
     if(!grid)return message.textContent='Paste an HTTPS Brybry build or PoMaTools team or grid link.'
-    if(!video)return message.textContent='Use one HTTPS video link from YouTube, NicoNico or Bilibili, a direct X/Twitter or r/PokemonMasters post, or a message link from the Pokémon Masters Discord server.'
+    if(!auto&&!video)return message.textContent='Use one HTTPS video link from YouTube, NicoNico or Bilibili, a direct X/Twitter or r/PokemonMasters post, or a message link from the Pokémon Masters Discord server.'
     if(units.some(u=>'level' in u&&(!Number.isInteger(u.level)||u.level<1||u.level>10)))
       return message.textContent='Investment unavailable. Check your roster or update the team in Teams and save it again.'
     if(units.some(u=>u.exr&&!u.ex))return message.textContent='EX Role requires EX. Update the team in Teams and save it again.'
     button.disabled=true
+    autoBox.disabled=true
     message.textContent='Submitting…'
     try{
-      const res=await fetch(communityEndpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
-        body:JSON.stringify({boss:t.boss,credit,units,grid,video}),signal:AbortSignal.timeout(35000)})
-      if(!res.ok)throw Error()
-      const response=await res.json()
+      const response=await postCommunity({boss:t.boss,credit,units,grid,...(auto?{action:'auto'}:{video})})
       if(response.error)return message.textContent=response.error
-      if(response.ok!==true)throw Error()
-      communityRows=null
-      communityError=false
+      if(auto){autoRows=null;autoError=false}
+      else{communityRows=null;communityError=false}
       if(form.isConnected&&modal.open)modal.close()
       confirmationNotice('Clear submitted · Unverified')
       if(tab===7)showCommunity()
     }catch{
-      message.textContent='Could not confirm submission. Refresh Duos before retrying.'
-    }finally{button.disabled=false}
+      message.textContent='Could not confirm submission. Refresh '+(auto?'Autos':'Duos')+' before retrying.'
+    }finally{button.disabled=false;autoBox.disabled=order.length!==2}
   }
 }
 
@@ -3347,7 +3369,7 @@ function parseCommunity(text){
     }
     if(row[17]==='pair2')units.reverse()
     const search=communityText([name1,name2,row[13],row[14],byKey.get(k1)?.name,byKey.get(k2)?.name].join(' '))
-    result.push({boss,credit,units,grid,video,search,unverified,uncertain:row[20]!=='confirmed',
+    result.push({source:row.slice(0,10),boss,credit,units,grid,video,search,unverified,uncertain:row[20]!=='confirmed',
       review:status==='matched'?'':reason||'Check source details'})
   }
   if(!result.length)throw Error('No valid clears')
@@ -3455,11 +3477,99 @@ document.addEventListener('pointerdown',dismissClearStatus,true)
 document.addEventListener('click',dismissClearStatus,true)
 document.addEventListener('focusin',dismissClearStatus)
 document.addEventListener('keydown',event=>{if(event.key==='Escape')dismissClearStatus(event)})
+async function postCommunity(data){
+  const res=await fetch(communityEndpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+    body:JSON.stringify(data),signal:AbortSignal.timeout(35000)})
+  if(!res.ok)throw Error()
+  const response=await res.json()
+  if(response.ok!==true&&!response.error)throw Error()
+  return response
+}
+function reportButton(category,source){
+  const button=document.createElement('button')
+  button.type='button'
+  button.className='reportClear'
+  button.textContent='Report'
+  button.onclick=()=>{
+    const names=(category==='Auto'?[source[2],source[4],source[6]]:[source[2],source[4]]).filter(Boolean)
+    openEditor('<h2>Report clear · '+esc(source[0])+'</h2><p>'+esc(names.join(' + '))+'</p>'+
+      '<form id="reportClear"><label>Reason<select required name="reason"><option value="">Choose a reason</option>'+
+      options(['Broken link','Incorrect team or investment','Clear does not work','Inappropriate content','Other'])+'</select></label>'+
+      '<p>This flags the clear for review. Its visibility and verification stay unchanged.</p>'+
+      '<p role="status"></p><button class="primary">Send report</button></form>')
+    const form=$('#reportClear'),send=form.querySelector('button'),message=form.querySelector('[role=status]')
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      if(send.disabled)return
+      send.disabled=true
+      message.textContent='Sending…'
+      try{
+        const response=await postCommunity({action:'report',category,source,reason:form.elements.reason.value})
+        if(response.error)return message.textContent=response.error
+        if(form.isConnected&&modal.open)modal.close()
+        confirmationNotice('Report received')
+      }catch{message.textContent='Could not confirm report. Try again later.'}
+      finally{send.disabled=false}
+    }
+  }
+  return button
+}
+let autoRows=null,autoLoading=false,autoError=false
+async function fetchAutos(){
+  if(autoLoading)return
+  autoLoading=true
+  autoError=false
+  try{
+    const res=await fetch(communityEndpoint+'?view=autos',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(25000)})
+    if(!res.ok)throw Error()
+    const {autos}=await res.json()
+    if(!Array.isArray(autos))throw Error()
+    autoRows=autos.flatMap(row=>{
+      if(!Array.isArray(row)||row.length!==13||!row.every(v=>typeof v==='string'))return []
+      const [verified,boss,credit]=row,grid=clearLink(row[9],'grid')
+      if(!bosses.includes(boss)||!credit||!grid||!row[3])return []
+      const units=[0,1,2].map(i=>({name:row[3+i*2],inv:row[4+i*2],key:row[10+i]})).filter(u=>u.name)
+      return [{source:row.slice(1),boss,credit,grid,units,verified:verified==='TRUE',
+        search:communityText([credit,...units.map(u=>u.name)].join(' '))}]
+    })
+  }catch{autoError=true}
+  finally{autoLoading=false;if(tab===10)showAutos()}
+}
 function showAutos(){
-  $('#heading').innerHTML='<h2>Autos</h2>'
-  $('#list').innerHTML='<div class="team" style="grid-column:1/-1">'+
-    '<strong>No auto-battle clears yet</strong>'+
-    '<span>Community teams for farming rewards with Auto Mode will appear here. These clears won’t require a video.</span></div>'
+  if(!autoRows&&!autoError&&!autoLoading)fetchAutos()
+  const list=$('#list'),scope=$('#autoArena').value,terms=communityText($('#search').value).split(/\s+/)
+  const rows=(autoRows||[]).filter(r=>(scope==='rotation'?state.rotation.includes(r.boss):!scope||scope===r.boss)&&terms.every(t=>r.search.includes(t)))
+  $('#heading').innerHTML='<h2>Autos</h2><button id="refreshAutos" '+(autoLoading?'disabled':'')+'>'+(autoError?'Retry':'Refresh')+'</button>'
+  $('#refreshAutos').onclick=()=>{fetchAutos();showAutos()}
+  list.replaceChildren()
+  if(autoError||autoLoading||!rows.length){
+    const info=document.createElement('p')
+    info.className='duoEmpty'
+    info.textContent=autoError?'Could not refresh auto clears.':autoLoading?'Loading auto clears…':autoRows.length?'No matching autos.':'No auto-battle clears yet. Share a saved team for reward farming using Auto battle. No video is required.'
+    list.append(info)
+  }
+  let shown=0
+  function more(){
+    $('#moreAutos')?.remove()
+    for(const r of rows.slice(shown,shown+24)){
+      const card=document.createElement('section')
+      card.className='team'
+      card.innerHTML='<div class="line"><strong>'+esc(r.boss)+'</strong><small>'+(r.verified?'✓ Verified':'Unverified')+'</small></div>'+
+        '<small>By '+esc(r.credit)+'</small><div class="autoMembers">'+r.units.map((u,i)=>{
+          const x=byKey.get(u.key),level=u.inv.match(/^(10|[1-9])\b/)?.[1]||''
+          return '<div><small>Target '+(i+1)+'</small>'+(x?portrait(x,level,/\bEX R\b/.test(u.inv),/\bEX\b/.test(u.inv)):'')+
+            '<small>'+esc(u.name)+' · '+esc(u.inv)+'</small></div>'
+        }).join('')+'</div><div class="line"><a target="_blank" rel="noopener noreferrer" href="'+esc(r.grid)+'">'+(r.units.length===1?'Grid':'Grids')+'</a></div>'
+      card.lastElementChild.append(reportButton('Auto',r.source))
+      list.append(card)
+      shown++
+    }
+    if(shown<rows.length){
+      list.insertAdjacentHTML('beforeend','<button id="moreAutos">Show more</button>')
+      $('#moreAutos').onclick=more
+    }
+  }
+  more()
 }
 function showCommunity(keep=0){
   if(!communityRows&&!communityError&&!communityLoading)fetchCommunity()
@@ -3623,6 +3733,7 @@ function showCommunity(keep=0){
         details.querySelector('summary').focus({preventScroll:true})
       })
       const [keep,add]=details.querySelectorAll('.clearActions>button')
+      details.append(reportButton('Duo',c.source))
       add.onclick=()=>{
         if(!communityBlocker(c,assignments()))loadTeam(communityTeam(c))
       }

@@ -17,14 +17,14 @@ class Sheet {
     if(i==='V:V')return {clearDataValidations(){return this},clearContent(){rows.forEach(r=>r.splice(21,1))}}
     const get=()=>rows.slice(i-1,i-1+h).map(r=>Array.from({length:w},(_,k)=>r[j-1+k]??''))
     return {
-      getSheet:()=>this,getColumn:()=>j,getValues:get,getDisplayValues:()=>get().map(r=>r.map(String)),
+      getSheet:()=>this,getColumn:()=>j,getValues:get,getDisplayValues:()=>get().map(r=>r.map(v=>typeof v==='boolean'?String(v).toUpperCase():String(v))),
       setNumberFormat(){return this},
       setValues:([r])=>{const dest=rows[i-1]??=[];r.forEach((v,k)=>dest[j-1+k]=v)},
       insertCheckboxes:()=>{rows[i-1]=[false]},isChecked:()=>rows[i-1][0],uncheck:()=>{rows[i-1][0]=false}
     }
   }
 }
-const main=new Sheet('Sheet1'),sheets=[main],triggers=[],cache=new Map()
+const main=new Sheet('Verified'),sheets=[main],triggers=[],cache=new Map()
 const book={
   getId:()=>runInNewContext('sheetId',ctx),getSheetById:()=>main,
   getSheetByName:name=>sheets.find(s=>s.name===name),
@@ -42,22 +42,29 @@ const ctx={Date:class extends Date{static now(){return now}},console,
   CacheService:{getScriptCache:()=>({get:key=>cache.get(key)??null,put:(key,value)=>cache.set(key,value)})},
   LockService:{getScriptLock:()=>({waitLock(){},tryLock:()=>true,releaseLock(){}})},
   ContentService:{createTextOutput:s=>({setMimeType:()=>JSON.parse(s)}),MimeType:{}}}
-main.rows.push([...runInNewContext(code+'\nschema',ctx)])
+main.rows.push([...runInNewContext(code+'\nfields',ctx)])
 const send=data=>ctx.doPost({postData:{contents:JSON.stringify(data)}})
 const data={boss:'Azelf',credit:'Test',grid:'https://pokemon.brybry.ch/masters/duo.html?pair=10018400000&build=f-D_AAACAPj__x_w____Pw',
  video:'https://x.com/example/status/123456789?s=1',verification:'Verified',
  units:['010|0174','001|0025'].map(key=>({key,level:3,ex:true,exr:false}))}
 const arenas=runInNewContext('arenas',ctx).filter(b=>b!==data.boss)
-const legacy=(boss,status)=>[...ctx.submissionRow({...data,boss}),status]
-main.rows.push(legacy(arenas[0],'Verified'),legacy(arenas[1],'Hidden'),legacy(arenas[2],'Unverified'))
+main.rows.push([...ctx.submissionRow({...data,boss:arenas[0]})])
+main.rows[1][10]='Alias'
+book.insertSheet('Unverified').rows.push([...runInNewContext('approvals',ctx)],[false,...ctx.submissionRow({...data,boss:arenas[2]})])
+const autos=book.insertSheet('Autos'),reports=book.insertSheet('Reports')
+autos.rows.push([...runInNewContext('autoFields',ctx)])
+reports.rows.push([...runInNewContext('reportFields',ctx)])
 ctx.setupCommunity()
 ctx.setupCommunity()
 assert.equal(triggers.length,1)
 const pending=book.getSheetByName('Unverified'),rows=pending.rows
-assert.equal(book.getSheetByName('Archived').rows.length,2)
+assert.equal(rows[1].length,13)
 assert.equal(rows.length,2)
 assert.equal(main.rows.length,2)
-assert.equal(main.rows[1].length,21)
+assert.equal(main.rows[1].length,12)
+assert.equal(ctx.doGet()[2][13],"Alias")
+assert.equal(ctx.doGet()[2][17],"pair1")
+assert.equal(ctx.doGet()[2][20],"confirmed")
 assert.equal(ctx.doGet().length,3)
 assert.equal(ctx.doGet()[1][21],'Unverified')
 assert.equal(ctx.doGet()[2][21],'Verified')
@@ -91,7 +98,7 @@ assert.equal(rows.length,10)
 now=60000
 assert(send(eleventh).ok)
 assert.equal(rows.length,11)
-console.log('Community migration, moderation and submission tests passed')
+console.log('Community schema, moderation and submission tests passed')
 for(const host of ['twitter','vxx','fixvx','fxx','x']){
   assert.equal(ctx.clearLink('https://'+host+'.com/example/status/123/video/1?s=2','video'),'https://x.com/example/status/123')
 }
@@ -118,3 +125,38 @@ for(const path of ['twitter.com.example.com/u/status/123','fixvx.com/redirect','
   assert.equal(ctx.clearLink('https://'+path,'video'),'')
 }
 console.log('Video link normalization tests passed')
+now=120000
+const auto={...data,action:'auto',video:undefined}
+const feed=()=>ctx.doGet({parameter:{view:'autos'}}).autos
+assert(send({...data,video:undefined}).error)
+assert(send({...auto,grid:''}).error)
+assert(send(auto).ok)
+assert.equal(feed()[0][0],'FALSE')
+assert.equal(feed()[0].length,13)
+assert.equal(feed()[0][9],data.grid)
+assert(send({...auto,units:auto.units.slice().reverse()}).error)
+assert(send({...auto,units:auto.units.slice(0,1)}).ok)
+const third=runInNewContext("Object.keys(cards).find(k=>!cards[k][2]&&!['010|0174','001|0025'].some(id=>cards[k][1]===cards[id][1]))",ctx)
+assert(send({...auto,units:[...auto.units,{...auto.units[0],key:third}]}).ok)
+autos.rows[1][0]=true
+assert.equal(feed()[0][0],'TRUE')
+const original=JSON.stringify([ctx.doGet(),feed()])
+for(const [category,source] of [['Duo',ctx.doGet()[1].slice(0,10)],['Auto',feed()[0].slice(1)]]){
+  const report={action:'report',category,source,reason:'Broken link'}
+  const n=reports.rows.length
+  assert(send({...report,source:source.map((v,i)=>i===1?'forged':v)}).error)
+  assert(send({...report,reason:'=1'}).error)
+  assert(send(report).ok)
+  assert.equal(reports.rows[n].length,17)
+  assert.equal(reports.rows[n][0],false)
+  assert.equal(reports.rows[n][3],category)
+  assert.equal(reports.rows[n][12],data.grid)
+  assert(send(report).duplicate)
+  assert.equal(reports.rows.length,n+1)
+  reports.rows[n][0]=true
+  assert(send(report).ok)
+  assert.equal(reports.rows.length,n+2)
+}
+assert.equal(JSON.stringify([ctx.doGet(),feed()]),original)
+assert.match(send({action:'report'}).error,/limit/)
+console.log('Autos, report matching, deduplication, unflagging and feed isolation passed')

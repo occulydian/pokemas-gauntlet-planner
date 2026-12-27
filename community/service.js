@@ -2,21 +2,28 @@
 const sheetId='10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA'
 const schema='arena contributor pair1 investment1 pair2 investment2 grid_url video_url pair1_key pair2_key status review_reason source_row source_pair1 source_pair2 source_sheet_id source_tab first_target original_grid1 original_grid2 target_order_status verification'.split(' ')
 // Only the public response has a verification field. The tab is authoritative.
-const fields=schema.slice(0,-1)
+const fields=[...schema.slice(0,10),'source_pair1','source_pair2']
 const approvals=['Approve',...fields]
+const autoFields='Verified arena contributor pair1 investment1 pair2 investment2 pair3 investment3 grid_url pair1_key pair2_key pair3_key'.split(' ')
+const reportFields='Unflag reported_utc reason category arena contributor pair1 investment1 pair2 investment2 pair3 investment3 grid_url video_url pair1_key pair2_key pair3_key'.split(' ')
+function checkedSheet(book,name,columns){
+  const sheet=book.getSheetByName(name)
+  if(!sheet)throw Error('Missing '+name)
+  checkHeader(sheet.getRange(1,1,1,columns.length).getValues()[0],columns)
+  return sheet
+}
 function checkHeader(header,columns){
   if(!columns.every((v,i)=>v===header[i]))throw Error('Check Community Clears headers')
 }
 function tables(book){
   const verified=book.getSheetById(0),pending=book.getSheetByName('Unverified')
   if(verified.getName()!=='Verified'||!pending)throw Error('Run setupCommunity first')
-  const header=verified.getRange(1,1,1,22).getValues()[0]
+  const header=verified.getRange(1,1,1,fields.length).getValues()[0]
   checkHeader(header,fields)
-  if(header[21])throw Error('Finish migration before accepting submissions')
-  checkHeader(pending.getRange(1,1,1,22).getValues()[0],approvals)
+  checkHeader(pending.getRange(1,1,1,approvals.length).getValues()[0],approvals)
   return {verified,pending}
 }
-function records(sheet,start=1,width=21){
+function records(sheet,start=1,width=fields.length){
   const n=sheet.getLastRow()-1
   return n>0?sheet.getRange(2,start,n,width).getDisplayValues():[]
 }
@@ -26,7 +33,7 @@ function sameTeam(a,b){
 function appendClear(sheet,row,pending=false){
   const n=sheet.getLastRow()+1
   if(n>sheet.getMaxRows())sheet.insertRowAfter(n-1)
-  const range=sheet.getRange(n,pending?2:1,1,fields.length)
+  const range=sheet.getRange(n,pending?2:1,1,row.length)
   if(pending)sheet.getRange(n,1).insertCheckboxes()
   range.setNumberFormat('@').setValues([row])
   SpreadsheetApp.flush()
@@ -39,46 +46,11 @@ function locked(action){
 }
 function setupCommunity(){
   locked(()=>{
-    const book=SpreadsheetApp.openById(sheetId),main=book.getSheetById(0)
-    const header=main.getRange(1,1,1,22).getValues()[0]
-    checkHeader(header,fields)
-    if(header[21]&&header[21]!=='verification')throw Error('Unexpected column V')
-    const other=book.getSheetByName('Verified')
-    if(other&&other.getSheetId()!==0)throw Error('Verified name in use')
-    const rows=records(main,1,22)
-    if(!header[21]&&rows.some(r=>r[21]))throw Error('Unexpected data in V')
-    if(header[21]||main.getName()!=='Verified'){
-      const backup=book.copy('Community Clears before migration '+new Date().toISOString())
-      console.log('Backup '+backup.getUrl())
-      if(JSON.stringify(records(backup.getSheetByName(main.getName()),1,22))!==JSON.stringify(rows))throw Error('Backup mismatch')
-    }
-    function ensure(name,columns){
-      let tab=book.getSheetByName(name)
-      if(!tab){
-        tab=book.insertSheet(name)
-        tab.getRange(1,1,1,columns.length).setValues([columns])
-        tab.setFrozenRows(1)
-      }
-      checkHeader(tab.getRange(1,1,1,columns.length).getValues()[0],columns)
-      return tab
-    }
-    const pending=ensure('Unverified',approvals)
+    const book=SpreadsheetApp.openById(sheetId)
+    const {pending}=tables(book)
+    checkedSheet(book,'Autos',autoFields)
+    checkedSheet(book,'Reports',reportFields)
     pending.setFrozenColumns(1)
-    if(header[21]){
-      for(let i=rows.length-1;i>=0;i--){
-        const row=rows[i],status=row[21].trim().toLowerCase()
-        if(!row[0]||status==='verified'||(!status&&row[16]!=='Community'))continue
-        const queue=status!=='hidden',dest=queue?pending:ensure('Archived',fields)
-        const values=row.slice(0,21)
-        if(!records(dest,queue?2:1).some(r=>JSON.stringify(r)===JSON.stringify(values)))appendClear(dest,values,queue)
-        main.deleteRow(i+2)
-      }
-      SpreadsheetApp.flush()
-      if(records(main,1,22).some(r=>r[0]&&(r[21]?r[21].trim().toLowerCase()!=='verified':r[16]==='Community')))throw Error('New records during migration. Run setup again.')
-      main.getRange('V:V').clearDataValidations().clearContent()
-    }
-    main.setName('Verified')
-    tables(book)
     if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='approveCommunity'&&t.getTriggerSourceId()===sheetId))
       ScriptApp.newTrigger('approveCommunity').forSpreadsheet(book).onEdit().create()
     SpreadsheetApp.flush()
@@ -95,7 +67,7 @@ function approveCommunity(e){
     let existing
     for(let i=count-1;i>=0;i--){
       if(checks[i][0]!==true||pending.getRange(i+2,1).isChecked()!==true)continue
-      const row=pending.getRange(i+2,2,1,21).getDisplayValues()[0]
+      const row=pending.getRange(i+2,2,1,fields.length).getDisplayValues()[0]
       if(!row[0]||!row[8]||!row[9]||!clearLink(row[6],'grid')||!clearLink(row[7],'video')){
         pending.getRange(i+2,1).uncheck()
         e.source.toast('Check the pending pair IDs and links.')
@@ -117,14 +89,18 @@ function approveCommunity(e){
 function reply(data){
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON)
 }
-function doGet(){
+function doGet(e){
+  if(e?.parameter?.view==='autos'){
+    const sheet=checkedSheet(SpreadsheetApp.openById(sheetId),'Autos',autoFields)
+    return reply({autos:records(sheet,1,autoFields.length).filter(r=>r[1])})
+  }
   const {verified,pending}=tables(SpreadsheetApp.openById(sheetId))
   const data=[schema]
   for(const [sheet,start,label] of [[pending,2,'Unverified'],[verified,1,'Verified']]){
     for(const row of records(sheet,start)){
       if(!row[0])continue
-      for(const i of [12,15,18,19])row[i]=''
-      data.push([...row,label])
+      // Keep the deployed Companion's feed compatible without storing legacy columns.
+      data.push([...row.slice(0,10),'matched','','',row[10],row[11],'','','pair1','','','confirmed',label])
     }
   }
   return reply(data)
@@ -133,9 +109,10 @@ function submissionRow(data){
   const {boss,credit,units}=data
   if(!arenas.includes(boss)||typeof credit!=='string'||!credit.trim()||credit.length>20||
     /^[=+@'-]/.test(credit.trim())||/[\x00-\x1f\x7f<>\u202a-\u202e\u2066-\u2069]/.test(credit))return
-  if(!Array.isArray(units)||units.length!==2)return
+  const auto=data.action==='auto'
+  if(!Array.isArray(units)||(auto?units.length<1||units.length>3:units.length!==2))return
   const grid=clearLink(data.grid,'grid'),video=clearLink(data.video,'video')
-  if(!grid||!video||data.grid.length>500||data.video.length>250)return
+  if(!grid||data.grid.length>500||(!auto&&(!video||data.video.length>250)))return
   const ids=new Set(),fields=[]
   for(const u of units){
     if(!u||typeof u.key!=='string'||!Object.prototype.hasOwnProperty.call(cards,u.key))return
@@ -146,27 +123,71 @@ function submissionRow(data){
       typeof u.ex!=='boolean'||typeof u.exr!=='boolean'||(u.exr&&!u.ex)))return
     fields.push(name,role||String(u.level)+(u.ex?' EX':'')+(u.exr?' R':''))
   }
-  // Verification, source, names and target order are generated here. Never accept them from the client.
+  if(auto){
+    while(fields.length<6)fields.push('')
+    return [boss,credit.trim(),...fields,grid,...[0,1,2].map(i=>units[i]?.key||'')]
+  }
+  // Units arrive in target order. Only the sheet determines approval.
   return [boss,credit.trim(),...fields,grid,video,units[0].key,units[1].key,
-    'matched','','','','','','Community','pair1','','','confirmed']
+    '','']
+}
+function autoKey(r){
+  return JSON.stringify([r[0],r.slice(9).filter(Boolean).sort()])
+}
+function reportClear(book,data){
+  const {category,reason,source}=data
+  const auto=category==='Auto'
+  if((!auto&&category!=='Duo')||!['Broken link','Incorrect team or investment','Clear does not work','Inappropriate content','Other'].includes(reason)||
+    !Array.isArray(source)||source.length!==(auto?12:10)||!source[0]||
+    source.some(v=>typeof v!=='string'||/^\s*=/.test(v)))return {error:'Invalid report.'}
+  // Only copy exact published values. Never use a mutable sheet row number.
+  const matches=r=>r.every((v,i)=>v===source[i])
+  let found
+  if(auto)found=records(checkedSheet(book,'Autos',autoFields),2,12).some(matches)
+  else{
+    const {pending,verified}=tables(book)
+    found=records(pending,2,10).some(matches)||records(verified,1,10).some(matches)
+  }
+  if(!found)return {error:'Clear changed or removed. Refresh and try again.'}
+  const reports=checkedSheet(book,'Reports',reportFields)
+  const snapshot=auto?[...source.slice(0,9),'',...source.slice(9)]:[...source.slice(0,6),'','',...source.slice(6),'']
+  const item=[category,...snapshot]
+  if(records(reports,1,reportFields.length).some(r=>r[0]!=='TRUE'&&item.every((v,i)=>r[i+3]===v)))
+    return {ok:true,duplicate:true}
+  appendClear(reports,[new Date().toISOString(),reason,...item],true)
+  return {ok:true}
 }
 function doPost(e){
-  let row
+  let row,data
   try{
-    if(e.postData.contents.length<=12000)row=submissionRow(JSON.parse(e.postData.contents))
+    if(e.postData.contents.length<=12000)data=JSON.parse(e.postData.contents)
+    if(data&&[undefined,'duo','auto'].includes(data.action))row=submissionRow(data)
   }catch{}
-  if(!row)return reply({error:'Check your name, arena, duo, investments and links.'})
+  const report=data?.action==='report'
+  if(!row&&!report)return reply({error:'Check your name, arena, team, investments and links.'})
   const lock=LockService.getScriptLock()
   if(!lock.tryLock(5000))return reply({error:'Busy. Please retry shortly.'})
   try{
-    const {verified,pending}=tables(SpreadsheetApp.openById(sheetId))
-    const cache=CacheService.getScriptCache(),bucket='recent'+Math.floor(Date.now()/60000)
-    if(Number(cache.get(bucket))>=10)return reply({error:'Submission limit reached. Try again in a minute.'})
-    if(records(verified,1,10).some(r=>sameTeam(r,row))||records(pending,2,10).some(r=>sameTeam(r,row)))
-      return reply({error:'This duo already has a clear for that arena.'})
-    appendClear(pending,row,true)
-    SpreadsheetApp.flush()
-    cache.put(bucket,String(Number(cache.get(bucket))+1),60)
+    const cache=CacheService.getScriptCache(),bucket=(report?'reports':'recent')+Math.floor(Date.now()/60000)
+    const count=Number(cache.get(bucket))
+    if(count>=10)return reply({error:'Submission limit reached. Try again in a minute.'})
+    const book=SpreadsheetApp.openById(sheetId)
+    if(report){
+      cache.put(bucket,String(count+1),60)
+      return reply(reportClear(book,data))
+    }
+    if(data.action==='auto'){
+      const sheet=checkedSheet(book,'Autos',autoFields)
+      const key=autoKey(row)
+      if(records(sheet,2,12).some(r=>autoKey(r)===key))return reply({error:'This auto team already has a clear for that arena.'})
+      appendClear(sheet,row,true)
+    }else{
+      const {verified,pending}=tables(book)
+      if(records(verified,1,10).some(r=>sameTeam(r,row))||records(pending,2,10).some(r=>sameTeam(r,row)))
+        return reply({error:'This duo already has a clear for that arena.'})
+      appendClear(pending,row,true)
+    }
+    cache.put(bucket,String(count+1),60)
     return reply({ok:true})
   }finally{lock.releaseLock()}
 }
