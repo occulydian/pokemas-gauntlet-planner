@@ -8,13 +8,13 @@
 <ol>
 <li>Keep the <a href="https://docs.google.com/spreadsheets/d/10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA/edit">database</a> editable only by trusted moderators. Anyone with edit access can approve clears. Restrict viewing if reports should be private.</li>
 <li><button id="copy">Copy Apps Script</button> or <a href="Code.txt">open the code</a>. In <a href="https://script.google.com/home">Apps Script</a>, open the existing private Companion project. Replace the entire contents of Code.gs and save.</li>
-<li>Run <b>setupCommunity</b> as the owner. Allow spreadsheet and trigger permissions. Setup checks the headers in Verified, Unverified, Autos and Reports and installs the duo approval trigger if missing.</li>
+<li>Run <b>setupCommunity</b> as the owner. Allow spreadsheet and trigger permissions. Setup checks the tabs, renames Autos to Unverified Autos, changes its first header to Approve and moves existing checked clears to Verified Autos. It installs the shared approval trigger if missing. Deploy immediately after setup so the previous version does not keep looking for Autos.</li>
 <li>Choose <b>Deploy → Manage deployments → Edit → New version → Deploy</b> for the existing web app. Keep its current URL and access settings.</li>
 <li>Refresh Duos and Autos in the Companion. Both lists are public. Reports are excluded from the feed.</li>
 </ol>
 <h2>Review submissions</h2>
 <p>Open <b>Unverified</b>. Check the contributor, video, grid, investments and target order. Tick <b>Approve</b> in column A. The script copies the clear to <b>Verified</b>, checks the copy and removes the pending row. Refresh the Companion to see the green check. If a checked row remains, check Apps Script executions and retry by unticking and ticking it again.</p>
-<p><b>Autos</b> accepts one to three pairs in target order with a required grid link and an optional video link in column N. Tick Verified after review. Auto teams stay on this tab regardless of verification.</p>
+<p><b>Autos</b> accepts one to three pairs in target order with a required grid link and an optional video link in column N. Tick Approve in column A of Unverified Autos after review. Approved rows move to Verified Autos, with the optional video in column M. Both tabs appear in the Companion. Reports stay separate.</p>
 <p><b>Reports</b> stores a snapshot of the reported version with a reason and UTC timestamp. Filter for unchecked rows to see open reports. Tick Unflag to close one. Repeat reports for the same version are combined until it is closed. Review actions here never change the original clear.</p>
 <p>To remove a clear from public results, move its data to a separate private archive and delete its original row. Leaving a checkbox unchecked keeps the submission visible as unverified.</p>
 <p>Names are self-reported. Link checks cannot verify video content. Anonymous requests consume Google quotas. The service limits successful submissions to 10 per minute across all users on a best-effort basis and rejects repeat teams within each category for an arena. Reports have a separate limit of 10 attempts per minute. Disable the deployment to stop access if needed.</p>

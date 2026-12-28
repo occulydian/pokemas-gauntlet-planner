@@ -12,7 +12,7 @@
 
 ## Next checks
 
-1. **Verify the owner’s Apps Script deployment.** The workbook has Autos and Reports, including optional video_url in Autos column N. The replacement script is in [community/Code.txt](../community/Code.txt). A successful Pages build does not update Google. Confirm setup and the existing deployment version before diagnosing a feed mismatch. Use read-only checks and mocks, not production test submissions.
+1. **Verify the owner’s Apps Script deployment.** Verified Autos is ready. Running setupCommunity converts the legacy Autos queue to Unverified Autos. Check both Auto tabs and Reports before testing the updated deployment. The replacement script is in [community/Code.txt](../community/Code.txt). A successful Pages build does not update Google. Confirm setup and the existing deployment version before diagnosing a feed mismatch. Use read-only checks and mocks, not production test submissions.
 2. Verify on a real iPhone after switching from Masters. Check memory pressure, restored tab and scroll, long streaks, modal close controls and external links in Home Screen mode. Keep the existing status bar styling. The earlier haze workaround was reverted at the owner’s request.
 3. Watch for Tracker changes and solo document tab renames. Refresh the script catalog when new keys are missing from submissions. Preserve the last good data on failures. Check both Pages routes independently if the environment permits.
 

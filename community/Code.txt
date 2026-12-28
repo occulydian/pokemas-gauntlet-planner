@@ -4,7 +4,8 @@ const schema='arena contributor pair1 investment1 pair2 investment2 grid_url vid
 // Only the public response has a verification field. The tab is authoritative.
 const fields=[...schema.slice(0,10),'source_pair1','source_pair2']
 const approvals=['Approve',...fields]
-const autoFields='Verified arena contributor pair1 investment1 pair2 investment2 pair3 investment3 grid_url pair1_key pair2_key pair3_key video_url'.split(' ')
+const autoFields='arena contributor pair1 investment1 pair2 investment2 pair3 investment3 grid_url pair1_key pair2_key pair3_key video_url'.split(' ')
+const autoApprovals=['Approve',...autoFields]
 const reportFields='Unflag reported_utc reason category arena contributor pair1 investment1 pair2 investment2 pair3 investment3 grid_url video_url pair1_key pair2_key pair3_key'.split(' ')
 function checkedSheet(book,name,columns){
   const sheet=book.getSheetByName(name)
@@ -22,6 +23,14 @@ function tables(book){
   checkHeader(header,fields)
   checkHeader(pending.getRange(1,1,1,approvals.length).getValues()[0],approvals)
   return {verified,pending}
+}
+function autoTables(book){
+  return {verified:checkedSheet(book,'Verified Autos',autoFields),
+    pending:checkedSheet(book,'Unverified Autos',autoApprovals)}
+}
+function autoRecords({verified,pending}){
+  return [...records(verified,1,autoFields.length).map(row=>['TRUE',...row]),
+    ...records(pending,2,autoFields.length).map(row=>['FALSE',...row])].filter(r=>r[1])
 }
 function records(sheet,start=1,width=fields.length){
   const n=sheet.getLastRow()-1
@@ -48,8 +57,21 @@ function setupCommunity(){
   locked(()=>{
     const book=SpreadsheetApp.openById(sheetId)
     const {pending}=tables(book)
-    checkedSheet(book,'Autos',autoFields)
     checkedSheet(book,'Reports',reportFields)
+    checkedSheet(book,'Verified Autos',autoFields)
+    const legacy=book.getSheetByName('Autos')
+    if(legacy){
+      if(book.getSheetByName('Unverified Autos'))throw Error('Both Auto queues exist. Check the tabs before setup.')
+      const first=legacy.getRange(1,1).getValues()[0][0]
+      if(!['Verified','Approve'].includes(first))throw Error('Unexpected Autos header')
+      checkedSheet(book,'Autos',[first,...autoFields])
+      legacy.getRange(1,1).setValues([['Approve']])
+      legacy.setName('Unverified Autos')
+      SpreadsheetApp.flush()
+    }
+    const autos=autoTables(book)
+    // Existing checked Autos were already verified. Retain their approval on conversion.
+    if(legacy)moveApproved(book,autos,true)
     pending.setFrozenColumns(1)
     if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='approveCommunity'&&t.getTriggerSourceId()===sheetId))
       ScriptApp.newTrigger('approveCommunity').forSpreadsheet(book).onEdit().create()
@@ -57,42 +79,51 @@ function setupCommunity(){
   })
 }
 function approveCommunity(e){
-  if(!e||e.source.getId()!==sheetId||e.range.getSheet().getName()!=='Unverified'||e.range.getColumn()!==1)return
-  locked(()=>{
-    const {verified,pending}=tables(e.source)
-    // Read current checks under lock. Queued edit events may reference shifted rows.
-    const count=pending.getLastRow()-1
-    if(count<1)return
-    const checks=pending.getRange(2,1,count,1).getValues()
-    let existing
-    for(let i=count-1;i>=0;i--){
-      if(checks[i][0]!==true||pending.getRange(i+2,1).isChecked()!==true)continue
-      const row=pending.getRange(i+2,2,1,fields.length).getDisplayValues()[0]
-      if(!row[0]||!row[8]||!row[9]||!clearLink(row[6],'grid')||!clearLink(row[7],'video')){
-        pending.getRange(i+2,1).uncheck()
-        e.source.toast('Check the pending pair IDs and links.')
-        continue
-      }
-      if(!existing)existing=records(verified)
-      const match=existing.find(r=>sameTeam(r,row))
-      if(match&&JSON.stringify(match)!==JSON.stringify(row)){
-        pending.getRange(i+2,1).uncheck()
-        e.source.toast('This duo already has a different verified clear for this arena.')
-        continue
-      }
-      if(!match){appendClear(verified,row);existing.push(row)}
-      pending.deleteRow(i+2)
-      SpreadsheetApp.flush()
+  if(!e||e.source.getId()!==sheetId||e.range.getColumn()!==1)return
+  const name=e.range.getSheet().getName()
+  if(!['Unverified','Unverified Autos'].includes(name))return
+  const auto=name==='Unverified Autos'
+  locked(()=>moveApproved(e.source,auto?autoTables(e.source):tables(e.source),auto))
+}
+function validAuto(row){
+  const keys=row.slice(9,12).filter(Boolean)
+  return arenas.includes(row[0])&&row[1]&&keys.length&&new Set(keys).size===keys.length&&
+    [0,1,2].every(i=>i<keys.length?row[9+i]&&row[2+i*2]&&row[3+i*2]:!row[9+i]&&!row[2+i*2]&&!row[3+i*2])&&
+    clearLink(row[8],'grid')&&(!row[12]||clearLink(row[12],'video'))
+}
+function moveApproved(book,{verified,pending},auto){
+  const width=auto?autoFields.length:fields.length
+  // Read current checks under lock. Queued edit events may reference shifted rows.
+  const count=pending.getLastRow()-1
+  if(count<1)return
+  const checks=pending.getRange(2,1,count,1).getValues()
+  let existing
+  for(let i=count-1;i>=0;i--){
+    if(checks[i][0]!==true||pending.getRange(i+2,1).isChecked()!==true)continue
+    const row=pending.getRange(i+2,2,1,width).getDisplayValues()[0]
+    if(row.some(v=>/^\s*=/.test(v))||(auto?!validAuto(row):!row[0]||!row[8]||!row[9]||!clearLink(row[6],'grid')||!clearLink(row[7],'video'))){
+      pending.getRange(i+2,1).uncheck()
+      book.toast('Check the pending pair IDs and links.')
+      continue
     }
-  })
+    if(!existing)existing=records(verified,1,width)
+    const match=existing.find(r=>auto?autoKey(r)===autoKey(row):sameTeam(r,row))
+    if(match&&JSON.stringify(match)!==JSON.stringify(row)){
+      pending.getRange(i+2,1).uncheck()
+      book.toast('This team already has a different verified clear for this arena.')
+      continue
+    }
+    if(!match){appendClear(verified,row);existing.push(row)}
+    pending.deleteRow(i+2)
+    SpreadsheetApp.flush()
+  }
 }
 function reply(data){
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON)
 }
 function doGet(e){
   if(e?.parameter?.view==='autos'){
-    const sheet=checkedSheet(SpreadsheetApp.openById(sheetId),'Autos',autoFields)
-    return reply({autos:records(sheet,1,autoFields.length).filter(r=>r[1])})
+    return reply({autos:autoRecords(autoTables(SpreadsheetApp.openById(sheetId)))})
   }
   const {verified,pending}=tables(SpreadsheetApp.openById(sheetId))
   const data=[schema]
@@ -145,7 +176,7 @@ function reportClear(book,data){
   // Only copy exact published values. Never use a mutable sheet row number.
   const matches=r=>r.every((v,i)=>v===source[i])
   let found
-  if(auto)found=records(checkedSheet(book,'Autos',autoFields),2,13).some(matches)
+  if(auto)found=autoRecords(autoTables(book)).some(r=>matches(r.slice(1)))
   else{
     const {pending,verified}=tables(book)
     found=records(pending,2,10).some(matches)||records(verified,1,10).some(matches)
@@ -179,10 +210,10 @@ function doPost(e){
       return reply(reportClear(book,data))
     }
     if(data.action==='auto'||data.action==='autoVideo'){
-      const sheet=checkedSheet(book,'Autos',autoFields)
+      const sheets=autoTables(book)
       const key=autoKey(row)
-      if(records(sheet,2,12).some(r=>autoKey(r)===key))return reply({error:'This auto team already has a clear for that arena.'})
-      appendClear(sheet,row,true)
+      if(autoRecords(sheets).some(r=>autoKey(r.slice(1))===key))return reply({error:'This auto team already has a clear for that arena.'})
+      appendClear(sheets.pending,row,true)
     }else{
       const {verified,pending}=tables(book)
       if(records(verified,1,10).some(r=>sameTeam(r,row))||records(pending,2,10).some(r=>sameTeam(r,row)))

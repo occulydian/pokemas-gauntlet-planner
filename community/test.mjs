@@ -52,11 +52,20 @@ main.rows.push([...ctx.submissionRow({...data,boss:arenas[0]})])
 main.rows[1][10]='Alias'
 book.insertSheet('Unverified').rows.push([...runInNewContext('approvals',ctx)],[false,...ctx.submissionRow({...data,boss:arenas[2]})])
 const autos=book.insertSheet('Autos'),reports=book.insertSheet('Reports')
-autos.rows.push([...runInNewContext('autoFields',ctx)])
+const approvedAutos=book.insertSheet('Verified Autos')
+approvedAutos.rows.push([...runInNewContext('autoFields',ctx)])
+const legacyAuto=ctx.submissionRow({...data,action:'auto',boss:arenas[1]})
+autos.rows.push(['Verified',...approvedAutos.rows[0]],[true,...legacyAuto],[false,...ctx.submissionRow({...data,action:'auto',boss:arenas[2]})])
 reports.rows.push([...runInNewContext('reportFields',ctx)])
 ctx.setupCommunity()
 ctx.setupCommunity()
 assert.equal(triggers.length,1)
+assert.equal(autos.name,'Unverified Autos')
+assert.equal(autos.rows[0][0],'Approve')
+assert.deepEqual(approvedAutos.rows[1],[...legacyAuto])
+assert.equal(autos.rows.length,2)
+assert.equal(autos.rows[1][0],false)
+autos.rows.length=approvedAutos.rows.length=1
 const pending=book.getSheetByName('Unverified'),rows=pending.rows
 assert.equal(rows[1].length,13)
 assert.equal(rows.length,2)
@@ -143,8 +152,17 @@ assert(send({...auto,action:'autoVideo',video:data.video,units:auto.units.slice(
 assert.equal(feed()[1][13],ctx.clearLink(data.video,'video'))
 const third=runInNewContext("Object.keys(cards).find(k=>!cards[k][2]&&!['010|0174','001|0025'].some(id=>cards[k][1]===cards[id][1]))",ctx)
 assert(send({...auto,units:[...auto.units,{...auto.units[0],key:third}]}).ok)
+const autoEvent={source:book,range:autos.getRange(2,1)}
+const beforeApproval=feed()
 autos.rows[1][0]=true
+assert.equal(feed()[0][0],'FALSE')
+ctx.approveCommunity(autoEvent)
+ctx.approveCommunity(autoEvent)
 assert.equal(feed()[0][0],'TRUE')
+assert.deepEqual(feed()[0].slice(1),beforeApproval[0].slice(1))
+assert.equal(approvedAutos.rows.length,2)
+assert.equal(autos.rows.length,3)
+assert(send(auto).error)
 const original=JSON.stringify([ctx.doGet(),feed()])
 for(const [category,source] of [['Duo',ctx.doGet()[1].slice(0,10)],['Auto',feed()[1].slice(1)]]){
   const report={action:'report',category,source,reason:'Broken link'}
@@ -166,3 +184,17 @@ for(const [category,source] of [['Duo',ctx.doGet()[1].slice(0,10)],['Auto',feed(
 assert.equal(JSON.stringify([ctx.doGet(),feed()]),original)
 assert.match(send({action:'report'}).error,/limit/)
 console.log('Autos, report matching, deduplication, unflagging and feed isolation passed')
+
+now+=60000
+const videoReport={action:'report',category:'Auto',reason:'Broken link',source:feed()[1].slice(1)}
+autos.rows[1][0]=autos.rows[2][0]=true
+ctx.approveCommunity(autoEvent)
+assert.equal(autos.rows.length,1)
+assert.equal(approvedAutos.rows.length,4)
+assert(feed().every(r=>r[0]==='TRUE'))
+assert(send(videoReport).duplicate)
+autos.rows.push([true,...legacyAuto.slice(0,12),'https://invalid.example/test'])
+ctx.approveCommunity(autoEvent)
+assert.equal(autos.rows[1][0],false)
+assert.equal(approvedAutos.rows.length,4)
+console.log('Auto queue migration, approval, optional video and report continuity passed')
