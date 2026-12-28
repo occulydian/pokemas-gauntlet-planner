@@ -2319,6 +2319,7 @@ async function loadTeam(t,into){
   if(into&&(into.keys.some(Boolean)||into.note||into.Grids||into.Reference||into.status===2)&&
     !await ask('Replace this battle, links and notes with the saved team? It will be marked Planned.','Replace'))return
   const copy=structuredClone(t)
+  compactTargets(copy)
   delete copy.title
   if(into?.customRank!=null)copy.customRank=into.customRank
   copy.status=1
@@ -2572,6 +2573,7 @@ function snapshotBattles(plan,check){
   const readTeam=teamReader(check,byKey,true)
   return plan.teams.map(raw=>{
     const t=readTeam(raw,new Set())
+    compactTargets(t)
     if(exceedsTeamLimits(t))throw new RangeError('Shared team exceeds the limits of 500 grid, 250 video or 500 note characters.')
     delete t.customRank
     for(const key of t.keys.filter(Boolean)){
@@ -2998,6 +3000,7 @@ function currentSnapshot(){
   const title=state.gauntletTitle?.trim()||'Gauntlet · '+new Date(now).toLocaleDateString()
   const teams=rows.sort(compareTeams).map(({t})=>{
     const copy=structuredClone(t)
+    compactTargets(copy)
     copy.members={}
     for(const key of t.keys.filter(Boolean)){
       const x=byKey.get(key)
@@ -3268,7 +3271,9 @@ function clearLink(value, kind){
   return 'https://www.youtube.com/watch?v='+watch[1]+(time?.[1]?'&t='+time[1]:'')
 }
 // End community link rules
-function shareDuo(t){
+function shareDuo(team){
+  const t={...team}
+  compactTargets(t)
   const order=t.targets.map((rank,i)=>({rank,x:byKey.get(t.keys[i])})).filter(s=>s.x).sort((a,b)=>a.rank-b.rank)
   if(!bosses.includes(t.boss))return
   const heading='<h2>Share clear · '+esc(t.boss)+'</h2>'
@@ -4855,6 +4860,10 @@ function exportPlan(){
 function writePlanCSV(plan,filename){
   const rows=[backupHeader]
   function addTeam(t,kind){
+    if(filename){
+      t={...t}
+      compactTargets(t)
+    }
     const names=targets.map(rank=>{
       const key=t.keys[t.targets.indexOf(rank)],x=byKey.get(key)
       if(!x)return key||''
