@@ -643,10 +643,6 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .linkInfo span{border:2px solid currentColor;border-radius:50%;width:18px;height:18px;font:bold 14px/14px Georgia,serif}
 #shareDuo [popover],#unverifiedHelp{position:fixed;inset:0;margin:auto;width:min(310px,85vw);height:fit-content;max-height:80dvh;overflow:auto;background:var(--surface);color:var(--text);padding:14px;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0004;font-size:14px;line-height:1.5}
 .requiredMark{color:var(--danger);font-weight:800}
-.shareSummary{display:flex;gap:6px}
-.shareSummary .slot{flex:0 1 82px;min-width:0;min-height:0;padding:14px 2px 4px;border:1px solid var(--line);border-radius:9px}
-.shareSummary .face{width:min(54px,90%)}
-.shareSummary .badge{z-index:1}
 #shareDuo [role=status]{color:var(--link);font-weight:600}
 .team.duo{padding:5px 12px}
 /* Keep the collapsed names in layout so wrapped lines set the same header height in both states. */
@@ -2356,7 +2352,9 @@ function savedUnits(t,shared=false){
     if(!x)return '<span class="slot vacant">'+(key?'Unavailable pair':'Target '+rank)+'</span>'
     const rating=shared?{stars:m.ex?6:Number(x.data?.syncPairRarity)}:ratingFor(x)
     const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role
-    const label=esc('Target '+rank+': '+x.name+(level?' · '+levelLabel(level):''))
+    const investment=x.species?'Eggmon · '+x.role:
+      [level?levelLabel(level):'Investment unavailable',(m.ex??(rating?.stars===6))?'EX':'',role&&x.data.syncPairRoleEX?'EX Role':''].filter(Boolean).join(' · ')
+    const label=esc('Target '+rank+': '+x.name+' · '+investment)
     return '<span class="slotBox"><span class="slot" role="img" title="'+label+'" aria-label="'+label+'">'+
       '<span class="badge">'+rank+'</span>'+portrait(x,level,role,m.ex,rating)+'</span></span>'
   }).join('')+'</div>'
@@ -3282,14 +3280,6 @@ function shareDuo(t){
     return {key:x.key,level:Number(m.level||v?.level),ex:m.ex??(v?.stars===6),
       exr:!!(x.data.syncPairRoleEX&&(m.exr??v?.role))}
   })
-  const summary=order.map(({x},i)=>{
-    const u=units[i]
-    const investment=x.species?'Eggmon · '+x.role:
-      [u.level?levelLabel(u.level):'Investment unavailable',u.ex?'EX':'',u.exr?'EX Role':''].filter(Boolean).join(' · ')
-    const label=esc('Target '+(i+1)+': '+x.name+' · '+investment)
-    return '<span class="slot" role="img" title="'+label+'" aria-label="'+label+'">'+
-      '<span class="badge">'+(i+1)+'</span>'+portrait(x,x.species?null:u.level,u.exr,u.ex)+'</span>'
-  }).join('')
   const mark=requiredMark
   function linkField(kind,label,value,max,help){
     const id='share-'+kind
@@ -3300,7 +3290,7 @@ function shareDuo(t){
       esc(displayLink(clearLink(normalizeTeamLink(value||''),kind)))+'">'
   }
   openEditor(heading+'<form id="shareDuo">'+
-    '<div class="shareSummary">'+summary+'</div>'+
+    '<div class="savedCard">'+savedUnits(t)+'</div>'+
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
     linkField('grid',teamLinkLabel(t,'Grids'),t.Grids,500,'Use an HTTPS link to one of the following.<ul><li>A Brybry build</li><li>A PoMaTools team or sync grid</li></ul>')+
     '<div id="videoGroup">'+linkField('video','Video',t.Reference,250,'Use an HTTPS link to one of the following.<ul><li>A video on YouTube, NicoNico, or Bilibili</li><li>A post on X (Twitter) or r/PokemonMasters</li><li>A message in the Pokémon Masters Discord server</li></ul>')+
