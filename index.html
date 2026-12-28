@@ -367,11 +367,9 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .savedCard .run .listToggle{flex:1;width:auto}
 .savedCard .run .applySaved{flex:none}
 .team.savedCard.arenaCard{padding:5px 12px;container-type:inline-size}
-.arenaCard .teamToggle{gap:12px;align-items:flex-start}
-.arenaCard .clearArena{flex:none;max-width:40cqi;text-align:center;font-size:16px;line-height:22px;padding-top:5px}
-.arenaCard .teamToggle svg{margin-top:8px}
-.arenaCard .teamToggle>span{align-self:center}
-.arenaCard .run{align-items:flex-start;gap:4px}
+.arenaCard .teamToggle{gap:12px}
+.arenaCard .clearArena{flex:none;max-width:40cqi;text-align:center;font-size:16px;line-height:1.5}
+.arenaCard .run{justify-content:flex-end}
 .savedCard .savedActions{gap:6px;padding:6px 0;flex-wrap:wrap}
 .savedCard .savedActions button{flex:1;padding:8px 4px;font-size:12px}
 .savedCard .savedActions:empty,.savedCard .links:empty{display:none}
@@ -2431,23 +2429,28 @@ function foldTeam(bind,card,t,draw,heading=t.boss,summary=t.boss,scope=""){
   body.className='savedBody'
   card.append(header,body)
   bind(card,scope+savedId(t),toggle,folded=>{
-    header.className=folded?'line':'run'
+    header.className=folded||arenaCard?'line':'run'
     header.replaceChildren(toggle)
-    const detail=folded?compactTeam(t):arenaCard?'':esc(heading)
+    const detail=folded||arenaCard?compactTeam(t):esc(heading)
     toggle.innerHTML=disclosureArrow+(detail?'<span>'+detail+'</span>':'')
     if(arenaCard)toggle.prepend(arena)
     else if(folded)header.prepend(arena)
     body.replaceChildren()
     if(folded)return
     draw(body)
+    const actions=arenaCard?document.createElement('div'):header
+    if(arenaCard){
+      actions.className='run'
+      body.prepend(actions)
+    }
     const apply=body.querySelector('.applySaved')
-    if(apply){apply.className='applySaved saveTeam';header.append(apply)}
+    if(apply){apply.className='applySaved saveTeam';actions.append(apply)}
     const edit=body.querySelector('.editSaved')
     if(edit){
       edit.classList.add('edit')
       edit.setAttribute('aria-label','Edit saved team')
       edit.innerHTML=editIcon
-      header.append(edit)
+      actions.append(edit)
     }
     const notes=body.querySelector('.teamNotes')
     if(notes)notes.onclick=()=>{
