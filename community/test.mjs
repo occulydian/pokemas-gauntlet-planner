@@ -54,8 +54,9 @@ book.insertSheet('Unverified').rows.push([...runInNewContext('approvals',ctx)],[
 const autos=book.insertSheet('Autos'),reports=book.insertSheet('Reports')
 const approvedAutos=book.insertSheet('Verified Autos')
 approvedAutos.rows.push([...runInNewContext('autoFields',ctx)])
-const legacyAuto=ctx.submissionRow({...data,action:'auto',boss:arenas[1]})
-autos.rows.push(['Verified',...approvedAutos.rows[0]],[true,...legacyAuto],[false,...ctx.submissionRow({...data,action:'auto',boss:arenas[2]})])
+const legacyAuto=ctx.submissionRow({...data,action:'ratedAuto',consistency:'Consistent',boss:arenas[1]})
+legacyAuto[13]=''
+autos.rows.push(['Verified',...approvedAutos.rows[0]],[true,...legacyAuto],[false,...ctx.submissionRow({...data,action:'ratedAuto',consistency:'Consistent',boss:arenas[2]})])
 reports.rows.push([...runInNewContext('reportFields',ctx)])
 ctx.setupCommunity()
 ctx.setupCommunity()
@@ -135,20 +136,25 @@ for(const path of ['twitter.com.example.com/u/status/123','fixvx.com/redirect','
 }
 console.log('Video link normalization tests passed')
 now=120000
-const auto={...data,action:'auto',video:undefined}
+const auto={...data,action:'ratedAuto',consistency:'Mostly consistent',video:undefined}
+for(const consistency of [undefined,'','Unknown','consistent',1])assert(send({...auto,consistency}).error)
+for(const consistency of ['Consistent','Mostly consistent','Somewhat consistent','Inconsistent'])
+  assert.equal(ctx.submissionRow({...auto,consistency})[13],consistency)
+assert(send({...auto,action:'auto'}).error)
 const feed=()=>ctx.doGet({parameter:{view:'autos'}}).autos
 assert(send({...data,video:undefined}).error)
 assert(send({...auto,grid:''}).error)
 assert(send(auto).ok)
 assert.equal(feed()[0][0],'FALSE')
-assert.equal(feed()[0].length,14)
+assert.equal(feed()[0].length,15)
+assert.equal(feed()[0][14],auto.consistency)
 assert.equal(feed()[0][13],'')
 assert(send({...auto,action:'autoVideo'}).error)
 assert(send({...auto,video:'https://example.org/test'}).error)
-assert(send({...auto,action:'autoVideo',video:data.video}).error)
+assert(send({...auto,consistency:'Inconsistent',video:data.video}).error)
 assert.equal(feed()[0][9],data.grid)
 assert(send({...auto,units:auto.units.slice().reverse()}).error)
-assert(send({...auto,action:'autoVideo',video:data.video,units:auto.units.slice(0,1)}).ok)
+assert(send({...auto,consistency:'Inconsistent',video:data.video,units:auto.units.slice(0,1)}).ok)
 assert.equal(feed()[1][13],ctx.clearLink(data.video,'video'))
 const third=runInNewContext("Object.keys(cards).find(k=>!cards[k][2]&&!['010|0174','001|0025'].some(id=>cards[k][1]===cards[id][1]))",ctx)
 assert(send({...auto,units:[...auto.units,{...auto.units[0],key:third}]}).ok)
@@ -164,7 +170,7 @@ assert.equal(approvedAutos.rows.length,2)
 assert.equal(autos.rows.length,3)
 assert(send(auto).error)
 const original=JSON.stringify([ctx.doGet(),feed()])
-for(const [category,source] of [['Duo',ctx.doGet()[1].slice(0,10)],['Auto',feed()[1].slice(1)]]){
+for(const [category,source] of [['Duo',ctx.doGet()[1].slice(0,10)],['Auto',feed()[1].slice(1,14)]]){
   const report={action:'report',category,source,reason:'Broken link'}
   const n=reports.rows.length
   assert(send({...report,source:source.map((v,i)=>i===1?'forged':v)}).error)
@@ -186,7 +192,7 @@ assert.match(send({action:'report'}).error,/limit/)
 console.log('Autos, report matching, deduplication, unflagging and feed isolation passed')
 
 now+=60000
-const videoReport={action:'report',category:'Auto',reason:'Broken link',source:feed()[1].slice(1)}
+const videoReport={action:'report',category:'Auto',reason:'Broken link',source:feed()[1].slice(1,14)}
 autos.rows[1][0]=autos.rows[2][0]=true
 ctx.approveCommunity(autoEvent)
 assert.equal(autos.rows.length,1)

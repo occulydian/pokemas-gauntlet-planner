@@ -8,7 +8,7 @@
 - Independent My Teams builder, Save from plan, shared CSV preview, streak history, recovery, CSV backup and transparent streak PNG export in optional groups of 50.
 - Tracker sync pairs and Eggmon imports, catalog fallback, arena reference and gauge viewer. The Companion intentionally leaves collection management to Tracker.
 - Community Solos and Duos support filtering, hiding, planning and saving. The source investment stays in Notes while portraits follow the roster. Autos is a separate searchable reward-farming list.
-- Submission and report forms place required-field guidance below inputs. Auto battle sits below Video. Manual sharing is duo-only. Autos allow one to three pairs.
+- Submission and report forms place required-field guidance below inputs. Auto battle sits below Video. Manual sharing is duo-only. Autos allow one to three pairs and require a consistency rating. No rating is preselected. The Autos list can filter by rating.
 
 ## Next checks
 

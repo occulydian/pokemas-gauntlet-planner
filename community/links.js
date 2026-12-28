@@ -1,3 +1,4 @@
+const autoRatings=['Consistent','Mostly consistent','Somewhat consistent','Inconsistent']
 // Shared by the static Companion and Apps Script. No network requests or redirects.
 function clearLink(value, kind){
   if(typeof value!=='string'||value.length>4096||!/^https:\/\/[!-~]+$/.test(value)||/[<>"'\\]/.test(value))return ''

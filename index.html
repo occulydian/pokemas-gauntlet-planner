@@ -632,6 +632,8 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 @media(max-width:700px){#duoOptions{flex-direction:column;align-items:flex-start;gap:2px}}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}:is(.duo,.savedCard){padding:12px}}
+#shareConsistency{width:100%;font-size:16px}
+#autoRatingFilter{max-width:100%;min-width:0}
 #shareDuo .shareActions{display:flex;align-items:center;gap:8px}
 #shareDuo .markUsed{margin:0;font-size:14px}
 #shareDuo .markUsed input{flex:none}
@@ -1898,6 +1900,7 @@ function switchTab(i){
   $('#search').value=''
   $('#search').placeholder=['Search trainers or Pokemon','Search Eggmons','','','Search for pairs'][i]||''
   $('#autoArena')?.remove()
+  $('#autoRatingFilter')?.remove()
   if(i===10){
     setup()
     const select=document.createElement('select')
@@ -1905,7 +1908,12 @@ function switchTab(i){
     select.setAttribute('aria-label','Filter autos by arena')
     select.innerHTML='<option value="">All arenas</option><option value="rotation">Current rotation</option>'+options([...bosses].sort())
     select.onchange=showAutos
-    $('#tools').append(select)
+    const filter=document.createElement('select')
+    filter.id='autoRatingFilter'
+    filter.setAttribute('aria-label','Filter autos by consistency')
+    filter.innerHTML='<option value="">All consistency ratings</option>'+options(autoRatings)
+    filter.onchange=showAutos
+    $('#tools').append(select,filter)
   }
   $('#communityFilters').hidden=i!==7
   if(i===7){
@@ -3220,6 +3228,7 @@ function settings(){
 // Paste the owner's deployed /exec URL here. Leave empty for the public read-only feed.
 const communityEndpoint='https://script.google.com/macros/s/AKfycbxJ-UBjz-zecuEbowzUFxT-sWAY-R0ID_RkppyhL_FGKYpi_Eh5lOdrPEQLkpvpiHYpIg/exec'
 // Begin community link rules
+const autoRatings=['Consistent','Mostly consistent','Somewhat consistent','Inconsistent']
 // Shared by the static Companion and Apps Script. No network requests or redirects.
 function clearLink(value, kind){
   if(typeof value!=='string'||value.length>4096||!/^https:\/\/[!-~]+$/.test(value)||/[<>"'\\]/.test(value))return ''
@@ -3293,6 +3302,14 @@ function shareDuo(t){
     linkField('grid',teamLinkLabel(t,'Grids'),t.Grids,500,'Use an HTTPS link to one of the following.<ul><li>A Brybry build</li><li>A PoMaTools team or sync grid</li></ul>')+
     '<div id="videoGroup">'+linkField('video','Video',t.Reference,250,'Use an HTTPS link to one of the following.<ul><li>A video on YouTube, NicoNico, or Bilibili</li><li>A post on X (Twitter) or r/PokemonMasters</li><li>A message in the Pokémon Masters Discord server</li></ul>')+
     '</div>'+
+    '<div id="consistencyGroup" hidden><div class="linkHeading"><label for="shareConsistency">Consistency '+mark+'</label>'+
+    '<button type="button" class="linkInfo" aria-label="Consistency ratings" popovertarget="consistencyHelp"><span aria-hidden="true">i</span></button></div>'+
+    '<div popover id="consistencyHelp"><strong>Auto battle consistency</strong><ul>'+
+    '<li><b>Consistent</b> — Rarely, if ever, fails.</li>'+
+    '<li><b>Mostly consistent</b> — Occasionally fails but is generally reliable.</li>'+
+    '<li><b>Somewhat consistent</b> — Fails regularly but succeeds more often than not.</li>'+
+    '<li><b>Inconsistent</b> — Frequently fails and depends heavily on favorable luck.</li></ul></div>'+
+    '<select name="consistency" id="shareConsistency"><option value="" disabled selected>Select consistency</option>'+options(autoRatings)+'</select></div>'+
     '<p><small>'+mark+' Required</small></p>'+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<div class="shareActions"><button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button>'+
@@ -3301,6 +3318,10 @@ function shareDuo(t){
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button.primary')
   const autoBox=$('#shareAuto')
   autoBox.onchange=()=>{
+    $('#consistencyGroup').hidden=!autoBox.checked
+    form.elements.consistency.disabled=!autoBox.checked
+    form.elements.consistency.required=autoBox.checked
+    form.elements.consistency.value=''
     $('#videoGroup .requiredMark').hidden=autoBox.checked
     form.elements.video.required=!autoBox.checked
     message.textContent=''
@@ -3312,6 +3333,8 @@ function shareDuo(t){
     if(!communityEndpoint||button.disabled)return
     const auto=autoBox.checked
     const fields=new FormData(form)
+    const consistency=fields.get('consistency')
+    if(auto&&!autoRatings.includes(consistency))return message.textContent='Select a consistency rating.'
     const credit=fields.get('credit').trim()||'Anonymous'
     const gridUrl=normalizeTeamLink(fields.get('grid')),videoUrl=normalizeTeamLink(fields.get('video'))
     if(gridUrl.length>500||videoUrl.length>250)return message.textContent='Use up to 500 characters for grids and 250 for videos.'
@@ -3326,9 +3349,9 @@ function shareDuo(t){
     autoBox.disabled=true
     message.textContent='Submitting…'
     try{
-      // Older deployments ignore video on 'auto'. Use a distinct action so they reject it instead.
+      // Older deployments must reject rated submissions rather than silently discard the rating.
       const response=await postCommunity({boss:t.boss,credit,units,grid,
-        ...(auto?{action:video?'autoVideo':'auto'}:{}),...(video?{video}:{})})
+        ...(auto?{action:'ratedAuto',consistency}:{}),...(video?{video}:{})})
       if(response.error)return message.textContent=response.error
       if(auto){autoRows=null;autoError=false}
       else{communityRows=null;communityError=false}
@@ -3547,11 +3570,12 @@ async function fetchAutos(){
     const {autos}=await res.json()
     if(!Array.isArray(autos))throw Error()
     autoRows=autos.flatMap(row=>{
-      if(!Array.isArray(row)||![13,14].includes(row.length)||!row.every(v=>typeof v==='string'))return []
+      if(!Array.isArray(row)||![13,14,15].includes(row.length)||!row.every(v=>typeof v==='string'))return []
       const [verified,boss,credit]=row,grid=clearLink(row[9],'grid')
       if(!bosses.includes(boss)||!credit||!grid||!row[3])return []
       const units=[0,1,2].map(i=>({name:row[3+i*2],inv:row[4+i*2],key:row[10+i]})).filter(u=>u.name)
-      return [{source:row.slice(1),boss,credit,grid,video:clearLink(row[13],'video'),units,verified:verified==='TRUE',
+      const consistency=autoRatings.includes(row[14])?row[14]:''
+      return [{source:row.slice(1,14),consistency,boss,credit,grid,video:clearLink(row[13],'video'),units,verified:verified==='TRUE',
         search:communityText([credit,...units.map(u=>u.name)].join(' '))}]
     })
   }catch{autoError=true}
@@ -3560,7 +3584,8 @@ async function fetchAutos(){
 function showAutos(){
   if(!autoRows&&!autoError&&!autoLoading)fetchAutos()
   const list=$('#list'),scope=$('#autoArena').value,terms=communityText($('#search').value).split(/\s+/)
-  const rows=(autoRows||[]).filter(r=>(scope==='rotation'?state.rotation.includes(r.boss):!scope||scope===r.boss)&&terms.every(t=>r.search.includes(t)))
+  const rating=$('#autoRatingFilter').value
+  const rows=(autoRows||[]).filter(r=>(!rating||rating===r.consistency)&&(scope==='rotation'?state.rotation.includes(r.boss):!scope||scope===r.boss)&&terms.every(t=>r.search.includes(t)))
   $('#heading').innerHTML='<h2>Autos</h2><button id="refreshAutos" '+(autoLoading?'disabled':'')+'>Refresh</button>'
   $('#refreshAutos').onclick=()=>{fetchAutos();showAutos()}
   list.replaceChildren()
@@ -3577,7 +3602,8 @@ function showAutos(){
       const card=document.createElement('section')
       card.className='team'
       card.innerHTML='<div class="line"><strong>'+esc(r.boss)+'</strong><small>'+(r.verified?'✓ Verified':'Unverified')+'</small></div>'+
-        '<small>By '+esc(r.credit)+'</small><div class="autoMembers">'+r.units.map((u,i)=>{
+        '<small>By '+esc(r.credit)+'</small>'+(r.consistency?'<small class="autoRating">'+esc(r.consistency)+'</small>':'')+
+        '<div class="autoMembers">'+r.units.map((u,i)=>{
           const x=byKey.get(u.key),level=u.inv.match(/^(10|[1-9])\b/)?.[1]||''
           return '<div><small>Target '+(i+1)+'</small>'+(x?portrait(x,level,/\bEX R\b/.test(u.inv),/\bEX\b/.test(u.inv)):'')+
             '<small>'+esc(u.name)+' · '+esc(u.inv)+'</small></div>'

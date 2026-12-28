@@ -4,7 +4,7 @@ const schema='arena contributor pair1 investment1 pair2 investment2 grid_url vid
 // Only the public response has a verification field. The tab is authoritative.
 const fields=[...schema.slice(0,10),'source_pair1','source_pair2']
 const approvals=['Approve',...fields]
-const autoFields='arena contributor pair1 investment1 pair2 investment2 pair3 investment3 grid_url pair1_key pair2_key pair3_key video_url'.split(' ')
+const autoFields='arena contributor pair1 investment1 pair2 investment2 pair3 investment3 grid_url pair1_key pair2_key pair3_key video_url consistency'.split(' ')
 const autoApprovals=['Approve',...autoFields]
 const reportFields='Unflag reported_utc reason category arena contributor pair1 investment1 pair2 investment2 pair3 investment3 grid_url video_url pair1_key pair2_key pair3_key'.split(' ')
 function checkedSheet(book,name,columns){
@@ -87,7 +87,7 @@ function approveCommunity(e){
 }
 function validAuto(row){
   const keys=row.slice(9,12).filter(Boolean)
-  return arenas.includes(row[0])&&row[1]&&keys.length&&new Set(keys).size===keys.length&&
+  return (!row[13]||autoRatings.includes(row[13]))&&arenas.includes(row[0])&&row[1]&&keys.length&&new Set(keys).size===keys.length&&
     [0,1,2].every(i=>i<keys.length?row[9+i]&&row[2+i*2]&&row[3+i*2]:!row[9+i]&&!row[2+i*2]&&!row[3+i*2])&&
     clearLink(row[8],'grid')&&(!row[12]||clearLink(row[12],'video'))
 }
@@ -140,10 +140,11 @@ function submissionRow(data){
   const {boss,credit,units}=data
   if(!arenas.includes(boss)||typeof credit!=='string'||!credit.trim()||credit.length>20||
     /^[=+@'-]/.test(credit.trim())||/[\x00-\x1f\x7f<>\u202a-\u202e\u2066-\u2069]/.test(credit))return
-  const auto=data.action==='auto'||data.action==='autoVideo'
+  const auto=data.action==='ratedAuto'
+  if(auto&&!autoRatings.includes(data.consistency))return
   if(!Array.isArray(units)||(auto?units.length<1||units.length>3:units.length!==2))return
   const grid=clearLink(data.grid,'grid'),video=clearLink(data.video,'video')
-  const optional=data.action==='auto'&&(data.video===undefined||data.video==='')
+  const optional=auto&&(data.video===undefined||data.video==='')
   if(!grid||data.grid.length>500||(!optional&&(!video||data.video.length>250)))return
   const ids=new Set(),fields=[]
   for(const u of units){
@@ -157,7 +158,7 @@ function submissionRow(data){
   }
   if(auto){
     while(fields.length<6)fields.push('')
-    return [boss,credit.trim(),...fields,grid,...[0,1,2].map(i=>units[i]?.key||''),video]
+    return [boss,credit.trim(),...fields,grid,...[0,1,2].map(i=>units[i]?.key||''),video,data.consistency]
   }
   // Units arrive in target order. Only the sheet determines approval.
   return [boss,credit.trim(),...fields,grid,video,units[0].key,units[1].key,
@@ -176,7 +177,8 @@ function reportClear(book,data){
   // Only copy exact published values. Never use a mutable sheet row number.
   const matches=r=>r.every((v,i)=>v===source[i])
   let found
-  if(auto)found=autoRecords(autoTables(book)).some(r=>matches(r.slice(1)))
+  // The rating may be corrected in moderation. It is not part of the report identity.
+  if(auto)found=autoRecords(autoTables(book)).some(r=>matches(r.slice(1,14)))
   else{
     const {pending,verified}=tables(book)
     found=records(pending,2,10).some(matches)||records(verified,1,10).some(matches)
@@ -194,9 +196,11 @@ function doPost(e){
   let row,data
   try{
     if(e.postData.contents.length<=12000)data=JSON.parse(e.postData.contents)
-    if(data&&[undefined,'duo','auto','autoVideo'].includes(data.action))row=submissionRow(data)
+    if(data&&[undefined,'duo','ratedAuto'].includes(data.action))row=submissionRow(data)
   }catch{}
   const report=data?.action==='report'
+  if(['auto','autoVideo'].includes(data?.action))return reply({error:'Reload the Companion to select an Auto consistency rating.'})
+  if(data?.action==='ratedAuto'&&!autoRatings.includes(data.consistency))return reply({error:'Select a consistency rating.'})
   if(!row&&!report)return reply({error:'Check your name, arena, team, investments and links.'})
   const lock=LockService.getScriptLock()
   if(!lock.tryLock(5000))return reply({error:'Busy. Please retry shortly.'})
@@ -209,7 +213,7 @@ function doPost(e){
       cache.put(bucket,String(count+1),60)
       return reply(reportClear(book,data))
     }
-    if(data.action==='auto'||data.action==='autoVideo'){
+    if(data.action==='ratedAuto'){
       const sheets=autoTables(book)
       const key=autoKey(row)
       if(autoRecords(sheets).some(r=>autoKey(r.slice(1))===key))return reply({error:'This auto team already has a clear for that arena.'})
@@ -225,6 +229,7 @@ function doPost(e){
   }finally{lock.releaseLock()}
 }
 
+const autoRatings=['Consistent','Mostly consistent','Somewhat consistent','Inconsistent']
 // Shared by the static Companion and Apps Script. No network requests or redirects.
 function clearLink(value, kind){
   if(typeof value!=='string'||value.length>4096||!/^https:\/\/[!-~]+$/.test(value)||/[<>"'\\]/.test(value))return ''
