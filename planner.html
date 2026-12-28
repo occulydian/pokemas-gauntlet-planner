@@ -637,8 +637,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .linkInfo span{border:2px solid currentColor;border-radius:50%;width:18px;height:18px;font:bold 14px/14px Georgia,serif}
 #shareDuo [popover],#unverifiedHelp{position:fixed;inset:0;margin:auto;width:min(310px,85vw);height:fit-content;max-height:80dvh;overflow:auto;background:var(--surface);color:var(--text);padding:14px;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0004;font-size:14px;line-height:1.5}
 .requiredMark{color:var(--danger);font-weight:800}
-#shareDuo .shareSummary{background:var(--inset);padding:10px;border-radius:8px;overflow-wrap:anywhere}
-#shareDuo .shareSummary small{display:block}
+.shareSummary{display:flex;gap:6px}
+.shareSummary .slot{flex:0 1 82px;min-width:0;min-height:0;padding:14px 2px 4px;border:1px solid var(--line);border-radius:9px}
+.shareSummary .face{width:min(54px,90%)}
+.shareSummary .badge{z-index:1}
 #shareDuo [role=status]{color:var(--link);font-weight:600}
 .team.duo{padding:5px 12px}
 /* Keep the collapsed names in layout so wrapped lines set the same header height in both states. */
@@ -3261,8 +3263,10 @@ function shareDuo(t){
     const u=units[i]
     const investment=x.species?'Eggmon · '+x.role:
       [u.level?levelLabel(u.level):'Investment unavailable',u.ex?'EX':'',u.exr?'EX Role':''].filter(Boolean).join(' · ')
-    return 'Target '+(i+1)+' · '+esc(x.name)+'<small>'+esc(investment)+'</small>'
-  }).join('<br>')
+    const label=esc('Target '+(i+1)+': '+x.name+' · '+investment)
+    return '<span class="slot" role="img" title="'+label+'" aria-label="'+label+'">'+
+      '<span class="badge">'+(i+1)+'</span>'+portrait(x,x.species?null:u.level,u.exr,u.ex)+'</span>'
+  }).join('')
   const mark=requiredMark
   function linkField(kind,label,value,max,help){
     const id='share-'+kind
