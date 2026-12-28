@@ -378,7 +378,7 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .savedLinks,.savedActions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .savedActions button{padding:10px}
 .deleteSaved{color:var(--danger)}
-#savedSearch,.sourceTeam{width:100%;margin:6px 0}
+#savedSearch,.saveSource{width:100%;margin:6px 0}
 #savedChoices{display:grid;gap:12px;margin-top:12px}
 @media(max-width:650px){
  nav button{max-width:23%;line-height:1.2;padding:10px 1px;min-height:54px}
@@ -392,11 +392,10 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
  .run .saveTeam{font-size:12px}
 }
 .sourceArena h3{background:#155651;color:white;padding:8px 12px;border-radius:8px;margin:14px 0 4px}
-.sourceTeam{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px 3px}
+.sourceTeam{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px 3px}
 .sourceTeam .slot{min-width:0;padding:4px 0;min-height:0;background:transparent}
 .sourceTeam .face{width:min(60px,90%)}
 .sourceTeam .badge{top:0;left:0;z-index:1}
-.sourceTeam small{grid-column:1/-1;overflow-wrap:anywhere}
 #libraryFilters,#loadFilters{max-width:100%;min-height:42px}
 #loadFilters{width:100%;margin-left:0}
 @media(max-width:500px){#tools #libraryFilters,#loadFilters{width:100%;flex-basis:100%;font-size:16px}}
@@ -567,7 +566,7 @@ dialog,textarea{background:var(--surface)}
 .menuPanel .imports>*{width:100%;margin:0}
 .menuPanel #settings,.menuPanel #importBtn{width:100%}
 #sourceFilter{width:100%;margin-left:0}
-.sourceTeam{margin-top:0}
+.saveSource{margin-top:0;min-height:44px}
 .dragTeam{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;font-size:22px;padding:3px 9px}
 .dragging{opacity:.45}
 .battle{position:relative}
@@ -2261,10 +2260,10 @@ function attachQuickLinks(el,edit){
     }
   })
 }
-function saveToLibrary(t,existing=false,direct=false){
+function saveToLibrary(t,existing=false,source="editor"){
   if(!t.keys.some(Boolean))return
   const title=existing?t.title:t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')
-  if(direct)return commit(structuredClone(t))
+  if(source!=="editor")return commit(structuredClone(t))
   openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2><p>'+esc(savedSummary(t))+'</p>'+
     '<form>'+
     linkFields(t,'saved')+
@@ -2289,9 +2288,13 @@ function saveToLibrary(t,existing=false,direct=false){
     if(existing)state.library[state.library.indexOf(t)]=copy
     else if(index>=0)state.library[index]=copy
     else state.library.push(copy)
-    if(direct)savedDraft={...newTeam(copy.boss),members:{},status:1}
-    modal.close()
-    save();render()
+    if(source==="draft")savedDraft={...newTeam(copy.boss),members:{},status:1}
+    if(source==="plan"){
+      save()
+      displaySaved($('#list'),$('#search'))
+      return true
+    }
+    finish()
   }
 }
 function loadBlocker(t,except){
@@ -2702,13 +2705,20 @@ function savedTeams(){
         const t=rows[card.dataset.index]
         const toggle=document.createElement('button')
         toggle.className='teamToggle listToggle'
-        toggle.innerHTML=disclosureArrow+'<span>'+compactTeam(t)+'</span>'
-        card.append(toggle)
+        toggle.setAttribute('aria-label',savedSummary(t))
+        const action=document.createElement('button')
+        action.className='saveSource'
+        action.textContent='Save team'
+        action.onclick=async()=>{
+          action.disabled=true
+          if(await saveToLibrary(t,false,"plan"))action.textContent='Saved'
+          else action.disabled=false
+        }
+        card.append(toggle,action)
         bind(card,savedId(t),toggle,folded=>{
-          card.querySelector('.sourceTeam')?.remove()
-          if(folded)return
-          card.insertAdjacentHTML('beforeend','<button class="sourceTeam">'+portraitSlots(t)+'<small>Save team</small></button>')
-          card.lastElementChild.onclick=()=>saveToLibrary(t)
+          toggle.innerHTML=disclosureArrow+(folded?'<span>'+compactTeam(t)+'</span>':
+            '<span class="sourceTeam">'+portraitSlots(t)+'</span>')
+          action.hidden=folded
         })
       })
     }
@@ -4492,7 +4502,7 @@ function bindTeam(el,t,creating){
     el.querySelectorAll('.swapPair').forEach(btn=>btn.onclick=()=>startSwap(el,t,btn))
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
     el.querySelector('.saveTeam').onclick=()=>{
-      if(library)return saveToLibrary(t,false,true)
+      if(library)return saveToLibrary(t,false,"draft")
       if(!creating)return saveToLibrary(t)
       const reason=loadBlocker(t,t)
       if(reason)return notify(reason)
