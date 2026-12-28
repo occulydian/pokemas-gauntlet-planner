@@ -105,6 +105,15 @@ dialog:has(.pickerBody) #close{position:absolute;top:16px;right:18px;z-index:1;w
 article:has(.pickerBody){display:flex;flex-direction:column;max-height:calc(87dvh - 56px)}
 article:has(.pickerBody) h2{flex:none;margin:0 0 12px;padding-right:42px}
 .pickerBody{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 3px;margin:0 -3px}
+.rosterTools{display:flex;gap:8px;margin-bottom:8px}
+.rosterTools input{flex:1}
+#rosterCount{margin-bottom:8px;color:var(--muted)}
+.rosterRow{display:flex;align-items:center;width:100%;text-align:left;gap:12px;padding:8px;margin-bottom:6px}
+.rosterRow small{display:block;color:var(--muted);font-weight:500}
+.ownership .primary{margin:0}
+.ownership select{max-width:100%;margin:4px 0;display:block}
+.ownership label:has(input),article label:has(#updateRoster){display:flex;align-items:center;gap:8px;min-height:44px;margin:0;cursor:pointer}
+.ownership input[type=checkbox],#updateRoster{width:19px;height:19px;margin:0;accent-color:var(--link)}
 article{font-size:14px;overflow-wrap:anywhere}
 article h2{padding-right:36px}article h3,article .primary{margin-top:20px}
 details{border-top:1px solid var(--line);padding:12px 0;margin-top:12px}
@@ -1130,6 +1139,151 @@ function readEggRoster(text){
   if(!entries.length)throw Error('No Eggmons found. Previous selections kept.')
   return {roster,skipped:[],count:entries.length}
 }
+// Include newly catalogued pairs in portable backups, even on older offline installs.
+function setRosterPair(x,rating){
+  state.roster[x.key]=rating
+  if(!originalKeys.has(x.key)){
+    state.extraCards??=[]
+    if(!state.extraCards.some(data=>data.dexNumber+'|'+data.pokemonNumber===x.key))state.extraCards.push(x.data)
+  }
+}
+function startAllPairs(){
+  const entries=catalog.pairs.map(x=>[x,ratingFor(x)])
+  state.roster={}
+  for(const [x,rating] of entries)setRosterPair(x,rating)
+}
+function rosterButton(egg=false){
+  const button=document.createElement('button')
+  button.id='editRoster'
+  button.textContent='Edit roster'
+  button.onclick=()=>manageRoster(egg)
+  $('#heading').append(button)
+}
+function manageRoster(egg,adding=false,query='',depth=0){
+  const kind=egg?'eggRoster':'roster',label=egg?'Eggmon roles':'sync pairs'
+  const catalogRows=egg?catalog.eggs:catalog.pairs
+  if(!state[kind]){
+    openEditor('<h2>Start a roster</h2><p>All '+label+' are currently available. Keep them all or start empty and add only what you own. Teams stay in place, including pairs outside your roster.</p>'+
+      '<p>You can also import a collection from Sync Pairs Tracker. Local edits stay in this browser. Export CSV to back them up.</p>'+
+      '<div class="savedActions"><button id="keepRoster">Keep all</button><button id="emptyRoster">Start empty</button></div>')
+    function start(empty){
+      if(!checkpoint('starting a roster'))return
+      if(empty)state[kind]={}
+      else if(egg)state.eggRoster=Object.fromEntries(catalogRows.map(x=>[x.id,true]))
+      else startAllPairs()
+      save();render();manageRoster(egg,empty)
+    }
+    $('#keepRoster').onclick=()=>start(false)
+    $('#emptyRoster').onclick=()=>start(true)
+    return
+  }
+  openEditor('<h2>'+(egg?'Edit Eggmon roster':'Edit roster')+'</h2>'+
+    '<div class="rosterTools"><input id="rosterQuery" type="search" aria-label="Search '+label+'" placeholder="Search '+label+'">'+
+    '<button id="rosterMode">'+(adding?'Owned':egg?'Add role':'Add pair')+'</button></div>'+
+    '<small id="rosterCount" role="status"></small><div class="pickerBody" id="rosterRows"></div>')
+  const input=$('#rosterQuery'),list=$('#rosterRows')
+  input.value=query
+  $('#rosterMode').onclick=()=>manageRoster(egg,!adding)
+  function draw(scroll=0){
+    const terms=input.value.trim().toLowerCase().split(/\s+/)
+    const rows=catalogRows.filter(x=>{
+      if(isOwned(x)===adding)return false
+      const hay=(x.name+' '+x.role+' '+(x.type||'')).toLowerCase()
+      return terms.every(word=>hay.includes(word))
+    }).sort((a,b)=>a.name.localeCompare(b.name))
+    $('#rosterCount').textContent=(adding?'Available to add':'Owned')+' · '+rows.length
+    list.replaceChildren()
+    if(!rows.length)list.textContent=input.value?'No matches.':adding?'All '+label+' are in your roster.':'No '+label+' yet.'
+    const more=document.createElement('button')
+    more.textContent='Show more'
+    let offset=0
+    function append(size){
+      more.remove()
+      for(const x of rows.slice(offset,offset+size)){
+        const button=document.createElement('button')
+        button.className='rosterRow'
+        const v=ratingFor(x)
+        button.innerHTML=portrait(x)+'<span>'+esc(x.name)+(v?'<small>'+esc([levelLabel(v.level),investment(x),v.role?'EX Role':''].filter(Boolean).join(' · '))+'</small>':'')+'</span>'
+        button.onclick=()=>{
+          const top=list.scrollTop
+          editOwnership(x,()=>manageRoster(egg,adding,input.value,top))
+        }
+        list.append(button)
+        offset++
+      }
+      if(offset<rows.length)list.append(more)
+    }
+    more.onclick=()=>append(40)
+    append(40+Math.ceil(scroll/44))
+    list.scrollTop=scroll
+  }
+  input.oninput=searchHandler(()=>draw())
+  draw(depth)
+}
+function changedRating(x,level,ex,role){
+  const prev=ratingFor(x)??{stars:Number(x.data.syncPairRarity),energy:0}
+  const stars=ex?6:Math.min(5,prev.stars)
+  const next={...prev,level:Number(level),stars,role:Number(ex&&role)}
+  if(prev.raw){
+    const fields=prev.raw.split('|')
+    fields[0]=String(next.level-1)
+    fields[4]=String(next.role)
+    if(stars!==prev.stars){
+      const images=x.data.images
+      const original=images[Number(fields[1])]
+      const target=original?.replace(/_(?:[1-5]|EX)\.png$/,ex?'_EX.png':'_5.png')
+      const index=images.indexOf(target)
+      if(index<0){delete next.raw;return next}
+      fields[1]=String(index)
+    }
+    next.raw=fields.join('|')
+  }
+  return next
+}
+function editOwnership(x,back){
+  const egg=!!x.species,kind=egg?'eggRoster':'roster',owned=isOwned(x)
+  const v=ratingFor(x)
+  const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))||v?.stars===6
+  openEditor('<h2>'+esc(x.name)+'</h2><div class="ownership">'+portrait(x)+
+    (egg?'<p>Ownership applies to this role and its linked evolutions.</p>':
+    '<label>Move level <select id="ownedLevel">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+levelLabel(i+1)+'</option>').join('')+'</select></label>'+
+    (canEX?'<label><input type="checkbox" id="ownedEX"> EX</label>':'')+
+    (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':''))+
+    '<p>Changes stay in this browser. Export CSV to back up your roster.</p>'+
+    '<div class="savedActions"><button id="ownedBack">Back</button>'+
+    (owned?'<button id="ownedRemove">Remove</button>':'')+
+    (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>')
+  $('#ownedBack').onclick=back
+  const level=$('#ownedLevel'),ex=$('#ownedEX'),role=$('#ownedRole')
+  const value=()=>changedRating(x,level.value,!!ex?.checked,!!role?.checked)
+  if(!egg){
+    level.value=v?.level||1
+    if(ex)ex.checked=v?.stars===6
+    if(role)role.checked=!!v?.role
+    $('.ownership').onchange=e=>{
+      if(e.target===role&&role.checked)ex.checked=true
+      if(e.target===ex&&!ex.checked&&role)role.checked=false
+      const r=value()
+      $('.ownership .face').outerHTML=portrait(x,r.level,r.role,r.stars===6,r)
+    }
+  }
+  function commit(remove){
+    const roster=state[kind]
+    if(remove){
+      if(!checkpoint('roster removal'))return
+      if(egg)for(const variant of catalog.eggs)if(variant.id===x.id)delete roster[variant.key]
+      delete roster[egg?x.id:x.key]
+    }else if(egg)roster[x.id]=true
+    else setRosterPair(x,value())
+    save();render();back()
+    const count=$('#rosterCount')
+    if(count)count.textContent=(remove?'Removed':owned?'Updated':'Added')+' · '+count.textContent
+  }
+  if(owned)$('#ownedRemove').onclick=async()=>{
+    if(await ask('Remove '+x.name+' from your roster? Active and saved teams will keep this selection, marked outside your roster.','Remove'))commit(true)
+  }
+  if($('#ownedSave'))$('#ownedSave').onclick=()=>commit(false)
+}
 function syncImportControls(){
   const kind=$('#importKind').value
   $('#allRoster').hidden=!state[kind]
@@ -1163,7 +1317,8 @@ $('#file').onchange=async e=>{
     const {roster,skipped}=result
     const missing=missingFrom(egg?state.roster:roster,egg?roster:state.eggRoster)
       .filter(k=>Boolean(byKey.get(k)?.species)===egg&&isOwned(byKey.get(k)))
-    if(missing.length&&!await ask('This import leaves '+missing.length+' selections outside your roster in the plan or Saved Teams. Keep those teams and replace this roster?', 'Replace roster'))return
+    const warning=missing.length?' '+missing.length+' selections in the plan or Saved Teams will be outside your roster.':''
+    if((state[kind]||missing.length)&&!await ask('Replace your '+(egg?'Eggmon':'sync pair')+' roster with this Tracker import? This overwrites local roster edits. Your teams stay in place.'+warning,'Replace roster'))return
     if((state[kind]||state.teams.length||state.library?.length)&&!checkpoint('tracker import'))return
     if(!egg)state.extraCards=catalog.pairs.filter(x=>!originalKeys.has(x.key)&&roster[x.key]).map(x=>x.data)
     state[kind]=roster
@@ -1281,6 +1436,7 @@ function renderEggs(terms){
     list.append(eggCard(family,variants,selected,assigned))
   }
   $('#heading').innerHTML='<h2>Egg Pokémon</h2><small>'+list.childElementCount+' results</small>'
+  rosterButton(true)
   if(!list.childElementCount)list.textContent='No matches. Try a different search.'
 }
 
@@ -2037,6 +2193,7 @@ function render(){
   })
   if(tab===0)rows.sort(rosterOrder)
   $('#heading').innerHTML='<h2>'+[roster?'My roster':'All sync pairs','Egg Pokémon','Legendary Arenas'][tab]+'</h2><small>'+rows.length+(rows.length===1?' result':' results')+'</small>'
+  if(tab===0)rosterButton()
   function card(x){
     if(x.bars)return '<button class="card"><small>Weakness by bar</small><b>'+esc(x.name)+'</b><span class="line"><span>'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span>↗</span></button>'
     const meta=[assigned.get(allocationId(x)),investment(x,false)].filter(Boolean).join(' · ')
@@ -2112,9 +2269,11 @@ function details(x){
         '<a href="https://bulbapedia.bulbagarden.net/wiki/Egg_Pok%C3%A9mon_(Masters)" target="_blank" rel="noopener">Egg data ↗</a>'
       else html+='<p>Move data pending for this variant.</p>'
     }
-    html+=!isOwned(x)?'<p>Not listed in your imported roster.</p>':assignments().has(allocationId(x))?'<p>Already assigned to a team.</p>':'<div><button id="add" class="primary">Add to team</button></div>'
+    if(state[x.species?'eggRoster':'roster'])html+='<p><button id="editOwned">'+(isOwned(x)?'Edit roster entry':'Add to roster')+'</button></p>'
+    html+=!isOwned(x)?'<p>Outside your roster.</p>':assignments().has(allocationId(x))?'<p>Already assigned to a team.</p>':'<div><button id="add" class="primary">Add to team</button></div>'
   }
   $('article').innerHTML=html
+  if($('#editOwned'))$('#editOwned').onclick=()=>editOwnership(x,()=>modal.close())
   if($('#add'))$('#add').onclick=()=>{
     $('article').innerHTML='<h2>Assign '+esc(x.name)+'</h2>'+state.teams.map((t,i)=>t.boss!=='Unassigned'&&state.rotation.includes(t.boss)&&t.keys.filter(Boolean).length<3?'<button data-team="'+i+'">Team '+(i+1)+' · '+esc(t.boss)+'</button>':'').join(' ')+
       (state.rotation[active]==='Unassigned'?'<p>Choose an arena in Teams to create a new team.</p>':' <button class="primary" data-team="'+state.teams.length+'">New team</button>')
@@ -3200,7 +3359,7 @@ function settings(){
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<p id="settingsMessage" role="status"></p>'+
     '<h3>Tracker Catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
-    '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Import your Tracker export to update ownership.</p>')
+    '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Use Edit roster for individual changes or import a Sync Pairs Tracker export.</p>')
   const playerName=$('#playerName'),info=$('#nameInfo'),hint=info.textContent
   playerName.value=state.playerName||''
   playerName.oninput=()=>{
@@ -4641,9 +4800,10 @@ function editMember(t,j){
   const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))
   const plannedEX=m.ex??(v?.stars===6)
   openEditor(portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
-    (x.species?'':'<p>Changes apply only to this team.</p>'+levelPicker(v?.level||1,m.level||''))+
+    (x.species?'':'<p>Changes apply only to this team unless you update your roster.</p>'+levelPicker(v?.level||1,m.level||''))+
     (canEX?'<label><input id="ex" type="checkbox" '+(plannedEX?'checked':'')+'> Plan EX</label>':'')+
     (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> Plan EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
+    (x.data?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
     '<label>Target <select id="target">'+options([1,2,3],t.targets[j])+'</select></label>'+
     '<button class="primary">Save</button> <button id="replace">Replace</button> <button id="remove">Remove</button>')
   const level=$('#level'),ex=$('#ex'),exr=$('#exr')
@@ -4651,11 +4811,30 @@ function editMember(t,j){
     $('article .face').outerHTML=portrait(x,level?.value||v?.level,exr?.checked??false,ex?.checked)
   }
   if(level)bindLevelPicker(level,v?.level||1,m.level||'',preview)
-  if(ex)ex.onchange=preview
-  if(exr)exr.onchange=preview
+  if(ex)ex.onchange=()=>{
+    if($('#updateRoster').checked&&!ex.checked&&exr)exr.checked=false
+    preview()
+  }
+  if(exr)exr.onchange=()=>{
+    if($('#updateRoster').checked&&exr.checked&&ex)ex.checked=true
+    preview()
+  }
+  if(ex&&exr)$('#updateRoster').onchange=e=>{
+    if(e.target.checked&&exr.checked){
+      ex.checked=true
+      preview()
+    }
+  }
   $('#remove').onclick=()=>removePair(t,j)
   $('#replace').onclick=()=>picker(t,j)
-  $('article .primary').onclick=()=>{
+  $('article .primary').onclick=async()=>{
+    if($('#updateRoster')?.checked){
+      if(!state.roster){
+        if(!await ask('Start a local roster with all current sync pairs at base investment and this pair at the selected investment?','Start roster'))return
+        startAllPairs()
+      }
+      setRosterPair(x,changedRating(x,level.value||v?.level||1,!!ex?.checked,!!exr?.checked))
+    }
     if(level)t.members[k]={level:level.value,ex:ex?.checked??false,exr:exr?.checked??false}
     const dest=t.targets.indexOf(Number($('#target').value))
     ;[t.keys[j],t.keys[dest]]=[t.keys[dest],t.keys[j]]

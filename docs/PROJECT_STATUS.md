@@ -4,6 +4,8 @@
 
 ## Working features
 
+- Edit roster manages local sync pair investments and Eggmon roles. Start empty, keep the current catalog, or import from Sync Pairs Tracker. Team edits update ownership and investment only when “Also update my roster” is selected. Reimports replace the selected roster after confirmation. Export CSV backs up both rosters.
+
 - Manual planning across up to three arenas, target order, swaps, custom sorting, ownership and allocation filters, completion tracking, notes, links and optional Commander.
 - Independent My Teams builder, Save from plan, shared CSV preview, streak history, recovery, CSV backup and transparent streak PNG export in optional groups of 50.
 - Tracker sync pairs and Eggmon imports, catalog fallback, arena reference and gauge viewer. The Companion intentionally leaves collection management to Tracker.
