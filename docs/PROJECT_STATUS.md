@@ -1,0 +1,25 @@
+# Project status
+
+**Live application** — [Legendary Gauntlet Companion](https://occulydian.github.io/pokemas-gauntlet-planner/), served from `gh-pages`. Check the latest remote revision before editing. Older main, Tracker preview and data-pipeline work are separate from the deployed app. Do not overwrite Pages with an older generated build.
+
+## Working features
+
+- Manual planning across up to three arenas, target order, swaps, custom sorting, ownership and allocation filters, completion tracking, notes, links and optional Commander.
+- Independent My Teams builder, Save from plan, shared CSV preview, streak history, recovery, CSV backup and transparent streak PNG export in optional groups of 50.
+- Tracker sync pairs and Eggmon imports, catalog fallback, arena reference and gauge viewer. The Companion intentionally leaves collection management to Tracker.
+- Community Solos and Duos support filtering, hiding, planning and saving. The source investment stays in Notes while portraits follow the roster. Autos is a separate searchable reward-farming list.
+- Submission and report forms place required-field guidance below inputs. Auto battle sits below Video. Manual sharing is duo-only. Autos allow one to three pairs.
+
+## Next checks
+
+1. **Verify the owner’s Apps Script deployment.** The workbook has Autos and Reports, including optional video_url in Autos column N. The replacement script is in [community/Code.txt](../community/Code.txt). A successful Pages build does not update Google. Confirm setup and the existing deployment version before diagnosing a feed mismatch. Use read-only checks and mocks, not production test submissions.
+2. Verify on a real iPhone after switching from Masters. Check memory pressure, restored tab and scroll, long streaks, modal close controls and external links in Home Screen mode. Keep the existing status bar styling. The earlier haze workaround was reverted at the owner’s request.
+3. Watch for Tracker changes and solo document tab renames. Refresh the script catalog when new keys are missing from submissions. Preserve the last good data on failures. Check both Pages routes independently if the environment permits.
+
+## Deferred work and boundaries
+
+- No recommendation engine or full battle simulator is planned for this phase. Reuse already extracted arena facts. Prefer curated Tracker and solo sources. Avoid reviving manual spreadsheet transcription or bulk video timestamp research.
+- If resuming the separate data pipeline, inspect that checkout’s PROJECT_HANDOFF.md and docs/pipeline.md first. Its update command and generated outputs do not run as part of Pages publishing.
+- Local browser and installed Home Screen storage may differ. Use a backup CSV for active state and export History separately. Personal rosters, test files and credentials stay out of public commits.
+
+See [AGENTS.md](../AGENTS.md) for release checks and [architecture](ARCHITECTURE.md) for data flow.

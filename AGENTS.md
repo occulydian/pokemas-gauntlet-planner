@@ -1,4 +1,16 @@
-# Publishing the Legendary Gauntlet planner
+# Legendary Gauntlet Companion
+
+Read [project status](docs/PROJECT_STATUS.md) first, then the relevant [architecture](docs/ARCHITECTURE.md) section. The deployed implementation lives on `gh-pages`. Check branches and local edits before using an older checkout, generated planner or handoff.
+
+## Product decisions
+
+- Replace a personal streak spreadsheet with a fast manual planner. Complement Sync Pairs Tracker for collection management. Suggestions, simulation and optimization are deferred. Autos documents reward farming, not automated gameplay.
+- Preserve free static hosting, browser-local analysis, portable files and no runtime AI. Use deterministic bulk parsers, stable IDs, cached inputs and reusable rules. Keep source facts separate from executable mechanics. Flag unknowns instead of guessing. Respect permissions and preserve credits.
+- Prioritize iPhone Safari and Home Screen use, light and dark modes, and large streaks around 500 battles. Preserve scroll and selected views. Avoid automatic jumps, blocking browser alerts, background scrolling under dialogs and offscreen-only rendering of visible cards.
+- Use concise sentence case for actions. Keep compact portraits and investment badges without redundant labels. Use Grid for one pair, Grids otherwise, and Video. Mark required inputs with red asterisks and keep explanations below the fields.
+- Minimize token and resource costs. Inspect named functions and short excerpts, never print the embedded catalog or entire sheets. Reuse existing tools and tests. Avoid speculative builds and additional agents unless requested. Keep these docs updated when decisions change.
+
+## Publishing
 
 GitHub Pages serves the root of the `gh-pages` branch at https://occulydian.github.io/pokemas-gauntlet-planner/. The live app is a standalone HTML file served at both the project root and `planner.html`.
 
@@ -32,7 +44,7 @@ GitHub Pages serves the root of the `gh-pages` branch at https://occulydian.gith
 - Keep hidden lists collapsed and render labels only on expansion. Never delete saved teams or change ownership, allocations or community data when hiding. Include all lists in personal CSV backups, reset and undo.
 
 ## Compact team view
-- Use Expand all across the seven compact views. Missing preferences default to collapsed. Preserve legacy collapse flags in local storage and CSV where false means expanded. Individual row overrides are temporary and follow team objects. Collapsed rows omit portrait markup and keep Used and custom ordering available. Keep the new team editor expanded.
+- Use Expand all across the seven compact views. Missing preferences default to collapsed. Preserve legacy collapse flags in local storage and CSV where false means expanded. Individual row overrides are temporary and follow team objects. Collapsed rows omit portrait markup and keep Used and custom ordering available. New team and New saved team start expanded and collapse independently without losing their draft.
 - My Teams, Shared Teams, Save from plan, Load saved, Solos and Community Duo Clears use foldControls with independent collapsedLists defaults in local state and CSV. Keep collapsed rows portrait-free, solo arena names visible, and duo verification and attribution accessible.
 
 ## Gauntlet history and sharing
