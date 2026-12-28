@@ -393,9 +393,10 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 }
 .sourceArena h3{background:#155651;color:white;padding:8px 12px;border-radius:8px;margin:14px 0 4px}
 .sourceTeam{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px 3px}
-.sourceTeam .slot{min-width:0;padding:4px 0;min-height:0;background:transparent}
-.sourceTeam .face,.sourceTeam .vacant{width:min(60px,90%)}
-.sourceTeam .vacant{aspect-ratio:1;border-radius:9px}
+.sourceTeam .slot{--portrait-size:min(60px,90%);min-width:0;padding:4px 0;min-height:0;background:transparent}
+.sourceTeam .face{width:var(--portrait-size)}
+/* The straight portrait frame spans 107 of the 128 artwork pixels. */
+.sourceTeam .vacant{width:calc(var(--portrait-size) * 107 / 128);aspect-ratio:1;border-radius:6px}
 .sourceTeam .badge{top:0;left:0;z-index:1}
 #libraryFilters,#loadFilters{max-width:100%;min-height:42px}
 #loadFilters{width:100%;margin-left:0}
