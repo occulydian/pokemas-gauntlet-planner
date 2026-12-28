@@ -626,6 +626,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 @media(max-width:700px){#duoOptions{flex-direction:column;align-items:flex-start;gap:2px}}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}:is(.duo,.savedCard){padding:12px}}
+#shareDuo .shareActions{display:flex;align-items:center;gap:12px}
+#shareDuo .markUsed{margin:0;font-size:14px}
+#shareDuo .markUsed input{flex:none}
+#shareDuo .primary{flex:none}
 #shareDuo .linkHeading{display:flex;align-items:center;margin-top:10px}
 #shareDuo .linkHeading label{margin:0}
 .unverifiedOption{display:flex;align-items:center}
@@ -3247,8 +3251,6 @@ function shareDuo(t){
   const heading='<h2>Share clear · '+esc(t.boss)+'</h2>'
   if(!order.length||order.length>3||order.length!==t.keys.filter(Boolean).length)
     return openEditor(heading+'<p>Check the saved pairs before sharing.</p>')
-  const notice='<label class="markUsed"><input id="shareAuto" type="checkbox" '+(order.length===2?'':'checked disabled')+'> Auto battle</label>'+
-    (order.length===2?'':'<small>Only duos can be shared as manual clears.</small>')
   const units=order.map(({x})=>{
     if(x.species)return {key:x.key}
     const m=t.members?.[x.key]||{},v=ratingFor(x)
@@ -3276,16 +3278,17 @@ function shareDuo(t){
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
     linkField('grid',teamLinkLabel(t,'Grids'),t.Grids,500,'Use an HTTPS link to one of the following.<ul><li>A Brybry build</li><li>A PoMaTools team or sync grid</li></ul>')+
     '<div id="videoGroup">'+linkField('video','Video',t.Reference,250,'Use an HTTPS link to one of the following.<ul><li>A video on YouTube, NicoNico, or Bilibili</li><li>A post on X (Twitter) or r/PokemonMasters</li><li>A message in the Pokémon Masters Discord server</li></ul>')+
-    '</div>'+notice+
-    '<p><small>'+mark+' <span id="shareRequired" aria-live="polite"></span></small></p>'+
+    '</div>'+
+    '<p><small>'+mark+' Required</small></p>'+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
-    '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
+    '<div class="shareActions"><button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button>'+
+    '<label class="markUsed"><input id="shareAuto" type="checkbox" '+(order.length===2?'':'checked disabled')+'> Auto battle</label></div>'+
+    (order.length===2?'':'<small>Only duos can be shared as manual clears.</small>')+'</form>')
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button.primary')
   const autoBox=$('#shareAuto')
   autoBox.onchange=()=>{
     $('#videoGroup .requiredMark').hidden=autoBox.checked
     form.elements.video.required=!autoBox.checked
-    $('#shareRequired').textContent=autoBox.checked?'A grid link is required. Video is optional.':'Grid and video links are required.'
     message.textContent=''
   }
   autoBox.onchange()
