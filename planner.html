@@ -3603,7 +3603,7 @@ function showAutos(){
   if(autoError||autoLoading||!rows.length){
     const info=document.createElement('p')
     info.className='duoEmpty'
-    info.textContent=autoError?'Could not refresh auto clears.':autoLoading?'Loading auto clears…':autoRows.length?'No matching autos.':'No auto-battle clears yet. Share a saved team for reward farming using Auto battle. No video is required.'
+    info.textContent=autoError?'Could not refresh auto clears.':autoLoading?'Loading auto clears…':autoRows.length?'No matching autos.':'There are no auto battle clears yet.'
     list.append(info)
   }
   let shown=0
