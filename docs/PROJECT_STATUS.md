@@ -4,12 +4,14 @@
 
 ## Working features
 
-- Edit roster manages local sync pair investments and Eggmon roles. Start empty, keep the current catalog, or import from Sync Pairs Tracker. Team edits update ownership and investment only when “Also update my roster” is selected. Reimports replace the selected roster after confirmation. Export CSV backs up both rosters.
+- The team picker filters the full catalog and loads 48 entries at a time. Saved-team writes and visibility updates require a successful local save. Replacing a hidden team makes it visible again.
+
+- Edit roster manages local sync pair investments and Eggmon roles. Start empty, keep the current catalog, or import from Sync Pairs Tracker. Team edits update ownership and investment only when “Also update my roster” is selected. Reimports replace the selected roster after confirmation. Export backup CSV backs up both rosters. Export teams CSV shares battles and their notes without the rosters.
 
 - Manual planning across up to three arenas, target order, swaps, custom sorting, ownership and allocation filters, completion tracking, notes, links and optional Commander.
 - Independent My Teams builder, Save from plan, shared CSV preview, streak history, recovery, CSV backup and transparent streak PNG export in optional groups of 50.
 - Tracker sync pairs and Eggmon imports, catalog fallback, arena reference and gauge viewer. The Companion intentionally leaves collection management to Tracker.
-- Community Solos and Duos support filtering, hiding, planning and saving. The source investment stays in Notes while portraits follow the roster. Autos is a separate searchable reward-farming list.
+- Community Solos and Duos support filtering, hiding, planning and saving. The source investment stays in Notes while portraits follow the roster. Autos shares the compact team layout with Duos and has its own Expand all preference, arena and consistency filters.
 - Submission and report forms place required-field guidance below inputs. Auto battle sits below Video. Manual sharing is duo-only. Autos allow one to three pairs and require a consistency rating. No rating is preselected. The Autos list can filter by rating.
 
 ## Next checks
