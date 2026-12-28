@@ -626,10 +626,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 @media(max-width:700px){#duoOptions{flex-direction:column;align-items:flex-start;gap:2px}}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}:is(.duo,.savedCard){padding:12px}}
-#shareDuo .shareActions{display:flex;align-items:center;gap:12px}
+#shareDuo .shareActions{display:flex;align-items:center;gap:8px}
 #shareDuo .markUsed{margin:0;font-size:14px}
 #shareDuo .markUsed input{flex:none}
-#shareDuo .primary{flex:none}
+#shareDuo .primary{flex:none;margin-top:0;padding-inline:8px}
 #shareDuo .linkHeading{display:flex;align-items:center;margin-top:10px}
 #shareDuo .linkHeading label{margin:0}
 .unverifiedOption{display:flex;align-items:center}
@@ -3273,7 +3273,6 @@ function shareDuo(t){
       esc(displayLink(clearLink(normalizeTeamLink(value||''),kind)))+'">'
   }
   openEditor(heading+'<form id="shareDuo">'+
-    '<p>This team, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
     '<div class="shareSummary">'+summary+'</div>'+
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
     linkField('grid',teamLinkLabel(t,'Grids'),t.Grids,500,'Use an HTTPS link to one of the following.<ul><li>A Brybry build</li><li>A PoMaTools team or sync grid</li></ul>')+
