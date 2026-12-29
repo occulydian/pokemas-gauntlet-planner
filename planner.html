@@ -5137,14 +5137,14 @@ function streakWorkbook(entry,player){
     const teams=entry.teams.filter(t=>t.boss===boss)
     const cleared=teams.filter(t=>t.status===2)
     const sizes=targets.map(size=>cleared.filter(t=>t.keys.filter(Boolean).length===size).length)
-    return {boss,teams,done:cleared.length,sizes}
+    return {boss,teams:cleared.concat(teams.filter(t=>t.status!==2)),done:cleared.length,sizes}
   })
   const done=groups.reduce((n,g)=>n+g.done,0)
   row(34,[[entry.gauntletTitle,heading,5],
     [done+' cleared   ·   '+(entry.teams.length-done)+' planned   ·   '+entry.teams.length+' total',style(navy,white,'center',true,12),5],
     [player?'Trainer   ·   '+player:'Legendary Gauntlet',byline,5]])
   const legend=style('EDF5F4',navy)
-  row(21,[['Green = cleared     ·     White = planned     ·     Notes on Target 1',legend,5],
+  row(21,[['Green = cleared     ·     White = planned     ·     Notes on Video or Grids',legend,5],
     ['5+2 = move level 5 with Superawakening 2     ·     EX R = EX Role unlocked',legend,5],
     ['Solo, duo and trio counts include cleared battles only.',legend,5]])
 
@@ -5168,7 +5168,6 @@ function streakWorkbook(entry,player){
         }
         const cleared=t.status===2,bg=cleared?'DFF4E8':white
         const center=style(bg),vacant=style(cleared?'D5EAE3':'E9EFF0')
-        if(t.note?.trim())notes.push({col:cells.length,row:n,text:t.note})
         for(const rank of targets){
           const key=t.keys[t.targets.indexOf(rank)],x=byKey.get(key)
           if(!key){cells.push(['',vacant]);continue}
@@ -5179,6 +5178,7 @@ function streakWorkbook(entry,player){
           lines=Math.max(lines,1+Math.ceil(name.length/17))
           cells.push([name,center,1,investment])
         }
+        if(t.note?.trim())notes.push({col:cells.length+(validTeamLink(t.Reference||"")?1:0),row:n,text:t.note})
         for(const field of linkNames){
           const url=t[field]||''
           if(!validTeamLink(url)){cells.push([url,center]);continue}
