@@ -4,6 +4,8 @@
 
 ## Working features
 
+- Teams → Export → Share streak (.xlsx) creates one worksheet for viewing in Excel or Google Sheets. It includes the trainer name, planned and completed battles, links and notes. The existing CSV formats still handle planner imports and backups.
+
 - The team picker filters the full catalog and loads 48 entries at a time. Saved-team writes and visibility updates require a successful local save. Replacing a hidden team makes it visible again.
 
 - Edit roster manages local sync pair investments and Eggmon roles. Start empty, keep the current catalog, or import from Sync Pairs Tracker. Team edits update ownership and investment only when “Also update my roster” is selected. Reimports replace the selected roster after confirmation. Export backup CSV backs up both rosters. Export teams CSV shares battles and their notes without the rosters.

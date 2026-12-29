@@ -1000,14 +1000,17 @@ function recoveryControls(){
     (undo?'<button id="undo">'+(reset?'Undo reset':'Undo deletion')+'</button>':'')
   const actions=tab===3?
     '<div class="recovery teamActions">'+
-      '<details><summary>Export</summary><div><button id="sharePlan">Export teams CSV</button>'+backup+'<button id="streakPNG">Streak PNG</button></div></details>'+
+      '<details><summary>Export</summary><div><button id="shareStreak">Share streak (.xlsx)</button><button id="sharePlan">Export teams CSV</button>'+backup+'<button id="streakPNG">Streak PNG</button></div></details>'+
       '<details><summary>Restore</summary><div>'+restoreControls+'</div></details><button id="resetGauntlet">Reset streak</button>':
     '<div class="recovery">'+backup+restoreControls
   panel.insertAdjacentHTML('beforeend',actions+
     '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>Select Add team before leaving the page to keep a new team. The backup CSV includes both rosters, battles, Saved Teams, notes and rotation. Keep it private. To share just your battles and their notes, use Export teams CSV in Teams.</small>')
   if($('#restorePoint'))$('#restorePoint').onclick=()=>recover('backup')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
-  if(tab===3)$('#streakPNG').onclick=exportStreak
+  if(tab===3){
+    $('#shareStreak').onclick=shareStreak
+    $('#streakPNG').onclick=exportStreak
+  }
   if(tab===3)$('#resetGauntlet').onclick=resetGauntlet
   $('#backup').onclick=exportPlan
   if(tab===3)$('#sharePlan').onclick=()=>{
@@ -5055,6 +5058,171 @@ async function streakImage(columns,part,pages,valid,groups){
     canvas.width=canvas.height=0
   }
 }
+// Small, uncompressed ZIP for the standalone offline workbook. All parts are UTF-8 XML.
+function workbookZip(parts){
+  const encode=new TextEncoder(),files=[],directory=[]
+  const crcTable=Uint32Array.from({length:256},(_,n)=>{
+    for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0)
+    return n
+  })
+  const u16=n=>[n&255,n>>>8&255]
+  const u32=n=>[...u16(n),...u16(n>>>16)]
+  let offset=0
+  for(const [path,xml] of Object.entries(parts)){
+    const name=encode.encode(path),data=encode.encode(xml)
+    let crc=0xffffffff
+    for(const b of data)crc=crcTable[(crc^b)&255]^(crc>>>8)
+    const fields=[...u16(20),...u16(0),...u16(0),...u16(0),...u16(33),...u32(~crc),
+      ...u32(data.length),...u32(data.length),...u16(name.length),...u16(0)]
+    const header=Uint8Array.from([...u32(0x04034b50),...fields,...name])
+    files.push(header,data)
+    directory.push(Uint8Array.from([...u32(0x02014b50),...u16(20),...fields,
+      ...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...name]))
+    offset+=header.length+data.length
+  }
+  const count=directory.length,size=directory.reduce((n,d)=>n+d.length,0)
+  const end=Uint8Array.from([...u32(0x06054b50),...u16(0),...u16(0),...u16(count),
+    ...u16(count),...u32(size),...u32(offset),...u16(0)])
+  return new Blob([...files,...directory,end])
+}
+
+function streakWorkbook(entry,player){
+  const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+  const pkg='http://schemas.openxmlformats.org/package/2006'
+  const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.'
+  const xml=value=>esc(String(value).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,''))
+  const relationships=items=>'<Relationships xmlns="'+pkg+'/relationships">'+items.map(([type,path],i)=>
+    '<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/'+type+'" Target="'+xml(path)+'"'+
+    (type==='hyperlink'?' TargetMode="External"':'')+'/>').join('')+'</Relationships>'
+
+  const fonts=[],fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],formats=[]
+  function register(items,item){
+    const i=items.indexOf(item)
+    return i<0?items.push(item)-1:i
+  }
+  function style(bg,color='193C39',align='center',bold=false,size=10,link=false){
+    const font=register(fonts,'<font>'+(bold?'<b/>':'')+(link?'<u/>':'')+'<sz val="'+size+'"/><color rgb="FF'+color+'"/><name val="Calibri"/></font>')
+    const fill=bg?register(fills,'<fill><patternFill patternType="solid"><fgColor rgb="FF'+bg+'"/><bgColor indexed="64"/></patternFill></fill>'):0
+    return register(formats,'<xf numFmtId="0" fontId="'+font+'" fillId="'+fill+'" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">'+
+      '<alignment horizontal="'+align+'" vertical="center" wrapText="1"'+(align==='left'?' indent="1"':'')+'/></xf>')
+  }
+  style(null,'193C39','general',false,11)
+  const navy='123B40',white='FFFFFF'
+  const heading=style(navy,white,'left',true,16),byline=style(navy,'BFEAE0','left',true,11)
+  const header=style('28535A',white,'center',true),total=style('C6E9DD',navy,'center',true,11)
+  const summary=style('EDF5F4',navy,'center',true,11),legend=style('EDF5F4','365956','left')
+  const vacant=style('E9EFF0'),colors=['147563','395D9B','815388','925122']
+  const rows=[],merges=[],links=[],external=[]
+  const ref=(col,row)=>String.fromCharCode(65+col)+row
+  function row(height,cells){
+    const n=rows.length+1
+    let column=0
+    const body=cells.map(([value,fmt,span=1,formula])=>{
+      const addr=ref(column,n)
+      column+=span
+      if(span>1)merges.push(addr+':'+ref(column-1,n))
+      const start='<c r="'+addr+'" s="'+fmt+'"'
+      if(typeof value==='number')return start+'>'+(formula?'<f>'+xml(formula)+'</f>':'')+'<v>'+value+'</v></c>'
+      if(!value)return start+'/>'
+      // Inline strings keep user-entered names and notes literal, including leading "=".
+      return start+' t="inlineStr"><is><t xml:space="preserve">'+xml(value)+'</t></is></c>'
+    }).join('')
+    rows.push('<row r="'+n+'" ht="'+height+'" customHeight="1">'+body+'</row>')
+  }
+  const arenas=[...new Set([...entry.rotation.filter(b=>b!=='Unassigned'),...entry.teams.map(t=>t.boss)])]
+  const groups=arenas.map((boss,i)=>({boss,color:colors[i%colors.length],teams:entry.teams.filter(t=>t.boss===boss)}))
+  const tints=['D3EEE6','DDE9FB','F2E2F5','F9E9D9']
+  const headings=groups.length+4
+  let section=headings+1
+  const totals=Array(6).fill(0)
+  const hints=['Solo, duo and trio counts include clears only.','5+2 means move level 5 with Superawakening 2.','EX R means EX with the EX Role unlocked.']
+  row(34,[[entry.gauntletTitle,heading,8],[player?'Trainer   ·   '+player:'Legendary Gauntlet',byline,3]])
+  row(22,[['Arena',header,2],...['Cleared','Planned','Total','Solos','Duos','Trios'].map(v=>[v,header]),['Reading the streak',header,3]])
+  for(const [i,{boss,teams}] of groups.entries()){
+    const cleared=teams.filter(t=>t.status===2)
+    const counts=[cleared.length,teams.length-cleared.length,teams.length,...targets.map(size=>cleared.filter(t=>t.keys.filter(Boolean).length===size).length)]
+    const range=c=>'$'+c+(section+1)+':$'+c+(section+teams.length)
+    const status=range('B'),second=range('E'),third=range('G')
+    const formulas=[
+      `COUNTIF(${status},"Cleared")`,`COUNTIF(${status},"Planned")`,`SUM(C${i+3}:D${i+3})`,
+      `COUNTIFS(${status},"Cleared",${second},"")`,
+      `COUNTIFS(${status},"Cleared",${second},"<>",${third},"")`,
+      `COUNTIFS(${status},"Cleared",${third},"<>")`
+    ]
+    links.push('<hyperlink ref="A'+(i+3)+'" location="Streak!A'+section+'"/>')
+    row(23,[[boss,style(tints[i%tints.length],'145F93','left',true,10,true),2],...counts.map((v,j)=>{
+      totals[j]+=v
+      return [v,summary,1,teams.length?formulas[j]:null]
+    }),[hints[i]||'',legend,3]])
+    section+=teams.length+1
+  }
+  row(25,[['All arenas',total,2],...totals.map((v,j)=>[v,total,1,'SUM('+ref(j+2,3)+':'+ref(j+2,groups.length+2)+')']),['Green rows are cleared battles.',total,3]])
+  row(25,['#','Status','Target 1','Invest.','Target 2','Invest.','Target 3','Invest.','Grids','Video','Notes'].map(v=>[v,header]))
+  let number=0
+  for(const {boss,color,teams} of groups){
+    const band=style(color,white,'left',true,12)
+    row(26,[[boss+(teams.length?'':'   ·   No battles'),band,11]])
+    for(const t of teams){
+      const n=rows.length+1,done=t.status===2,bg=done?'DFF4E8':white
+      const center=style(bg),left=style(bg,'193C39','left')
+      const cells=[[++number,center],[done?'Cleared':'Planned',style(bg,done?'116345':'586D79','center',true)]]
+      let lines=2
+      for(const rank of targets){
+        const key=t.keys[t.targets.indexOf(rank)],x=byKey.get(key)
+        if(!key){cells.push(['',vacant],['',vacant]);continue}
+        const m=t.members[key]||{},level=Number(m.level)
+        const move=level>5?'5+'+(level-5):level||'?'
+        const investment=x?.species?x.role:[move,m.ex?'EX':'',m.exr?'R':''].filter(Boolean).join(' ')
+        const name=x?.species||x?.name||key
+        lines=Math.max(lines,Math.ceil(name.length/19))
+        cells.push([name,left],[investment,center])
+      }
+      for(const field of linkNames){
+        const url=t[field]||''
+        if(!validTeamLink(url)){cells.push([url,center]);continue}
+        const id=external.push(['hyperlink',url])
+        links.push('<hyperlink ref="'+ref(cells.length,n)+'" r:id="rId'+id+'"/>')
+        cells.push([teamLinkLabel(t,field),style(bg,'145F93','center',true,10,true)])
+      }
+      const note=t.note||''
+      lines=Math.max(lines,note.split(/\r?\n/).reduce((a,v)=>a+Math.max(1,Math.ceil(v.length/36)),0))
+      cells.push([note,left])
+      row(Math.min(405,lines*15+6),cells)
+    }
+  }
+  const widths=[6,13,26,12,26,12,26,12,9,9,46]
+  const cols=widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')
+  const frozen=headings<=7?headings:1
+  const sheet='<worksheet xmlns="'+ns+'" xmlns:r="'+rel+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:K'+rows.length+'"/>'+
+    '<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="'+frozen+'" topLeftCell="A'+(frozen+1)+'" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
+    '<cols>'+cols+'</cols><sheetData>'+rows.join('')+'</sheetData><mergeCells count="'+merges.length+'">'+merges.map(m=>'<mergeCell ref="'+m+'"/>').join('')+
+    '</mergeCells><hyperlinks>'+links.join('')+'</hyperlinks>'+
+    '<pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>'+
+    '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>'
+  const group=(tag,items)=>'<'+tag+' count="'+items.length+'">'+items.join('')+'</'+tag+'>'
+  const styles='<styleSheet xmlns="'+ns+'">'+group('fonts',fonts)+group('fills',fills)+group('borders',['<border/>'])+
+    group('cellStyleXfs',['<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>'])+group('cellXfs',formats)+
+    group('cellStyles',['<cellStyle name="Normal" xfId="0" builtinId="0"/>'])+'</styleSheet>'
+  return workbookZip({
+    '[Content_Types].xml':'<Types xmlns="'+pkg+'/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+      '<Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="'+mime+'sheet.main+xml"/>'+
+      '<Override PartName="/xl/styles.xml" ContentType="'+mime+'styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+mime+'worksheet+xml"/></Types>',
+    '_rels/.rels':relationships([['officeDocument','xl/workbook.xml']]),
+    'xl/workbook.xml':'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><sheets><sheet name="Streak" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':relationships([['worksheet','worksheets/sheet1.xml'],['styles','styles.xml']]),
+    'xl/styles.xml':styles,
+    'xl/worksheets/sheet1.xml':sheet,
+    'xl/worksheets/_rels/sheet1.xml.rels':relationships(external)
+  })
+}
+function shareStreak(){
+  const entry=currentSnapshot()
+  if(!entry)return notify('Add a team before sharing.')
+  const filename=entry.gauntletTitle.replace(/[^\p{L}\p{N} ._-]/gu,'_').trim()||'Gauntlet'
+  download('xlsx',streakWorkbook(entry,state.playerName),filename+'-Streak')
+}
+
 function exportStreak(){
   const entries=state.teams.map((t,i)=>({t,i,size:t.keys.filter(Boolean).length})).filter(e=>e.size).sort(compareTeams)
   const arenas=[...new Set(state.rotation)].filter(b=>b!=='Unassigned')
@@ -5172,7 +5340,9 @@ function writePlanCSV(plan,filename){
 }
 function download(ext,data,name='gauntlet-plan'){
   const link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob([data],{type:ext==='csv'?'text/csv;charset=utf-8':'application/json'}))
+  const type=ext==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
+    ext==='csv'?'text/csv;charset=utf-8':'application/json'
+  link.href=URL.createObjectURL(new Blob([data],{type}))
   link.download=name+'.'+ext;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 
