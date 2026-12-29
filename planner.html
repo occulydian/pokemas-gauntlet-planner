@@ -98,7 +98,7 @@ html:has(dialog[open],#mainMenu[open]){overflow:hidden;overscroll-behavior:none}
 dialog,.menuPanel{overscroll-behavior:contain}
 dialog{color:inherit;border:2px solid var(--muted);border-radius:18px;width:min(650px,94vw);max-height:87dvh;padding:26px}
 dialog::backdrop{background:#092f32a8}
-#close{float:right;padding:2px 11px;font-size:24px;position:sticky;top:0;z-index:2}
+#close,#closeFiles{float:right;padding:2px 11px;font-size:24px;position:sticky;top:0;z-index:2}
 /* Keep picker controls out of the scrolling list's stacking context. */
 dialog:has(.pickerBody){overflow:hidden}
 dialog:has(.pickerBody) #close{position:absolute;top:16px;right:18px;z-index:1;width:44px;height:44px;padding:0}
@@ -576,10 +576,14 @@ dialog,textarea{background:var(--surface)}
 #mainMenu summary{cursor:pointer;list-style:none;padding:8px 12px;border:1px solid currentColor;border-radius:10px;font-size:15px}
 #mainMenu summary::-webkit-details-marker{display:none}
 .menuPanel{max-height:calc(100dvh - 80px);overflow:auto;position:absolute;right:0;top:calc(100% + 6px);width:min(300px,90vw);padding:14px;background:var(--surface);color:var(--text);border-radius:14px;border:1px solid var(--line);box-shadow:0 8px 24px #0003;z-index:50}
-.menuPanel .imports{display:grid;grid-template-columns:1fr;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.menuPanel #credits{width:100%;margin-top:6px}
-.menuPanel .imports>*{width:100%;margin:0}
-.menuPanel #settings,.menuPanel #importBtn{width:100%}
+.menuPanel>button{width:100%}
+.menuPanel>button+button{margin-top:6px}
+#filesDialog h2{margin:0 40px 12px 0}
+#filesDialog h3{margin:16px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+#filesDialog p{font-size:14px;line-height:1.45;margin:8px 0}
+.fileActions{display:flex;flex-wrap:wrap;gap:8px}
+.fileActions button,#filesDialog .imports>*{flex:1 1 145px;min-height:44px;margin:0}
+@media(max-width:420px){#filesDialog{padding:16px}}
 #sourceFilter{width:100%;margin-left:0}
 .saveSource{margin-top:0;min-height:44px}
 .dragTeam{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;font-size:22px;padding:3px 9px}
@@ -683,7 +687,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
 <details id="mainMenu"><summary>☰ Menu</summary><div class="menuPanel">
-<div class="imports"><label for="importKind">Import roster</label><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button id="importBtn">Import from Tracker</button><button id="allRoster" hidden>Use all</button></div>
+<button id="openFiles" aria-haspopup="dialog">Import / Export</button>
 <button id="settings" aria-haspopup="dialog">Settings</button>
 <button id="credits" aria-haspopup="dialog">Credits and info</button>
 </div></details><input hidden id="file" type="file" accept=".txt,.json"></div></header>
@@ -748,6 +752,20 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <p>Tracker and team selections stay in this browser <button id="forget">Clear local data</button></p></footer>
 </main>
 <dialog><button id="close" aria-label="Close">×</button><article></article></dialog>
+<dialog id="filesDialog" aria-labelledby="filesTitle">
+<button id="closeFiles" aria-label="Close">×</button>
+<h2 id="filesTitle">Import / Export</h2>
+<h3>Planner backup</h3>
+<div class="fileActions"><button id="backup">Export backup CSV</button><button id="restore">Restore backup CSV</button></div>
+<p>Keep this file private. It includes both rosters, the active streak, Saved Teams, notes and rotation. Export archived streaks separately from History.</p>
+<h3>Active streak</h3>
+<div class="fileActions"><button id="fileShare">Share streak (.xlsx)</button><button id="fileImport">Import streak (.xlsx)</button><button id="filePNG">Streak PNG</button></div>
+<p>Importing replaces the active streak after confirmation. To browse another player’s teams, use Saved Teams → View Shared.</p>
+<h3>Import roster</h3>
+<div class="imports"><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button id="importBtn">Import from Tracker</button><button id="allRoster" hidden>Use all</button></div>
+</dialog>
+<input type="file" accept=".csv,.json" hidden id="planFile">
+<input type="file" hidden accept=".xlsx" id="streakFile">
 <dialog id="confirmation" aria-labelledby="question">
   <p id="question"></p>
   <label class="themeControl" id="archiveOption" hidden><input type="checkbox" id="archiveOnReset">Save to history before resetting</label>
@@ -994,26 +1012,24 @@ function recoveryControls(){
     panel.replaceChildren()
   }
   const reset=undo?.reason==='gauntlet reset'
-  const restoreControls='<button id="restore">Restore backup CSV</button>'+recoveryAction+
+  const restoreControls='<button id="restoreShortcut">Restore backup CSV</button>'+recoveryAction+
     (undo?'<button id="undo">'+(reset?'Undo reset':'Undo deletion')+'</button>':'')
   const actions=tab===3?
     '<div class="recovery teamActions">'+
       '<details><summary>Export</summary><div><button id="shareStreak">Share streak (.xlsx)</button><button id="streakPNG">Streak PNG</button></div></details>'+
-      '<details><summary>Restore</summary><div><button id="importStreak">Import streak (.xlsx)</button><input type="file" id="streakFile" hidden accept=".xlsx">'+restoreControls+'</div></details><button id="resetGauntlet">Reset streak</button>':
+      '<details><summary>Restore</summary><div><button id="importStreak">Import streak (.xlsx)</button>'+restoreControls+'</div></details><button id="resetGauntlet">Reset streak</button>':
     '<div class="recovery">'+restoreControls
   panel.insertAdjacentHTML('beforeend',actions+
-    '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>Select Add team before leaving the page to keep a new team. Export a private backup CSV from Menu → Settings. To share just your battles and their notes, use Share streak (.xlsx) in Teams. To edit a streak, keep the sheet tabs and headers. Copy formatting from a cleared or planned team to change status and text color together. The first occupied pair controls status. Keep the pair name and investment on separate lines.</small>')
+    '</div><small>Select Add team before leaving the page to keep a new team. Export a private backup CSV from Menu → Import / Export. To share just your battles and their notes, use Share streak (.xlsx) in Teams. To edit a streak, keep the sheet tabs and headers. Copy formatting from a cleared or planned team to change status and text color together. The first occupied pair controls status. Keep the pair name and investment on separate lines.</small>')
   if($('#restorePoint'))$('#restorePoint').onclick=()=>recover('backup')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
   if(tab===3){
     $('#shareStreak').onclick=()=>shareStreak()
     $('#importStreak').onclick=()=>$('#streakFile').click()
-    $('#streakFile').onchange=importStreak
     $('#streakPNG').onclick=exportStreak
   }
   if(tab===3)$('#resetGauntlet').onclick=resetGauntlet
-  $('#restore').onclick=()=>$('#planFile').click()
-  $('#planFile').onchange=restore
+  $('#restoreShortcut').onclick=()=>$('#planFile').click()
 }
 
 function storageWarning(message){
@@ -1204,7 +1220,7 @@ function manageRoster(egg,adding=false,query='',depth=0){
   const catalogRows=egg?catalog.eggs:catalog.pairs
   if(!state[kind]){
     openEditor('<h2>Start a roster</h2><p>All '+label+' are currently available. Keep them all or start empty and add only what you own. Teams stay in place, including pairs outside your roster.</p>'+
-      '<p>You can also import a collection from Sync Pairs Tracker. Local edits stay in this browser. Use Menu → Settings → Export backup CSV to back them up.</p>'+
+      '<p>You can also import a collection from Sync Pairs Tracker. Local edits stay in this browser. Use Menu → Import / Export → Export backup CSV to back them up.</p>'+
       '<div class="savedActions"><button id="keepRoster">Keep all</button><button id="emptyRoster">Start empty</button></div>')
     function start(empty){
       if(!checkpoint('starting a roster'))return
@@ -1289,7 +1305,7 @@ function editOwnership(x,back){
     '<label>Move level <select id="ownedLevel">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+levelLabel(i+1)+'</option>').join('')+'</select></label>'+
     (canEX?'<label><input type="checkbox" id="ownedEX"> EX</label>':'')+
     (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':''))+
-    '<p>Changes stay in this browser. Use Menu → Settings → Export backup CSV to back up your roster.</p>'+
+    '<p>Changes stay in this browser. Use Menu → Import / Export → Export backup CSV to back up your roster.</p>'+
     '<div class="savedActions"><button id="ownedBack">Back</button>'+
     (owned?'<button id="ownedRemove">Remove</button>':'')+
     (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>')
@@ -1344,8 +1360,26 @@ document.addEventListener('keydown',e=>{
   if(menu.open&&e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}
 })
 $('#settings').onclick=()=>{menu.open=false;settings()}
-$('#allRoster').addEventListener('click',()=>menu.open=false)
-$('#importBtn').onclick=()=>{menu.open=false;$('#file').click()}
+const filesDialog=$('#filesDialog')
+$('#openFiles').onclick=()=>{
+  menu.open=false
+  syncImportControls()
+  filesDialog.showModal()
+  filesDialog.scrollTop=0
+}
+$('#closeFiles').onclick=()=>filesDialog.close()
+$('#backup').onclick=exportPlan
+$('#restore').onclick=()=>$('#planFile').click()
+$('#fileImport').onclick=()=>$('#streakFile').click()
+$('#fileShare').onclick=()=>{filesDialog.close();shareStreak()}
+$('#filePNG').onclick=()=>{filesDialog.close();exportStreak()}
+$('#planFile').onchange=restore
+$('#streakFile').onchange=importStreak
+$('#allRoster').addEventListener('click',()=>filesDialog.close())
+$('#importBtn').onclick=()=>$('#file').click()
+for(const input of [$('#file'),$('#planFile'),$('#streakFile')]){
+  input.addEventListener('change',()=>filesDialog.close(),true)
+}
 $('#file').onchange=async e=>{
   const kind=$('#importKind').value,egg=kind==='eggRoster'
   try{
@@ -3389,11 +3423,8 @@ function settings(){
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<p id="settingsMessage" role="status"></p>'+
-    '<h3>Planner backup</h3><button type="button" id="backup">Export backup CSV</button>'+
-    '<p>Keep this file private. It includes both rosters, the active streak, Saved Teams, notes and rotation. Export archived streaks separately from History.</p>'+
     '<h3>Tracker Catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
     '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Use Edit roster for individual changes or import a Sync Pairs Tracker export.</p>')
-  $('#backup').onclick=exportPlan
   const playerName=$('#playerName'),info=$('#nameInfo'),hint=info.textContent
   playerName.value=state.playerName||''
   playerName.oninput=()=>{
