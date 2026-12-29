@@ -80,3 +80,5 @@
 #confirmation{width:min(420px,92vw);overflow-wrap:anywhere}
 #confirmation.deleting{border:2px solid var(--danger);box-shadow:0 8px 28px #0005}
 #confirmation p{margin-top:0}
+#savedUsage{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+#unplannedOnly{width:19px;height:19px;margin:0;accent-color:var(--link)}

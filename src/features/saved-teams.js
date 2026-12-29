@@ -55,6 +55,13 @@ function savedTeams(){
   const refresh=()=>displaySaved($('#list'),$('#search'))
   if(!$('#libraryFilters')){
     $('#tools').insertAdjacentHTML('beforeend','<select id="libraryFilters" aria-label="Filter saved teams by arena"></select>')
+    $('#tools').insertAdjacentHTML('beforeend','<label id="savedUsage"><input type="checkbox" id="unplannedOnly"> Unplanned only</label>')
+    const filter=$('#unplannedOnly')
+    try{filter.checked=sessionStorage.getItem('savedUnplanned')==='1'}catch{}
+    filter.onchange=()=>{
+      try{sessionStorage.setItem('savedUnplanned',filter.checked?'1':'0')}catch{}
+      refresh()
+    }
     arenaFilters($('#libraryFilters'),refresh)
   }else refresh()
 }

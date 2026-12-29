@@ -62,6 +62,7 @@ function selectLibrary(shared){
   viewingShared=shared
   rememberView()
   $('#libraryFilters')?.remove()
+  $('#savedUsage')?.remove()
   $('#search').value=''
   render()
 }

@@ -10,6 +10,7 @@ function rememberView(){
 function switchTab(i){
   if(tab===5&&i!==5)pauseGauge()
   $('#libraryFilters')?.remove()
+  $('#savedUsage')?.remove()
   tab=i
   const community=communityViews.includes(i)
   if(community)communityTab=i

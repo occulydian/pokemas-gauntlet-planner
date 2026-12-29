@@ -119,6 +119,18 @@ def exercise(browser, route, width, directory):
       return document.querySelectorAll('#list .myTeam').length
     }""")
     assert 0 < initial < 120
+    page.check("#unplannedOnly")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.evaluate("save()")
+    page.reload()
+    assert page.is_checked("#unplannedOnly")
+    page.select_option("#libraryFilters", "Tornadus")
+    assert page.evaluate("""() => {
+      const names=document.querySelector('#list').innerText
+      return catalog.pairs.slice(0,3).every(x=>!names.includes(x.name)) &&
+        names.includes(catalog.pairs[3].name)
+    }""")
+    page.uncheck("#unplannedOnly")
     assert not page.is_visible("#runStats")
     page.select_option("#libraryFilters", "Azelf")
     cards = page.locator("#list .myTeam")

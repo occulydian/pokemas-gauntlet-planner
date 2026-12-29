@@ -40,7 +40,10 @@ function displaySaved(container,search,into){
   const hidden=hiddenControls(container,'hiddenTeams','teams',()=>displaySaved(container,search,into))
   const arena=$(into?'#loadFilters':'#libraryFilters').value
   const terms=communityText(search.value.trim()).split(/\s+/).filter(Boolean)
+  const taken=assignments(into)
+  const unplanned=!into&&$('#unplannedOnly').checked
   const rows=state.library.filter(t=>{
+    if(unplanned&&t.keys.some(key=>key&&taken.has(allocationId(byKey.get(key)))))return false
     if(arena==='rotation'?!state.rotation.includes(t.boss):arena&&arena!==t.boss)return false
     if(hidden.ids.size&&hidden.ids.has(savedId(t)))return false
     if(!terms.length)return true
@@ -49,14 +52,13 @@ function displaySaved(container,search,into){
   })
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
   // Keep the mounted depth on edit, hide or delete, but reset it on a new search.
-  const filter=JSON.stringify([arena,terms])
+  const filter=JSON.stringify([arena,terms,unplanned])
   const depth=container.querySelector('.foldControl')?.dataset.filter===filter?
     container.querySelectorAll('.savedCard').length:0
   container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
   hidden.mount()
   const bind=foldControls(container,into?'load':'saved')
   container.querySelector('.foldControl').dataset.filter=filter
-  const taken=assignments(into)
   mountSavedRows(container,rows,(card,t)=>{
     if(!into)card.classList.add('myTeam','teamCard')
     foldTeam(bind,card,t,el=>{
