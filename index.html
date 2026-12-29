@@ -261,7 +261,7 @@ article>.face{width:64px;height:64px}
 .levelPicker .moveBadge{position:relative;bottom:auto;width:30px}
 #levelOptions:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:10px}
 #levelOptions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:4px}
-#levelOptions button:last-child{grid-column:1/-1}
+#levelOptions button[value=""]{grid-column:1/-1}
 #levelOptions [aria-pressed=true]{background:var(--soft);border-color:var(--link);box-shadow:inset 0 0 0 1px var(--link)}
 
 #trackerIntro{margin-top:14px;padding:10px 14px;background:var(--soft);border-radius:10px;font-size:14px}
@@ -276,6 +276,7 @@ article>.face{width:64px;height:64px}
 @media(max-width:650px){
   #tools select{flex:1;min-width:0;padding-inline:8px}
 }
+#refreshSummary{white-space:pre-line}
 .slotBox{position:relative;min-width:0}
 .slotBox .slot{width:100%;height:100%;padding:0}
 .slotBox .slot:not(.vacant){justify-content:flex-end}
@@ -2506,21 +2507,54 @@ function attachQuickLinks(el,edit){
     }
   })
 }
+// A roster refresh copies current values once. Missing pairs keep their recorded investment.
+function savedRosterInvestment(key){
+  const v=state.roster?.[key]
+  if(!v||!byKey.get(key)?.data)return null
+  return {level:String(v.level),ex:v.stars===6,exr:Boolean(v.role)}
+}
+function replaceSavedTeam(original,copy){
+  const index=state.library.indexOf(original)
+  if(index<0||!checkpoint('saved team replacement'))return false
+  const library=state.library.slice()
+  library[index]=copy
+  if(!commitPlan({library}))return false
+  modal.close()
+  render()
+  return true
+}
 function saveToLibrary(t,existing=false,source="editor"){
   if(!t.keys.some(Boolean))return
   const title=existing?t.title:t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')
   if(source!=="editor")return commit(structuredClone(t))
+  const rosterKeys=existing?t.keys.filter(key=>key&&byKey.get(key)?.data):[]
+  const available=new Map(rosterKeys.map(key=>[key,savedRosterInvestment(key)]).filter(([,m])=>m))
+  let refresh=false
   openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2><p>'+esc(savedSummary(t))+'</p>'+
     '<form>'+
+    (rosterKeys.length?'<button type="button" id="refreshSaved" '+(available.size?'':'disabled')+'>Update from roster</button>'+
+      '<p id="refreshSummary" role="status">'+(available.size?'Only pairs in your roster will be updated when you save.':'No matching roster investments available.')+'</p>':'')+
     linkFields(t,'saved')+
     '<label>Notes<textarea maxlength="500" id="savedNote">'+esc(t.note||'')+'</textarea></label>'+
     '<button class="primary">Save team</button></form>')
   attachFields()
+  const update=$('#refreshSaved')
+  if(update)update.onclick=()=>{
+    refresh=true
+    update.disabled=true
+    $('#refreshSummary').textContent=rosterKeys.map(key=>{
+      const m=available.get(key)
+      const value=m?[levelLabel(m.level),m.ex?'EX':'',m.exr?'EX Role':''].filter(Boolean).join(' · '):'Unchanged'
+      return byKey.get(key).name+' — '+value
+    }).join('\n')
+  }
   $('article form').onsubmit=async e=>{
     e.preventDefault()
     const copy=structuredClone(t)
+    if(refresh)Object.assign(copy.members,Object.fromEntries(available))
     copy.note=$('#savedNote').value
     for(const k of ['Grids','Reference'])copy[k]=normalizeTeamLink($('#saved'+k).value)
+    if(existing)return replaceSavedTeam(t,copy)
     await commit(copy)
   }
   async function commit(copy){
@@ -2529,11 +2563,10 @@ function saveToLibrary(t,existing=false,source="editor"){
     copy.status=1
     compactTargets(copy)
     const index=state.library.findIndex(row=>teamIdentity(row)===teamIdentity(copy))
-    if(!existing&&index>=0&&!await ask('This team is already saved for '+copy.boss+'. Replace “'+state.library[index].title+'” including its links and notes?','Replace'))return
-    if((existing||index>=0)&&!checkpoint('saved team replacement'))return
+    if(index>=0&&!await ask('This team is already saved for '+copy.boss+'. Replace “'+state.library[index].title+'” including its links and notes?','Replace'))return
+    if(index>=0&&!checkpoint('saved team replacement'))return
     const library=state.library.slice()
-    const replace=existing?library.indexOf(t):index
-    if(replace>=0)library[replace]=copy
+    if(index>=0)library[index]=copy
     else library.push(copy)
     const id=savedId(copy)
     const hiddenTeams=(state.hiddenTeams||[]).filter(key=>key!==id)
@@ -2602,12 +2635,14 @@ function portraitSlots(t){
       (x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'<span class="vacant"></span>')+'</span>'
   }).join('')
 }
-function portraitBox(rank,label,content){
+function portraitBox(rank,label,content,slot){
   const text=esc(label)
+  if(slot!==undefined)return '<span class="slotBox"><button class="slot" data-saved-slot="'+slot+'" aria-haspopup="dialog" aria-label="Edit '+text+'" title="'+text+'">'+
+    '<span class="badge">'+rank+'</span>'+content+'</button></span>'
   return '<span class="slotBox"><span class="slot" role="img" title="'+text+'" aria-label="'+text+'">'+
     '<span class="badge">'+rank+'</span>'+content+'</span></span>'
 }
-function savedUnits(t,shared=false){
+function savedUnits(t,shared=false,editable=false){
   return '<div class="slots">'+t.targets.map((rank,j)=>{
     const key=t.keys[j],x=byKey.get(key),m=t.members[key]||{}
     if(!x)return '<span class="slot vacant">'+(key?'Unavailable pair':'Target '+rank)+'</span>'
@@ -2615,7 +2650,7 @@ function savedUnits(t,shared=false){
     const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role
     const investment=x.species?'Eggmon · '+x.role:
       [level?levelLabel(level):'Investment unavailable',(m.ex??(rating?.stars===6))?'EX':'',role&&x.data.syncPairRoleEX?'EX Role':''].filter(Boolean).join(' · ')
-    return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating))
+    return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating),editable?j:undefined)
   }).join('')+'</div>'
 }
 function savedLinks(t,links){
@@ -2738,7 +2773,7 @@ function savedCard(t,into,taken){
     const links=linkNames.filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' ')
     return savedUnits(t)+savedLinks(t,links)+warning+apply
   }
-  return savedUnits(t)+
+  return savedUnits(t,false,true)+
     '<div class="links">'+quickLinks(t)+apply+'</div>'+warning+
     '<div class="savedActions">'+
     (bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
@@ -2865,6 +2900,9 @@ function displaySaved(container,search,into){
       el.innerHTML=savedCard(t,into,taken)
       el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
       if(into)return
+      el.querySelectorAll('[data-saved-slot]').forEach(button=>{
+        button.onclick=()=>editMember(t,Number(button.dataset.savedSlot),true)
+      })
       attachQuickLinks(el,()=>saveToLibrary(t,true))
       const share=el.querySelector('.shareSaved')
       if(share)share.onclick=()=>shareDuo(t)
@@ -4900,20 +4938,20 @@ function picker(t,j){
   $('#find').oninput=searchHandler(filter)
   filter();$('#find').focus()
 }
-function levelPicker(rosterLevel,planned){
+function levelPicker(rosterLevel,planned,saved=false){
   const choice=n=>'<button type="button" value="'+n+'" aria-pressed="'+(planned===String(n))+'">'+
     moveBadge(n||rosterLevel)+(n?'':'Use roster')+'</button>'
-  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">Planned move level:</span>'+
+  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">'+(saved?'Saved':'Planned')+' move level:</span>'+
     '<button type="button" id="level" aria-expanded="false" aria-controls="levelOptions"></button></div>'+
     '<div id="levelOptions" role="group" aria-labelledby="levelLabel" hidden>'+
-    Array.from({length:10},(_,i)=>choice(i+1)).join('')+choice('')+'</div></div>'
+    Array.from({length:10},(_,i)=>choice(i+1)).join('')+(saved?'':choice(''))+'</div></div>'
 }
 function bindLevelPicker(trigger,rosterLevel,planned,preview){
   const panel=$('#levelOptions'),buttons=[...panel.children]
   function select(value){
     trigger.value=value
     trigger.innerHTML=moveBadge(value||rosterLevel)
-    trigger.setAttribute('aria-label','Planned move level, '+(value?'':'use roster, ')+levelLabel(value||rosterLevel))
+    trigger.setAttribute('aria-label',$('#levelLabel').textContent+' '+(value?'':'use roster, ')+levelLabel(value||rosterLevel))
     for(const button of buttons)button.setAttribute('aria-pressed',String(button.value===value))
   }
   function expand(open){
@@ -4934,7 +4972,7 @@ function bindLevelPicker(trigger,rosterLevel,planned,preview){
       const step={ArrowDown:5,ArrowUp:-5,ArrowLeft:-1,ArrowRight:1}[e.key]
       if(!step)return
       e.preventDefault()
-      buttons[Math.max(0,Math.min(10,i+step))].focus()
+      buttons[Math.max(0,Math.min(buttons.length-1,i+step))].focus()
     }
   })
   const picker=trigger.closest('.levelPicker')
@@ -4946,39 +4984,53 @@ function bindLevelPicker(trigger,rosterLevel,planned,preview){
     }
   }
   picker.onfocusout=e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))expand(false)}
+  return select
 }
-function editMember(t,j){
+function editMember(t,j,saved=false){
   const k=t.keys[j],x=byKey.get(k),v=ratingFor(x),m=t.members[k]||{}
   const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))
+  const roster=saved&&savedRosterInvestment(k)
+  const initial=m.level||(saved?String(v?.level||1):'')
   const plannedEX=m.ex??(v?.stars===6)
   openEditor(portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
-    (x.species?'':'<p>Changes apply only to this team unless you update your roster.</p>'+levelPicker(v?.level||1,m.level||''))+
-    (canEX?'<label><input id="ex" type="checkbox" '+(plannedEX?'checked':'')+'> Plan EX</label>':'')+
-    (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> Plan EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
-    (x.data?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
-    '<label>Target <select id="target">'+options([1,2,3],t.targets[j])+'</select></label>'+
-    '<button class="primary">Save</button> <button id="replace">Replace</button> <button id="remove">Remove</button>')
+    (saved?'<p>Changes apply only to this saved team.</p>':x.species?'':'<p>Changes apply only to this team unless you update your roster.</p>')+
+    (x.species?'':levelPicker(v?.level||1,initial,saved))+
+    (saved&&x.data?'<button id="useRoster" '+(roster?'':'disabled')+'>Use roster investment</button>'+
+      (roster?'':'<small> No roster investment available.</small>'):'')+
+    (canEX?'<label><input id="ex" type="checkbox" '+(plannedEX?'checked':'')+'> '+(saved?'EX':'Plan EX')+'</label>':'')+
+    (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> '+(saved?'EX Role':'Plan EX Role')+' · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
+    (x.data&&!saved?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
+    '<label>Target <select id="target">'+options(saved?targets.slice(0,t.keys.filter(Boolean).length):targets,t.targets[j])+'</select></label>'+
+    '<button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button id="remove">Remove</button>'))
   const level=$('#level'),ex=$('#ex'),exr=$('#exr')
   function preview(){
     $('article .face').outerHTML=portrait(x,level?.value||v?.level,exr?.checked??false,ex?.checked)
   }
-  if(level)bindLevelPicker(level,v?.level||1,m.level||'',preview)
+  const selectLevel=level&&bindLevelPicker(level,v?.level||1,initial,preview)
+  if(roster)$('#useRoster').onclick=()=>{
+    selectLevel(roster.level)
+    if(ex)ex.checked=roster.ex
+    if(exr)exr.checked=roster.exr
+    preview()
+  }
   if(ex)ex.onchange=()=>{
-    if($('#updateRoster').checked&&!ex.checked&&exr)exr.checked=false
+    if($('#updateRoster')?.checked&&!ex.checked&&exr)exr.checked=false
     preview()
   }
   if(exr)exr.onchange=()=>{
-    if($('#updateRoster').checked&&exr.checked&&ex)ex.checked=true
+    if($('#updateRoster')?.checked&&exr.checked&&ex)ex.checked=true
     preview()
   }
-  if(ex&&exr)$('#updateRoster').onchange=e=>{
+  if(!saved&&ex&&exr)$('#updateRoster').onchange=e=>{
     if(e.target.checked&&exr.checked){
       ex.checked=true
       preview()
     }
   }
-  $('#remove').onclick=()=>removePair(t,j)
-  $('#replace').onclick=()=>picker(t,j)
+  if(!saved){
+    $('#remove').onclick=()=>removePair(t,j)
+    $('#replace').onclick=()=>picker(t,j)
+  }
   $('article .primary').onclick=async()=>{
     if($('#updateRoster')?.checked){
       if(!state.roster){
@@ -4987,9 +5039,11 @@ function editMember(t,j){
       }
       setRosterPair(x,changedRating(x,level.value||v?.level||1,!!ex?.checked,!!exr?.checked))
     }
-    if(level)t.members[k]={level:level.value,ex:ex?.checked??false,exr:exr?.checked??false}
+    const team=saved?structuredClone(t):t
+    if(level)team.members[k]={level:level.value,ex:ex?.checked??m.ex??false,exr:exr?.checked??m.exr??false}
     const dest=t.targets.indexOf(Number($('#target').value))
-    ;[t.keys[j],t.keys[dest]]=[t.keys[dest],t.keys[j]]
+    ;[team.keys[j],team.keys[dest]]=[team.keys[dest],team.keys[j]]
+    if(saved)return replaceSavedTeam(t,team)
     if(state.teams.includes(t))compactTargets(t)
     finish()
   }
