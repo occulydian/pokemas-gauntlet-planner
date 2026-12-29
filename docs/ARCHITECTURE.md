@@ -13,7 +13,7 @@ GitHub Pages serves one HTML/CSS/JavaScript app. Edit `index.html` and mirror it
 | Store | Contents |
 | --- | --- |
 | Local storage, `pokemas-gauntlet-planner.v1` | Active rotation, teams, library, roster, Eggmon ownership, settings and hidden lists |
-| Separate local keys | Shared CSV battles, theme, resume position and recovery state |
+| Separate local keys | Shared XLSX battles, theme, resume position and recovery state |
 | IndexedDB, `gauntlet-history-v1` | Named snapshots including cleared and uncleared battles |
 | IndexedDB, `gauntlet-tracker-v1` | Public Tracker catalog and cached community source responses |
 | Service worker, `sw.js` | App fallback and requested Tracker artwork within the project scope |

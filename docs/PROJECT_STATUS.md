@@ -4,14 +4,14 @@
 
 ## Working features
 
-- Teams → Export → Share streak (.xlsx) creates one worksheet for viewing in Excel or Google Sheets. Three arena blocks sit side by side. Each target shows the pair and investment on separate lines. Cleared teams appear first in each arena. Battle notes attach to Video when linked, otherwise to Grids even if blank. Counts reflect the exported snapshot. The existing CSV formats still handle planner imports and backups.
+- Teams → Export → Share streak (.xlsx) creates one visible worksheet for editing in Excel or Google Sheets and a hidden Pair IDs tab for disambiguation and rotation order. Three arena blocks sit side by side. Each target shows the pair and investment on separate lines. Cleared teams appear first in each arena. Battle notes attach to Video when linked, otherwise to Grids even if blank. Counts reflect the exported snapshot. Keep both tabs and the arena headers. The first occupied pair’s fill determines status (green for cleared, no fill for planned). Teams → Restore → Import streak confirms replacement and saves a recovery point. History and View Shared import independently. Full backups remain CSV.
 
 - The team picker filters the full catalog and loads 48 entries at a time. Saved-team writes and visibility updates require a successful local save. Replacing a hidden team makes it visible again.
 
-- Edit roster manages local sync pair investments and Eggmon roles. Start empty, keep the current catalog, or import from Sync Pairs Tracker. Team edits update ownership and investment only when “Also update my roster” is selected. Reimports replace the selected roster after confirmation. Export backup CSV backs up both rosters. Export teams CSV shares battles and their notes without the rosters.
+- Edit roster manages local sync pair investments and Eggmon roles. Start empty, keep the current catalog, or import from Sync Pairs Tracker. Team edits update ownership and investment only when “Also update my roster” is selected. Reimports replace the selected roster after confirmation. Export backup CSV backs up both rosters. Share streak (.xlsx) shares battles and their notes without the rosters.
 
 - Manual planning across up to three arenas, target order, swaps, custom sorting, ownership and allocation filters, completion tracking, notes, links and optional Commander.
-- Independent My Teams builder, Save from plan, shared CSV preview, streak history, recovery, CSV backup and transparent streak PNG export in optional groups of 50.
+- Independent My Teams builder, Save from plan, shared XLSX preview, streak history, recovery, CSV backup and transparent streak PNG export in optional groups of 50.
 - Tracker sync pairs and Eggmon imports, catalog fallback, arena reference and gauge viewer. The Companion intentionally leaves collection management to Tracker.
 - Community Solos and Duos support filtering, hiding, planning and saving. The source investment stays in Notes while portraits follow the roster. Autos shares the compact team layout with Duos and has its own Expand all preference, arena and consistency filters.
 - Submission and report forms place required-field guidance below inputs. Auto battle sits below Video. Manual sharing is duo-only. Autos allow one to three pairs and require a consistency rating. No rating is preselected. The Autos list can filter by rating.
