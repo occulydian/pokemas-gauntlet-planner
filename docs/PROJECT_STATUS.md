@@ -1,6 +1,6 @@
 # Project status
 
-**Live application** — [Legendary Gauntlet Companion](https://occulydian.github.io/pokemas-gauntlet-planner/), served from `gh-pages`. Check the latest remote revision before editing. Older main, Tracker preview and data-pipeline work are separate from the deployed app. Do not overwrite Pages with an older generated build.
+**Live application** — [Legendary Gauntlet Companion](https://occulydian.github.io/pokemas-gauntlet-planner/), served from `gh-pages`. Edit [development](https://github.com/occulydian/pokemas-gauntlet-planner/tree/development) and run `node build.mjs` to generate the two HTML routes and community script. Check the latest remote revision before editing. Older main, Tracker preview and data-pipeline work are separate from the deployed app. Do not overwrite Pages with an older generated build.
 
 ## Working features
 
