@@ -516,9 +516,8 @@ dialog,textarea{background:var(--surface)}
 #pickSource{margin:0;width:100%}
 @media(max-width:680px){#rosterSort{width:100%}}
 
-.imports{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.imports>*{min-height:42px;padding:8px;font-size:14px}
-.imports #importBtn{width:auto;flex:1}
+.imports{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));grid-auto-rows:1fr;gap:8px}
+.imports>*{width:100%;min-width:0;min-height:44px;margin:0;padding:8px;font-size:14px;align-self:stretch}
 .roles button:disabled,#choices button.notOwned{color:var(--muted);background:var(--soft);filter:grayscale(1);opacity:.52;cursor:default;-webkit-text-fill-color:currentColor}
 @media(max-width:680px){.imports{width:100%}.imports select{font-size:16px}}
 .imports select,.imports #allRoster{color:var(--text);background:var(--surface)}
@@ -582,7 +581,7 @@ dialog,textarea{background:var(--surface)}
 #filesDialog h3{margin:16px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
 #filesDialog p{font-size:14px;line-height:1.45;margin:8px 0}
 .fileActions{display:flex;flex-wrap:wrap;gap:8px}
-.fileActions button,#filesDialog .imports>*{flex:1 1 145px;min-height:44px;margin:0}
+.fileActions button{flex:1 1 145px;min-height:44px;margin:0}
 @media(max-width:420px){#filesDialog{padding:16px}}
 #sourceFilter{width:100%;margin-left:0}
 .saveSource{margin-top:0;min-height:44px}
@@ -757,7 +756,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <h2 id="filesTitle">Import / Export</h2>
 <h3>Planner backup</h3>
 <div class="fileActions"><button id="backup">Export backup CSV</button><button id="restore">Restore backup CSV</button></div>
-<p>Keep this file private. It includes both rosters, the active streak, Saved Teams, notes and rotation. Export archived streaks separately from History.</p>
+<p>The backup includes both rosters, the active streak, Saved Teams, notes and rotation. Export archived streaks separately from History.</p>
 <h3>Import roster</h3>
 <div class="imports"><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button id="importBtn">Import from Tracker</button><button id="allRoster" hidden>Use all</button></div>
 </dialog>
@@ -1017,7 +1016,7 @@ function recoveryControls(){
       '<details><summary>Restore</summary><div><button id="importStreak">Import streak (.xlsx)</button>'+restoreControls+'</div></details><button id="resetGauntlet">Reset streak</button>':
     '<div class="recovery">'+restoreControls
   panel.insertAdjacentHTML('beforeend',actions+
-    '</div><small>Select Add team before leaving the page to keep a new team. Export a private backup CSV from Menu → Import / Export. To share just your battles and their notes, use Share streak (.xlsx) in Teams. To edit a streak, keep the sheet tabs and headers. Copy formatting from a cleared or planned team to change status and text color together. The first occupied pair controls status. Keep the pair name and investment on separate lines.</small>')
+    '</div><small>Select Add team before leaving the page to keep a new team. Export a backup CSV from Menu → Import / Export. To share just your battles and their notes, use Share streak (.xlsx) in Teams. To edit a streak, keep the sheet tabs and headers. Copy formatting from a cleared or planned team to change status and text color together. The first occupied pair controls status. Keep the pair name and investment on separate lines.</small>')
   if($('#restorePoint'))$('#restorePoint').onclick=()=>recover('backup')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
   if(tab===3){
