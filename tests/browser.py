@@ -60,6 +60,25 @@ def exercise(browser, route, width, directory):
     assert page.evaluate("""text => readBackupCSV(text.trim(), ok => {
       if (!ok) throw Error('Invalid backup')
     }).teams.length""", csv.read_text(encoding="utf8")) == 3
+    if width < 600:
+        page.evaluate("document.querySelector('#allRoster').hidden = false")
+        for w, h in [(320, 568), (375, 520), (390, 664), (393, 852)]:
+            page.set_viewport_size({"width": w, "height": h})
+            assert page.evaluate("""() => {
+                const d = document.querySelector('#filesDialog')
+                d.scrollTop = 100
+                return d.scrollTop === 0 && d.scrollWidth <= d.clientWidth &&
+                    getComputedStyle(d).overscrollBehaviorY === 'none'
+            }""")
+        page.set_viewport_size({"width": 844, "height": 390})
+        assert page.evaluate("""() => {
+            const d = document.querySelector('#filesDialog')
+            d.scrollTop = d.scrollHeight
+            return d.scrollTop > 0 && document.querySelector('#allRoster')
+                .getBoundingClientRect().bottom <= d.getBoundingClientRect().bottom
+        }""")
+        page.set_viewport_size({"width": width, "height": 790})
+        page.evaluate("syncImportControls()")
     page.click("#closeFiles")
     menus = page.locator(".teamActions summary")
     menus.first.click()
