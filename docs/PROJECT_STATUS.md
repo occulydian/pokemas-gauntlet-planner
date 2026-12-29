@@ -4,7 +4,7 @@
 
 ## Working features
 
-- Teams → Export → Share streak (.xlsx) creates one worksheet for viewing in Excel or Google Sheets. It includes the trainer name, planned and completed battles, links and notes. The existing CSV formats still handle planner imports and backups.
+- Teams → Export → Share streak (.xlsx) creates one worksheet for viewing in Excel or Google Sheets. Three arena blocks sit side by side. Each target shows the pair and investment on separate lines. Battle notes are attached to Target 1. Counts reflect the exported snapshot. The existing CSV formats still handle planner imports and backups.
 
 - The team picker filters the full catalog and loads 48 entries at a time. Saved-team writes and visibility updates require a successful local save. Replacing a hidden team makes it visible again.
 

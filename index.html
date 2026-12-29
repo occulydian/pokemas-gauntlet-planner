@@ -5110,103 +5110,124 @@ function streakWorkbook(entry,player){
   style(null,'193C39','general',false,11)
   const navy='123B40',white='FFFFFF'
   const heading=style(navy,white,'left',true,16),byline=style(navy,'BFEAE0','left',true,11)
-  const header=style('28535A',white,'center',true),total=style('C6E9DD',navy,'center',true,11)
-  const summary=style('EDF5F4',navy,'center',true,11),legend=style('EDF5F4','365956','left')
-  const vacant=style('E9EFF0'),colors=['147563','395D9B','815388','925122']
-  const rows=[],merges=[],links=[],external=[]
+  const header=style('28535A',white,'center',true),blank=style('F4F7F8')
+  const colors=['147563','395D9B','815388'],tints=['D3EEE6','DDE9FB','F2E2F5']
+  const rows=[],merges=[],links=[],external=[],notes=[]
   const ref=(col,row)=>String.fromCharCode(65+col)+row
   function row(height,cells){
     const n=rows.length+1
     let column=0
-    const body=cells.map(([value,fmt,span=1,formula])=>{
+    const body=cells.map(([value,fmt,span=1,investment])=>{
       const addr=ref(column,n)
       column+=span
       if(span>1)merges.push(addr+':'+ref(column-1,n))
       const start='<c r="'+addr+'" s="'+fmt+'"'
-      if(typeof value==='number')return start+'>'+(formula?'<f>'+xml(formula)+'</f>':'')+'<v>'+value+'</v></c>'
       if(!value)return start+'/>'
-      // Inline strings keep user-entered names and notes literal, including leading "=".
-      return start+' t="inlineStr"><is><t xml:space="preserve">'+xml(value)+'</t></is></c>'
+      // Rich text keeps the pair and its investment together when a sheet is shared.
+      const text=investment?
+        '<r><rPr><b/><sz val="10"/></rPr><t>'+xml(value)+'</t></r>'+
+        '<r><rPr><color rgb="FF415C61"/><sz val="9"/></rPr><t xml:space="preserve">&#10;'+xml(investment)+'</t></r>':
+        '<t xml:space="preserve">'+xml(value)+'</t>'
+      return start+' t="inlineStr"><is>'+text+'</is></c>'
     }).join('')
     rows.push('<row r="'+n+'" ht="'+height+'" customHeight="1">'+body+'</row>')
   }
   const arenas=[...new Set([...entry.rotation.filter(b=>b!=='Unassigned'),...entry.teams.map(t=>t.boss)])]
-  const groups=arenas.map((boss,i)=>({boss,color:colors[i%colors.length],teams:entry.teams.filter(t=>t.boss===boss)}))
-  const tints=['D3EEE6','DDE9FB','F2E2F5','F9E9D9']
-  const headings=groups.length+4
-  let section=headings+1
-  const totals=Array(6).fill(0)
-  const hints=['Solo, duo and trio counts include clears only.','5+2 means move level 5 with Superawakening 2.','EX R means EX with the EX Role unlocked.']
-  row(34,[[entry.gauntletTitle,heading,8],[player?'Trainer   ·   '+player:'Legendary Gauntlet',byline,3]])
-  row(22,[['Arena',header,2],...['Cleared','Planned','Total','Solos','Duos','Trios'].map(v=>[v,header]),['Reading the streak',header,3]])
-  for(const [i,{boss,teams}] of groups.entries()){
+  const groups=arenas.map(boss=>{
+    const teams=entry.teams.filter(t=>t.boss===boss)
     const cleared=teams.filter(t=>t.status===2)
-    const counts=[cleared.length,teams.length-cleared.length,teams.length,...targets.map(size=>cleared.filter(t=>t.keys.filter(Boolean).length===size).length)]
-    const range=c=>'$'+c+(section+1)+':$'+c+(section+teams.length)
-    const status=range('B'),second=range('E'),third=range('G')
-    const formulas=[
-      `COUNTIF(${status},"Cleared")`,`COUNTIF(${status},"Planned")`,`SUM(C${i+3}:D${i+3})`,
-      `COUNTIFS(${status},"Cleared",${second},"")`,
-      `COUNTIFS(${status},"Cleared",${second},"<>",${third},"")`,
-      `COUNTIFS(${status},"Cleared",${third},"<>")`
-    ]
-    links.push('<hyperlink ref="A'+(i+3)+'" location="Streak!A'+section+'"/>')
-    row(23,[[boss,style(tints[i%tints.length],'145F93','left',true,10,true),2],...counts.map((v,j)=>{
-      totals[j]+=v
-      return [v,summary,1,teams.length?formulas[j]:null]
-    }),[hints[i]||'',legend,3]])
-    section+=teams.length+1
-  }
-  row(25,[['All arenas',total,2],...totals.map((v,j)=>[v,total,1,'SUM('+ref(j+2,3)+':'+ref(j+2,groups.length+2)+')']),['Green rows are cleared battles.',total,3]])
-  row(25,['#','Status','Target 1','Invest.','Target 2','Invest.','Target 3','Invest.','Grids','Video','Notes'].map(v=>[v,header]))
-  let number=0
-  for(const {boss,color,teams} of groups){
-    const band=style(color,white,'left',true,12)
-    row(26,[[boss+(teams.length?'':'   ·   No battles'),band,11]])
-    for(const t of teams){
-      const n=rows.length+1,done=t.status===2,bg=done?'DFF4E8':white
-      const center=style(bg),left=style(bg,'193C39','left')
-      const cells=[[++number,center],[done?'Cleared':'Planned',style(bg,done?'116345':'586D79','center',true)]]
+    const sizes=targets.map(size=>cleared.filter(t=>t.keys.filter(Boolean).length===size).length)
+    return {boss,teams,done:cleared.length,sizes}
+  })
+  const done=groups.reduce((n,g)=>n+g.done,0)
+  row(34,[[entry.gauntletTitle,heading,5],
+    [done+' cleared   ·   '+(entry.teams.length-done)+' planned   ·   '+entry.teams.length+' total',style(navy,white,'center',true,12),5],
+    [player?'Trainer   ·   '+player:'Legendary Gauntlet',byline,5]])
+  const legend=style('EDF5F4',navy)
+  row(21,[['Green = cleared     ·     White = planned     ·     Notes on Target 1',legend,5],
+    ['5+2 = move level 5 with Superawakening 2     ·     EX R = EX Role unlocked',legend,5],
+    ['Solo, duo and trio counts include cleared battles only.',legend,5]])
+
+  // Preserve the rotation order and retain battles from previous rotations in subsequent blocks.
+  for(let start=0;start<groups.length;start+=3){
+    const blocks=groups.slice(start,start+3)
+    row(27,blocks.map(({boss,done,teams},i)=>[boss+'     '+done+' / '+teams.length,style(colors[i],white,'center',true,13),5]))
+    row(22,blocks.map(({teams,done,sizes},i)=>[
+      sizes[0]+' solo   ·   '+sizes[1]+' duo   ·   '+sizes[2]+' trio   ·   '+(teams.length-done)+' planned',
+      style(tints[i],navy,'center',true),5]))
+    row(22,blocks.flatMap(()=>['Target 1','Target 2','Target 3','Grids','Video'].map(v=>[v,header])))
+    const depth=Math.max(...blocks.map(g=>g.teams.length))
+    for(let index=0;index<depth;index++){
+      const cells=[],n=rows.length+1
       let lines=2
-      for(const rank of targets){
-        const key=t.keys[t.targets.indexOf(rank)],x=byKey.get(key)
-        if(!key){cells.push(['',vacant],['',vacant]);continue}
-        const m=t.members[key]||{},level=Number(m.level)
-        const move=level>5?'5+'+(level-5):level||'?'
-        const investment=x?.species?x.role:[move,m.ex?'EX':'',m.exr?'R':''].filter(Boolean).join(' ')
-        const name=x?.species||x?.name||key
-        lines=Math.max(lines,Math.ceil(name.length/19))
-        cells.push([name,left],[investment,center])
+      for(const {teams} of blocks){
+        const t=teams[index]
+        if(!t){
+          for(let i=0;i<5;i++)cells.push(['',blank])
+          continue
+        }
+        const cleared=t.status===2,bg=cleared?'DFF4E8':white
+        const center=style(bg),vacant=style(cleared?'D5EAE3':'E9EFF0')
+        if(t.note?.trim())notes.push({col:cells.length,row:n,text:t.note})
+        for(const rank of targets){
+          const key=t.keys[t.targets.indexOf(rank)],x=byKey.get(key)
+          if(!key){cells.push(['',vacant]);continue}
+          const m=t.members[key]||{},level=Number(m.level)
+          const move=level>5?'5+'+(level-5):level||'?'
+          const investment=x?.species?x.role:[move,m.ex?'EX':'',m.exr?'R':''].filter(Boolean).join(' ')
+          const name=x?.species||x?.name||key
+          lines=Math.max(lines,1+Math.ceil(name.length/17))
+          cells.push([name,center,1,investment])
+        }
+        for(const field of linkNames){
+          const url=t[field]||''
+          if(!validTeamLink(url)){cells.push([url,center]);continue}
+          const id=external.push(['hyperlink',url])
+          links.push('<hyperlink ref="'+ref(cells.length,n)+'" r:id="rId'+id+'"/>')
+          cells.push([teamLinkLabel(t,field),style(bg,'145F93','center',true,10,true)])
+        }
       }
-      for(const field of linkNames){
-        const url=t[field]||''
-        if(!validTeamLink(url)){cells.push([url,center]);continue}
-        const id=external.push(['hyperlink',url])
-        links.push('<hyperlink ref="'+ref(cells.length,n)+'" r:id="rId'+id+'"/>')
-        cells.push([teamLinkLabel(t,field),style(bg,'145F93','center',true,10,true)])
-      }
-      const note=t.note||''
-      lines=Math.max(lines,note.split(/\r?\n/).reduce((a,v)=>a+Math.max(1,Math.ceil(v.length/36)),0))
-      cells.push([note,left])
-      row(Math.min(405,lines*15+6),cells)
+      row(lines*15+9,cells)
     }
   }
-  const widths=[6,13,26,12,26,12,26,12,9,9,46]
+
+  // Excel stores plain cell notes in a comments part with a legacy shape per note.
+  const noteParts={}
+  let drawing='',noteTypes=''
+  if(notes.length){
+    external.push(['comments','../comments1.xml'],['vmlDrawing','../drawings/vmlDrawing1.vml'])
+    drawing='<legacyDrawing r:id="rId'+external.length+'"/>'
+    noteTypes='<Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>'+
+      '<Override PartName="/xl/comments1.xml" ContentType="'+mime+'comments+xml"/>'
+    noteParts['xl/comments1.xml']='<comments xmlns="'+ns+'"><authors><author>Gauntlet Companion</author></authors><commentList>'+
+      notes.map(note=>'<comment ref="'+ref(note.col,note.row)+'" authorId="0"><text><t xml:space="preserve">'+xml(note.text)+'</t></text></comment>').join('')+
+      '</commentList></comments>'
+    noteParts['xl/drawings/vmlDrawing1.vml']='<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">'+
+      '<v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>'+
+      notes.map(({col,row,text},i)=>{
+        const height=Math.min(360,Math.max(72,18*(text.split('\n').length+Math.ceil(text.length/40))))
+        return '<v:shape id="_x0000_s'+(1025+i)+'" type="#_x0000_t202" style="position:absolute;margin-left:60pt;margin-top:2pt;width:240pt;height:'+height+'pt;visibility:hidden" fillcolor="#ffffe1" o:insetmode="auto">'+
+          '<v:textbox><div style="text-align:left"/></v:textbox><x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:AutoFill>False</x:AutoFill>'+
+          '<x:Row>'+(row-1)+'</x:Row><x:Column>'+col+'</x:Column></x:ClientData></v:shape>'
+      }).join('')+'</xml>'
+  }
+  const widths=Array.from({length:3},()=>[22,22,22,8,8]).flat()
   const cols=widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')
-  const frozen=headings<=7?headings:1
-  const sheet='<worksheet xmlns="'+ns+'" xmlns:r="'+rel+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:K'+rows.length+'"/>'+
+  const frozen=groups.length<=3?5:2
+  const sheet='<worksheet xmlns="'+ns+'" xmlns:r="'+rel+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:O'+rows.length+'"/>'+
     '<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="'+frozen+'" topLeftCell="A'+(frozen+1)+'" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
     '<cols>'+cols+'</cols><sheetData>'+rows.join('')+'</sheetData><mergeCells count="'+merges.length+'">'+merges.map(m=>'<mergeCell ref="'+m+'"/>').join('')+
-    '</mergeCells><hyperlinks>'+links.join('')+'</hyperlinks>'+
+    '</mergeCells>'+(links.length?'<hyperlinks>'+links.join('')+'</hyperlinks>':'')+
     '<pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>'+
-    '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>'
+    '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'+drawing+'</worksheet>'
   const group=(tag,items)=>'<'+tag+' count="'+items.length+'">'+items.join('')+'</'+tag+'>'
   const styles='<styleSheet xmlns="'+ns+'">'+group('fonts',fonts)+group('fills',fills)+group('borders',['<border/>'])+
     group('cellStyleXfs',['<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>'])+group('cellXfs',formats)+
     group('cellStyles',['<cellStyle name="Normal" xfId="0" builtinId="0"/>'])+'</styleSheet>'
   return workbookZip({
+    ...noteParts,
     '[Content_Types].xml':'<Types xmlns="'+pkg+'/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
-      '<Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="'+mime+'sheet.main+xml"/>'+
+      '<Default Extension="xml" ContentType="application/xml"/>'+noteTypes+'<Override PartName="/xl/workbook.xml" ContentType="'+mime+'sheet.main+xml"/>'+
       '<Override PartName="/xl/styles.xml" ContentType="'+mime+'styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+mime+'worksheet+xml"/></Types>',
     '_rels/.rels':relationships([['officeDocument','xl/workbook.xml']]),
     'xl/workbook.xml':'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><sheets><sheet name="Streak" sheetId="1" r:id="rId1"/></sheets></workbook>',
