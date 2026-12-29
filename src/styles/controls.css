@@ -1,0 +1,16 @@
+.themeControl{display:flex;align-items:center;gap:8px;margin:14px 0}
+.themeControl input{cursor:pointer;width:20px;height:20px;margin:0;accent-color:#168471}
+dialog,textarea{background:var(--surface)}
+.pairSort:not([hidden]){display:flex;align-items:center;gap:6px}
+.pairSort select{margin:0;flex:1;padding-inline:9px}
+.pairSort button{padding:0;width:44px;height:44px;font-size:21px}
+#pickSort{margin:10px 0}
+#pickSource{margin:0;width:100%}
+@media(max-width:680px){#rosterSort{width:100%}}
+
+.imports{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.imports>*{min-height:42px;padding:8px;font-size:14px}
+.imports #importBtn{width:auto;flex:1}
+.roles button:disabled,#choices button.notOwned{color:var(--muted);background:var(--soft);filter:grayscale(1);opacity:.52;cursor:default;-webkit-text-fill-color:currentColor}
+@media(max-width:680px){.imports{width:100%}.imports select{font-size:16px}}
+.imports select,.imports #allRoster{color:var(--text);background:var(--surface)}

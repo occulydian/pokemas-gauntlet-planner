@@ -1,0 +1,6 @@
+@media(max-width:650px){
+.frame{padding:0 14px}.top{font-size:15px}strong{gap:5px}#importBtn{padding:9px;font-size:12px}
+#hero div{padding:18px 16px}
+nav{gap:0;justify-content:space-between}nav button{font-size:13px}
+#tools{gap:6px}#search{flex-basis:100%}#role{flex:1}
+}

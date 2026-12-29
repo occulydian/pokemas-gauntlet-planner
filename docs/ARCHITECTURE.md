@@ -2,7 +2,19 @@
 
 ## Runtime and navigation
 
-GitHub Pages serves one HTML/CSS/JavaScript app. Edit `index.html` and mirror it to `planner.html`. No package install or bundler is required for UI edits. The embedded catalog occupies a very long line. Locate functions by name.
+GitHub Pages serves one standalone application. Edit the [development branch](https://github.com/occulydian/pokemas-gauntlet-planner/tree/development) and run `node build.mjs`. The two generated HTML entry points are identical. No runtime loader or third-party library is needed.
+
+| Source | Responsibility |
+| --- | --- |
+| `src/index.html`, `src/styles/` | Markup, ordered includes, themes and responsive layout |
+| `src/core/` | Catalog initialization and refresh, state, storage, recovery, assignments, rendering and navigation |
+| `src/components/` | Portraits, team cards, filters, inputs, dialogs and selection controls |
+| `src/features/` | Roster, Eggmons, team planning, community views, history, gauge and settings |
+| `src/exports/` | Tracker input, private backup, XLSX reader and writer, PNG rendering |
+| `src/data/` | JSON for pairs, eggs, arenas and Eggmon skills |
+| `community/` | Shared URL rules, owner guide, service and offline tests |
+
+The build preserves classic script evaluation order. The template is the dependency order for top-level initialization. Keep persistent writes in core storage and reuse the existing team and allocation helpers across features. Run `node test.mjs --browser` for a full local check.
 
 - `switchTab` moves shared controls and selects a renderer through `render`. Numeric IDs are persisted. Append new views rather than renumbering them. Community Clears (9) routes to the remembered Solos (6), Duos (7) or Autos (10). Save the view in both history and the local resume record. Restore scrolling after layout settles.
 - `teams` renders the rotation. `battle` and `bindTeam` serve both planning and library drafts. `syncCards` reuses unchanged DOM. `foldControls` defers expanded content. Keep counts and validation independent of mounted cards.

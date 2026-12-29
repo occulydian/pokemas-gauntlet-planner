@@ -1,0 +1,74 @@
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+.frame{max-width:1160px;margin:auto;padding:0 24px}
+header{background:#103735;color:white}
+#resetGauntlet{color:var(--danger);border-color:var(--danger)}
+#archiveOption[hidden],#communityTabs[hidden],#resetOptions[hidden]{display:none}
+#archiveSearch{width:100%;margin-top:12px;font-size:16px}
+#tools.sectionSearch #search{font-size:16px}
+#ignoreLabel{font-size:14px;justify-content:flex-start}
+
+.top,strong,nav,#tools,#heading,.line{display:flex;align-items:center;gap:12px}
+.top,#heading,.line{justify-content:space-between}
+#heading #retrieve{margin-left:6px}
+.top{height:74px;font-size:19px}
+button,input,select{font:inherit;font-size:14px;color:inherit;padding:11px 15px;background:var(--surface);border:1px solid var(--line);border-radius:9px;min-width:0}
+button,select{cursor:pointer}button{font-weight:650}
+button:hover,.card:hover{border-color:#168471;background:var(--hover)}
+#importBtn,.primary{background:#ffcf62;color:#153533;border-color:transparent}
+#importBtn:hover,.primary:hover{background:#ffdb86}
+#hero{margin:25px 0 10px;border-radius:18px;background:#155651;color:white;position:relative;overflow:hidden}
+
+#hero div{padding:20px 22px}
+small{font-size:12px;color:var(--muted);font-weight:650}
+#hero small{letter-spacing:2px;color:#ffda89}
+h1,h2,h3,p{margin:5px 0}h1{font-size:clamp(26px,4vw,43px);letter-spacing:-1.6px;line-height:1.22}
+#hero p{color:#d3eeea;font-size:14px}
+nav{border-bottom:1px solid var(--line);gap:25px}
+nav button,#forget{border:none;background:none;border-radius:0;padding:16px 2px;color:var(--muted)}
+nav [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px #008875}
+#tools.sectionSearch{margin:0 0 14px}
+#tools{margin-top:24px;flex-wrap:wrap}#search{flex:1;min-width:180px}
+#heading{margin:20px 0 14px}h2{font-size:22px;letter-spacing:-.6px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px}
+.card,.team{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:17px;text-align:left;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
+.card b{font-size:17px;line-height:1.35}
+.card .line{width:100%;margin-top:auto}
+.tag{display:inline-block;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:650;color:var(--link);background:var(--soft)}
+.tag.alt{color:var(--amber);background:var(--warning)}
+#notice{position:fixed;z-index:1000;left:0;right:0;margin:auto;width:min(540px,calc(100% - 24px));
+  bottom:calc(12px + env(safe-area-inset-bottom,0px));max-height:40vh;max-height:40dvh;
+  overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px;filter:drop-shadow(0 3px 8px #0003)}
+#notice:empty{display:none}
+#notice>div{display:flex;align-items:center;gap:8px;padding:12px;background:var(--warning);border-radius:10px;overflow-wrap:anywhere}
+#notice button{flex:none;margin:-8px -8px -8px auto;width:44px;height:44px;padding:0;background:transparent;border:0;font-size:22px}
+footer{margin:40px 0;padding:18px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+#forget,a{color:var(--link);text-decoration:underline}
+html:has(dialog[open],#mainMenu[open]){overflow:hidden;overscroll-behavior:none}
+dialog,.menuPanel{overscroll-behavior:contain}
+dialog{color:inherit;border:2px solid var(--muted);border-radius:18px;width:min(650px,94vw);max-height:87dvh;padding:26px}
+dialog::backdrop{background:#092f32a8}
+#close,#closeFiles{float:right;padding:2px 11px;font-size:24px;position:sticky;top:0;z-index:2}
+/* Keep picker controls out of the scrolling list's stacking context. */
+dialog:has(.pickerBody){overflow:hidden}
+dialog:has(.pickerBody) #close{position:absolute;top:16px;right:18px;z-index:1;width:44px;height:44px;padding:0}
+article:has(.pickerBody){display:flex;flex-direction:column;max-height:calc(87dvh - 56px)}
+article:has(.pickerBody) h2{flex:none;margin:0 0 12px;padding-right:42px}
+.pickerBody{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 3px;margin:0 -3px}
+.rosterTools{display:flex;gap:8px;margin-bottom:8px}
+.rosterTools input{flex:1}
+#rosterCount{margin-bottom:8px;color:var(--muted)}
+.rosterRow{display:flex;align-items:center;width:100%;text-align:left;gap:12px;padding:8px;margin-bottom:6px}
+.rosterRow small{display:block;color:var(--muted);font-weight:500}
+.ownership .primary{margin:0}
+.ownership select{max-width:100%;margin:4px 0;display:block}
+.ownership label:has(input),article label:has(#updateRoster){display:flex;align-items:center;gap:8px;min-height:44px;margin:0;cursor:pointer}
+.ownership input[type=checkbox],#updateRoster{width:19px;height:19px;margin:0;accent-color:var(--link)}
+.storageWarning{color:var(--danger);margin:4px 0;flex:none}
+article{font-size:14px;overflow-wrap:anywhere}
+article h2{padding-right:36px}article h3,article .primary{margin-top:20px}
+details{border-top:1px solid var(--line);padding:12px 0;margin-top:12px}
+summary{font-weight:700;cursor:pointer}
+li{margin:6px 0}ul{padding-left:19px}
+article p{white-space:pre-line}
+.team select{width:100%}

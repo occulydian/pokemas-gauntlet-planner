@@ -1,0 +1,2246 @@
+[
+  {
+    "name": "Azelf",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=735844063",
+    "sync_move": {
+      "type": "Psychic",
+      "category": "Physical",
+      "power": 96
+    },
+    "special_rules": [
+      [
+        "Special Clause:",
+        "Defensive Stat Reductions are heightened."
+      ],
+      [
+        "",
+        "",
+        "",
+        "0",
+        "-1",
+        "-2",
+        "-3",
+        "-4",
+        "-5",
+        "-6"
+      ],
+      [
+        "Regular",
+        "1",
+        "0.8",
+        "0.71",
+        "0.66",
+        "0.62",
+        "0.58",
+        "0.55"
+      ],
+      [
+        "Heightened",
+        "1",
+        "0.66",
+        "0.58",
+        "0.52",
+        "0.47",
+        "0.43",
+        "0.4"
+      ],
+      [
+        "Azelf (Mitigation 5)",
+        "1",
+        "0.83",
+        "0.79",
+        "0.76",
+        "0.735",
+        "0.715",
+        "0.7"
+      ]
+    ],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Bug",
+        "stats": {
+          "hp": 24850,
+          "attack": 1912,
+          "defense": 77,
+          "sp_attack": 1912,
+          "sp_defense": 84,
+          "speed": 196
+        },
+        "turn_order": null,
+        "patterns": {
+          "Azelf": {
+            "skills": [
+              "Sterner Stuff 8: Damage from physical moves reduced to 20%.",
+              "Tactical Shake-Up: Changes Sterner Stuff 8 for Brain Brawn 8 when the user's HP is under half.",
+              "Brain Brawn 8: Damage from special moves reduced to 20%.",
+              "Defense Crush 4: Has a chance (50%) of lowering the target’s Defense by 1 stat rank when the user’s attack move against it is successful.",
+              "Mind Games 4: Has a chance (50%) of lowering the target’s Sp. Def by 1 stat rank when the user’s attack move against it is successful.",
+              "Emergency Barrier: Physical Damage Reduction the first time the user is in a pinch each battle."
+            ],
+            "start": "Sp. Atk +1",
+            "moves": "Sequence: Confusion -> Flamethrower -> Energy Ball -> Confusion -> Flamethrower -> loop",
+            "half_hp": "Changes Sterner Stuff 8 for Brain Brawn 8.\nCleanses Status\nAttack +1, Speed +1",
+            "moves_after_half": "Sequence: Zen Headbutt -> Fire Punch -> Zen Headbutt -> Ice Punch -> loop"
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Bug",
+        "stats": {
+          "hp": 24850,
+          "attack": 1101,
+          "defense": 119,
+          "sp_attack": 1101,
+          "sp_defense": 73,
+          "speed": 196
+        },
+        "turn_order": null,
+        "patterns": {
+          "Azelf": {
+            "skills": [
+              "Opening Shake-Up: Changes Brain Brawn 8 for Sterner Stuff 8 at the start of the start of the bar.",
+              "Sterner Stuff 8: Damage from physical moves reduced to 20%.",
+              "Tactical Shake-Up: Changes Sterner Stuff 8 for Brain Brawn 8 when the user's HP is under half.",
+              "Brain Brawn 8: Damage from special moves reduced to 20%.",
+              "Team Defense Crush 2: Has a chance (30%) of lowering all the opposing sync pairs' Defense by 1 stat rank when the user’s attack move is successful.",
+              "Team Mind Games 2: Has a chance (30%) of lowering all the opposing sync pairs' Defense Sp. Def by 1 stat rank when the user’s attack move is successful.",
+              "On a Roll 3: Raises the chance of lowering stat values with the additional effects of moves by 4 times."
+            ],
+            "start": "Sp. Atk +1",
+            "moves": "Sequence: Swift -> Psychic -> Energy Ball -> Psychic -> loop",
+            "half_hp": "Changes Sterner Stuff 8 for Brain Brawn 8.\nCleanses Status\nAttack +1, Accuracy +5, Critical Rate +1",
+            "moves_after_half": "Sequence: Facade -> Iron Tail -> loop"
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Bug",
+        "stats": {
+          "hp": 24850,
+          "attack": 918,
+          "defense": 38,
+          "sp_attack": 918,
+          "sp_defense": 38,
+          "speed": 245
+        },
+        "turn_order": null,
+        "patterns": {
+          "Azelf": {
+            "skills": [
+              "Opening Shake-Up: Changes Sterner Stuff 8 or Brain Brawn 8 for Brawl Barrier 8 at the start of the start of the bar.",
+              "Brawl Barrier 8: Damage from physical moves and physical sync moves reduced to 20%.",
+              "Tactical Shake-Up: Changes Brawl Barrier 8 for Brain Barrier 8 when the user's HP is under half.",
+              "Brain Barrier 8: Damage from special moves and special sync moves reduced to 20%.",
+              "Piercing Gaze: Moves never miss.",
+              "Team Defense Crush 2: Has a chance (30%) of lowering all the opposing sync pairs' Defense by 1 stat rank when the user’s attack move is successful.",
+              "Team Mind Games 2: Has a chance (30%) of lowering all the opposing sync pairs' Sp. Def by 1 stat rank when the user’s attack move is successful.",
+              "On a Roll 3: Raises the chance of lowering stat values with the additional effects of moves by 4 times."
+            ],
+            "start": "Critical Hit Next\nEvasion +1",
+            "moves": "Will try to use Swift once, will retry if interrupted.\nSequence: Thunder -> Water Pulse -> Thunder -> loop",
+            "half_hp": "Changes Brawl Barrier 8 for Brain Barrier 8.\nCleanses Status\nAttack +2",
+            "moves_after_half": "Sequence: Iron Tail -> Thunder Punch -> Giga Impact -> loop"
+          }
+        }
+      }
+    ],
+    "sides": [],
+    "stat_mitigation": {
+      "attack": 5,
+      "defense": 5,
+      "sp_attack": 5,
+      "sp_defense": 5,
+      "speed": 5,
+      "accuracy": 5,
+      "evasiveness": 5,
+      "critical_rate": "-"
+    },
+    "condition_mitigation": {
+      "poison": 10,
+      "burn": 9,
+      "paralysis": 8,
+      "freeze": 8,
+      "sleep": 8,
+      "confusion": 8,
+      "trap": 8,
+      "flinch": 8
+    }
+  },
+  {
+    "name": "Cobalion",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=1980830627",
+    "sync_move": {
+      "type": "Steel",
+      "category": "Physical",
+      "power": 80
+    },
+    "special_rules": [],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Fire",
+        "stats": {
+          "hp": 31950,
+          "attack": 1683,
+          "defense": 77,
+          "sp_attack": 1683,
+          "sp_defense": 77,
+          "speed": 49
+        },
+        "turn_order": null,
+        "patterns": {
+          "Cobalion": {
+            "skills": [
+              "Healthy Advantage 8: Damage from moves and sync moves reduced to 20% when the user is not affected by a status condition.",
+              "Discourage 2: Lowers the Sp. Atk of all opposing targets by 2 stat ranks when the user enters a battle.",
+              "Sand Shelter: Protects the user from damage from a sandstorm.",
+              "Lessen Affliction 2: Raises the user's resistance against a Status condition by 2 each time it recovers from it the Status condition. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "",
+            "moves": "Sequence: Aerial Ace -> Stone Edge -> Metal Claw -> Stone Edge -> loop",
+            "half_hp": "Cleanses Status, Applies Gradual Healing\nAccuracy +3",
+            "moves_after_half": "Sequence: Poison Jab -> Aerial Ace -> Poison Jab -> Stone Edge -> loop"
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Fire",
+        "stats": {
+          "hp": 31950,
+          "attack": 1683,
+          "defense": 77,
+          "sp_attack": 1683,
+          "sp_defense": 84,
+          "speed": 117
+        },
+        "turn_order": null,
+        "patterns": {
+          "Cobalion": {
+            "skills": [
+              "Healthy Advantage 8: Damage from moves and sync moves reduced to 20% when the user is not affected by a status condition.",
+              "Sand Shelter: Protects the user from damage from a sandstorm.",
+              "Defense Crush 4: Has a chance (50%) of lowering the target’s Defense by 1 stat rank when the user’s attack move against it is successful.",
+              "Sync Cure: Removes all status conditions from the user after using its sync move.",
+              "Lessen Affliction 2: Raises the user's resistance against a Status condition by 2 each time it recovers from it the Status condition. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "Critical Hit Next",
+            "moves": "Will try to use Swift once, retries if interrupted.\nSequence: Leer -> Rock Smash -> Iron Head -> X-Scissor -> loop",
+            "half_hp": "Cleanses Status\nAttack +3",
+            "moves_after_half": "Sequence: Close Combat -> Rock Smash -> Iron Head -> Rock Smash -> loop"
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Fire",
+        "stats": {
+          "hp": 31950,
+          "attack": 2065,
+          "defense": 77,
+          "sp_attack": 2065,
+          "sp_defense": 61,
+          "speed": 196
+        },
+        "turn_order": null,
+        "patterns": {
+          "Cobalion": {
+            "skills": [
+              "Healthy Advantage 8: Damage from moves and sync moves reduced to 20% when the user is not affected by a status condition.",
+              "Sand Shelter: Protects the user from damage from a sandstorm.",
+              "Defense Crush 9: Lowers the target’s Defense by 1 stat rank when the user’s attack move against it is successful.",
+              "Beef Up 1: Has a chance (20%) of raising the user’s Attack by 1 stat rank when it is hit by an attack move.",
+              "Sync Cure: Removes all status conditions from the user after using its sync move.",
+              "Lessen Affliction 2: Raises the user's resistance against a Status condition by 2 each time it recovers from it the Status condition. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "",
+            "moves": "Sequence: Sacred Sword -> Aerial Ace -> Sacred Sword -> Iron Head -> loop",
+            "half_hp": "Cleanses Status\nCritical Rate +1",
+            "moves_after_half": "Sequence: Facade -> Sacred Sword -> loop"
+          }
+        }
+      }
+    ],
+    "sides": [],
+    "stat_mitigation": {
+      "attack": 3,
+      "defense": 8,
+      "sp_attack": 5,
+      "sp_defense": 8,
+      "speed": 5,
+      "accuracy": 5,
+      "evasiveness": 5,
+      "critical_rate": 0
+    },
+    "condition_mitigation": {
+      "poison": 9,
+      "burn": 7,
+      "paralysis": 1,
+      "freeze": 0,
+      "sleep": 0,
+      "confusion": 8,
+      "trap": 8,
+      "flinch": 8
+    }
+  },
+  {
+    "name": "Cresselia",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=1925836335",
+    "sync_move": {
+      "type": "Psychic",
+      "category": "Special",
+      "power": 60
+    },
+    "special_rules": [
+      [
+        "Special Clause:",
+        "Field Effects from Cresselia are Permanent."
+      ]
+    ],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Dark",
+        "stats": {
+          "hp": 31950,
+          "attack": 1407,
+          "defense": 123,
+          "sp_attack": 1407,
+          "sp_defense": 77,
+          "speed": 245
+        },
+        "turn_order": null,
+        "patterns": {
+          "Cresselia": {
+            "skills": [
+              "Brain Barrier 8: Damage from special moves and special sync moves reduced to 20%.",
+              "Terra Firma 10: Damage from Ground-type moves and Ground-type sync moves reduced to 5%.",
+              "Double Trouble 2: Increases the user's Attack by 2 stat ranks after using Double Team.",
+              "Seeing Double 2: Increases the user's Evasiveness by 2 stat ranks after using Double Team.",
+              "Tranquil Fury 2: Increases the user's Sp. Atk and Sp. Def by 2 stat ranks after using Calm Mind.",
+              "Go Viral 9: When the user's status move is used and inflicted a status condition on an opponent, inflicts the same status condition on all opposing sync pairs.",
+              "Troublemaker 9: Raises the accuracy for status moves that inflict status conditions by 10 times.",
+              "Unbound 3: Raises the user's Trap Resistance by 3 each time it recovers from being trapped."
+            ],
+            "start": "Special Damage Reduction",
+            "moves": "Sequence: Double Team* ->Calm Mind* -> Hidden Power -> Slash -> Thunder Wave! -> loop\n*: Only used 2 times.\n!: Checks the Target's Status after Slash execution: skips this move if it has one, else, tries even if the target is immune by Skills or Field Effects.",
+            "half_hp": "Cleanses Status, Cleanses Interferences\nAccuracy +3",
+            "moves_after_half": "Sequence: Shadow Ball -> Hidden Power -> Slash -> Hidden Power -> loop"
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Dark",
+        "stats": {
+          "hp": 31950,
+          "attack": 1606,
+          "defense": 77,
+          "sp_attack": 1606,
+          "sp_defense": 88,
+          "speed": 245
+        },
+        "turn_order": null,
+        "patterns": {
+          "Cresselia": {
+            "skills": [
+              "Opening Shake-Up: Changes Brain Barrier 8 for Brawn Barrier 8 at the start of the start of the bar.",
+              "Brawl Barrier 8: Damage from physical moves and physical sync moves reduced to 20%.",
+              "Terra Firma 10: Damage from Ground-type moves and Ground-type sync moves reduced to 5%.",
+              "Go Viral 9: When the user's status move is used and inflicted a status condition on an opponent, inflicts the same status condition on all opposing sync pairs.",
+              "Troublemaker 9: Raises the accuracy for status moves that inflict status conditions by 10 times.",
+              "Unbound 3: Raises the user's Trap Resistance by 3 each time it recovers from being trapped."
+            ],
+            "start": "Reflect Stat Reduction, Critical Hit Next, Sure Hit Next, Gradual Healing",
+            "moves": "Will try to use Icy Wind once, skips this if interrupted.\nSequence: Ice Beam -> Energy Ball -> Swift -> loop",
+            "half_hp": "Reflect Status Conditions, Cleanses Status, Cleanses Interferences",
+            "moves_after_half": "Sequence: Toxic! -> Swift -> Ice Beam -> Energy Ball -> Psychic -> loop\n!: Checks the Target's Status at the start and after Psychic execution: skips this move if it has one, else tries even if the target is immune by Skills or Field Effects."
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Dark",
+        "stats": {
+          "hp": 31950,
+          "attack": 1912,
+          "defense": 77,
+          "sp_attack": 1912,
+          "sp_defense": 57,
+          "speed": 343
+        },
+        "turn_order": null,
+        "patterns": {
+          "Cresselia": {
+            "skills": [
+              "Brawl Barrier 8: Damage from physical moves and physical sync moves reduced to 20%.",
+              "Terra Firma 10: Damage from Ground-type moves and Ground-type sync moves reduced to 5%.",
+              "Burst In: Applies the Critical Hit Next effect to the user when it enters a battle.",
+              "Dynamic Entry: Applies the Sure Hit Next effect to the user when it enters a battle.",
+              "Unbound 3: Raises the user's Trap Resistance by 3 each time it recovers from being trapped."
+            ],
+            "start": "Status Move Defense, Critical Hit Next, Sure Hit Next",
+            "moves": "Will try to use Icy Wind once, skips this if interrupted.\nSequence: Hidden Power -> Swift -> Hidden Power -> Psychic-> Icy Wind -> loop",
+            "half_hp": "Gauge Acceleration, Cleanses Status, Cleanses Interferences, Critical Hit Next, Sure Hit Next",
+            "moves_after_half": "Will try to use Hyper Beam once, will retry if interrupted.\nSequence: Hidden Power -> Swift -> Hidden Power -> Psychic -> Icy Wind -> loop"
+          }
+        }
+      }
+    ],
+    "sides": [],
+    "stat_mitigation": {
+      "attack": 5,
+      "defense": 0,
+      "sp_attack": 0,
+      "sp_defense": 0,
+      "speed": 5,
+      "accuracy": 5,
+      "evasiveness": 5,
+      "critical_rate": 0
+    },
+    "condition_mitigation": {
+      "poison": 10,
+      "burn": 9,
+      "paralysis": "Immune",
+      "freeze": 8,
+      "sleep": 8,
+      "confusion": "Immune",
+      "trap": 6,
+      "flinch": 8
+    }
+  },
+  {
+    "name": "Entei",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=907633615",
+    "sync_move": {
+      "type": "Fire",
+      "category": "Physical",
+      "power": 54
+    },
+    "special_rules": [
+      [
+        "Special Clause:",
+        "Field Effects from Entei are Permanent."
+      ]
+    ],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Water",
+        "stats": {
+          "hp": 31950,
+          "attack": 1300,
+          "defense": 77,
+          "sp_attack": 1300,
+          "sp_defense": 77,
+          "speed": 196
+        },
+        "turn_order": null,
+        "patterns": {
+          "Entei": {
+            "skills": [
+              "Mind Games 4: Has a chance (50%) of lowering the target’s Sp. Def by 1 stat rank when the user’s attack move against it is successful.",
+              "Shielding Strikes 1: Raises the user's Defense by 1 stat rank when it's uses a move is successful.",
+              "Resilient 1: Raises the user's Flinch Resistance by 1 each time it recovers from flinching."
+            ],
+            "start": "Physical Damage Reduction, Special Damage Reduction",
+            "moves": "Sequence: Flamethrower -> Swift -> Fire Spin -> loop",
+            "half_hp": "Critical Hit Next\nAccuracy +2",
+            "moves_after_half": "Sequence: Eruption -> Flamethrower -> Eruption -> Fire Blast -> loop"
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Water",
+        "stats": {
+          "hp": 31950,
+          "attack": 765,
+          "defense": 77,
+          "sp_attack": 612,
+          "sp_defense": 77,
+          "speed": 245
+        },
+        "turn_order": null,
+        "patterns": {
+          "Entei": {
+            "skills": [
+              "Defense Crush 4: Has a chance (50%) of lowering the target’s Defense by 1 stat rank when the user’s attack move against it is successful.",
+              "Barricade 1: Raises the user’s Sp. Def by 1 stat rank when its move is successful.",
+              "Resilient 1: Raises the user's Flinch Resistance by 1 each time it recovers from flinching."
+            ],
+            "start": "Physical Reduction, Special Damage Reduction\nCritical Rate +1",
+            "moves": "Sequence: Eruption -> Fire Fang -> Eruption -> Iron Head -> loop",
+            "half_hp": "Gauge Acceleration\nCritical Rate +2",
+            "moves_after_half": "Sequence: Bulldoze -> Double-Edge -> Flame Charge -> loop"
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Water",
+        "stats": {
+          "hp": 31950,
+          "attack": 918,
+          "defense": 92,
+          "sp_attack": 765,
+          "sp_defense": 92,
+          "speed": 98
+        },
+        "turn_order": null,
+        "patterns": {
+          "Entei": {
+            "skills": [
+              "Piercing Gaze: Moves never miss.",
+              "Amped Up 1: Raises the user’s Speed by 1 stat rank when it lands a critical hit.",
+              "Mad Strength 1: Has a chance (20%) of raising the user’s Attack by one stat rank when its attack move is successful.",
+              "Hostile Environment 10: Raises the chance of inflicting status conditions with the additional effects of moves by 11 times.",
+              "On a Roll 9.  Raises the chance of lowering stat values with the additional effects of moves by 10 times.",
+              "Resilient 1: Raises the user's Flinch Resistance by 1 each time it recovers from flinching."
+            ],
+            "start": "Physical Reduction, Special Damage Reduction",
+            "moves": "Will try to use Heat Wave, will retry if interrupted.\nSequence: Rock Smash -> Stone Edge -> loop",
+            "half_hp": "Sunny Weather",
+            "moves_after_half": "Sequence: Sacred Fire -> Iron Tail -> loop"
+          }
+        }
+      }
+    ],
+    "sides": [],
+    "stat_mitigation": {
+      "attack": 5,
+      "defense": 0,
+      "sp_attack": 5,
+      "sp_defense": 5,
+      "speed": 5,
+      "accuracy": 5,
+      "evasiveness": 5,
+      "critical_rate": "Immune"
+    },
+    "condition_mitigation": {
+      "poison": 10,
+      "burn": "Immune",
+      "paralysis": 8,
+      "freeze": 0,
+      "sleep": 9,
+      "confusion": 8,
+      "trap": 9,
+      "flinch": 2
+    }
+  },
+  {
+    "name": "Latias",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=1027799235",
+    "sync_move": {
+      "type": "Dragon",
+      "category": "Special",
+      "power": 60
+    },
+    "special_rules": [
+      [
+        "Fluid Fortification Mitigations by Net Sum"
+      ],
+      [
+        "Sum",
+        "<= -10",
+        "-9",
+        "-8",
+        "-7",
+        "-6",
+        "-5",
+        "-4",
+        "-3",
+        "-2",
+        "-1",
+        "0",
+        "+1",
+        "+2",
+        "+3",
+        "+4",
+        "+5",
+        "+6",
+        "+7",
+        "+8",
+        "+9",
+        "+10 <="
+      ],
+      [
+        "Mitigation",
+        "0%",
+        "5%",
+        "10%",
+        "15%",
+        "20%",
+        "25%",
+        "30%",
+        "35%",
+        "40%",
+        "45%",
+        "50%",
+        "55%",
+        "60%",
+        "65%",
+        "70%",
+        "75%",
+        "80%",
+        "85%",
+        "90%",
+        "95%",
+        "100%"
+      ],
+      [
+        "Message",
+        "Vulnerable",
+        "Weakened",
+        "Reinforced",
+        "Invulnerable"
+      ],
+      [
+        "Turn sequence: Latias -> Alakazam -> Latias -> Flygon -> loop"
+      ]
+    ],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Dragon",
+        "stats": {
+          "hp": 32660,
+          "attack": 1224,
+          "defense": 77,
+          "sp_attack": 1224,
+          "sp_defense": 77,
+          "speed": 58
+        },
+        "turn_order": "Turn sequence: Latias -> Alakazam -> Latias -> Flygon -> loop",
+        "patterns": {
+          "Flygon": {
+            "skills": [
+              "Berserker 2: Raises the user's Attack by 2 stat ranks when the user's move is successful.",
+              "Furious Brawn: The more the user’s Attack is raised, the more it powers up the user’s moves."
+            ],
+            "start": "Accuracy +2 (Team Pinpoint Entry 2), Attack +1 (Team Fierce Entry 1), Sp. Atk +1 (Team Grand Entry 1)",
+            "moves": "Sequence: Dragon Claw -> Dragon Claw -> Earthquake -> loop",
+            "half_hp": "",
+            "moves_after_half": "Sequence: Earthquake -> Rock Slide -> loop"
+          },
+          "Latias": {
+            "skills": [
+              "Fluid Fortification: The net sum of stat ranks of the user determine the mitigation against moves and sync moves.",
+              "Team Pinpoint Entry 2: Raises the Accuracy of all allied sync pairs by 2 stat ranks when the user enters a battle.",
+              "Team Fierce Entry 1: Raises the Attack of all allied sync pairs by 1 stat ranks when the user enters a battle.",
+              "Team Grand Entry 1: Raises the Sp. Atk of all allied sync pairs by 1 stat ranks when the user enters a battle.",
+              "Defense Crush 1: Has a chance (20%) of lowering the target’s Sp. Def by 1 when the user’s attack move against it is successful.",
+              "On a Roll 2: Raises the chance of lowering stat values with the additional effects of moves by 3 times.",
+              "Ripple Effect 9 : When a move lowers an opponent’s stat, lowers the same stat for all opposing sync pairs instead."
+            ],
+            "start": "Accuracy +2 (Team Pinpoint Entry 2), Attack +1 (Team Fierce Entry 1), Sp. Atk +1 (Team Grand Entry 1)",
+            "moves": "Will try to use Safeguard once, skips this if interrupted.\nSequence: Zen Headbutt -> Mud Slap* -> Energy Ball -> loop\n*: Used once.",
+            "half_hp": "Cleanses Status, Cleanses Interferences\nSpeed +2 to all allies",
+            "moves_after_half": "Breaks the turn sequence to queue Telekinesis, then resumes the turn sequence.\nSequence*: Energy Ball -> Psychic -> loop\n*: Telekinesis will be used at Latias turn when its target doesn't have the No Evasion Status Change."
+          },
+          "Alakazam": {
+            "skills": [
+              "Ramp Up 2: Raises the user's Sp. Atk by 2 stat ranks when the user's move is successful.",
+              "Furious Brain: The more the user’s Sp. Atk is raised, the more it powers up the user’s moves."
+            ],
+            "start": "Accuracy +2 (Team Pinpoint Entry 2), Attack +1 (Team Fierce Entry 1), Sp. Atk +1 (Team Grand Entry 1)",
+            "moves": "Sequence: Psybeam -> Psybeam -> Shadow Ball -> loop",
+            "half_hp": "",
+            "moves_after_half": "Sequence: Shadow Ball -> Hyper Beam -> loop"
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Fairy",
+        "stats": {
+          "hp": 32660,
+          "attack": 1116,
+          "defense": 84,
+          "sp_attack": 1116,
+          "sp_defense": 84,
+          "speed": 245
+        },
+        "turn_order": "Turn sequence: Latias -> Alakazam -> Latias -> Flygon -> loop",
+        "patterns": {
+          "Flygon": {
+            "skills": [
+              "Same as Bar 1."
+            ],
+            "start": "",
+            "moves": "Rock Slide",
+            "half_hp": "",
+            "moves_after_half": "Rock Slide"
+          },
+          "Latias": {
+            "skills": [
+              "Fluid Fortification: The net sum of stat ranks of the user determine the mitigation against moves and sync moves.",
+              "Clearheaded: Prevents the user from becoming confused.",
+              "Hemmed In 9: Lowers the user’s evasiveness by 1 stat rank when an opponent’s attack move targeting the user hits.",
+              "Danger Dodge 6: Raises the evasiveness by 6 stat ranks the first time its HP drops to half or below each battle.",
+              "Slippery Slope 9: Raises the user’s evasiveness by 1 stat rank when an opponent’s attack move targeting the user misses."
+            ],
+            "start": "Special Damage Reduction, Critical Hit Next, Sure Hit Next\nAttack +3, Evasion +3",
+            "moves": "Will try to use Dragon Pulse once, skips this if interrupted. Continues the turn sequence from last bar.\nSequence: Calm Mind -> Double Team* -> Surf -> Dragon Pulse -> loop\n*: Skips if its Evasion is already maxed.",
+            "half_hp": "Physical Damage Reduction, Cleanses Status, Cleanses Interferences\nDefense +4, Evasion +6 (Danger Dodge 6)",
+            "moves_after_half": "Breaks the turn sequence to try to use Dragon Claw once, skips this if interrupted. Then resumes the turn sequence.\nSequence: Calm Mind -> Double Team* -> Outrage -> Dragon Claw -> loop\n*: Skips if its Evasion is already maxed."
+          },
+          "Alakazam": {
+            "skills": [
+              "Same as Bar 1."
+            ],
+            "start": "",
+            "moves": "Hyper Beam",
+            "half_hp": "",
+            "moves_after_half": "Hyper Beam"
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Fairy",
+        "stats": {
+          "hp": 32660,
+          "attack": 1836,
+          "defense": 69,
+          "sp_attack": 1300,
+          "sp_defense": 69,
+          "speed": 392
+        },
+        "turn_order": "Turn sequence: Latias -> Alakazam -> Latias -> Flygon -> loop",
+        "patterns": {
+          "Flygon": {
+            "skills": [
+              "Same as Bar 1."
+            ],
+            "start": "",
+            "moves": "Rock Slide",
+            "half_hp": "",
+            "moves_after_half": "Rock Slide"
+          },
+          "Latias": {
+            "skills": [
+              "Fluid Fortification: The net sum of stat ranks of the user determine the mitigation against moves and sync moves.",
+              "Clearheaded: Prevents the user from becoming confused.",
+              "Safeguarded Entry: Applies the Status Condition Defense effect to the allied field of play when the user enters a battle.",
+              "Slippery Slope 9: Raises the user’s evasiveness by 1 stat rank when an opponent’s attack move targeting the user misses.",
+              "Hemmed In 9: Lowers the user’s evasiveness by 1 stat rank when an opponent’s attack move targeting the user hits."
+            ],
+            "start": "Critical Hit Next, Sure Hit Next\nDefense +2, Sp. Atk +2, Sp. Def +2, Speed +2",
+            "moves": "Will try to use Earthquake once, skips this if interrupted. Continues the turn sequence from last bar.\nSequence: Ice Beam -> Stored Power -> Icy Wind -> loop",
+            "half_hp": "Gauge Acceleration, Status Condition Defense, Cleanses Status, Cleanses Interferences",
+            "moves_after_half": "Breaks the turn sequence to try to use Icy Wind once, skips this if interrupted. Then resumes the turn sequence.\nSequence: Psychic -> Dragon Pulse -> loop"
+          },
+          "Alakazam": {
+            "skills": [
+              "Same as Bar 1."
+            ],
+            "start": "",
+            "moves": "Hyper Beam",
+            "half_hp": "",
+            "moves_after_half": "Hyper Beam"
+          }
+        }
+      }
+    ],
+    "sides": [
+      {
+        "name": "Flygon",
+        "weakness": "Dragon",
+        "stats": {
+          "hp": 11715,
+          "attack": 1224,
+          "defense": 77,
+          "sp_attack": 1224,
+          "sp_defense": 77,
+          "speed": 176
+        },
+        "stat_mitigation": {
+          "attack": 5,
+          "defense": 5,
+          "sp_attack": 5,
+          "sp_defense": 5,
+          "speed": 5,
+          "accuracy": 5,
+          "evasiveness": 5,
+          "critical_rate": 0
+        },
+        "condition_mitigation": {
+          "poison": 9,
+          "burn": 9,
+          "paralysis": 8,
+          "freeze": 8,
+          "sleep": 8,
+          "confusion": 8,
+          "trap": 9,
+          "flinch": 8
+        }
+      },
+      {
+        "name": "Alakazam",
+        "weakness": "Dark",
+        "stats": {
+          "hp": 8875,
+          "attack": 1224,
+          "defense": 77,
+          "sp_attack": 1224,
+          "sp_defense": 77,
+          "speed": 176
+        },
+        "stat_mitigation": {
+          "attack": 5,
+          "defense": 5,
+          "sp_attack": 5,
+          "sp_defense": 5,
+          "speed": 5,
+          "accuracy": 5,
+          "evasiveness": 5,
+          "critical_rate": 0
+        },
+        "condition_mitigation": {
+          "poison": 9,
+          "burn": 9,
+          "paralysis": 8,
+          "freeze": 8,
+          "sleep": 8,
+          "confusion": 8,
+          "trap": 9,
+          "flinch": 8
+        }
+      }
+    ],
+    "stat_mitigation": {
+      "attack": 5,
+      "defense": 5,
+      "sp_attack": 5,
+      "sp_defense": 5,
+      "speed": 5,
+      "accuracy": 7,
+      "evasiveness": 5,
+      "critical_rate": 0
+    },
+    "condition_mitigation": {
+      "poison": 10,
+      "burn": 9,
+      "paralysis": 8,
+      "freeze": 8,
+      "sleep": 8,
+      "confusion": 8,
+      "trap": 9,
+      "flinch": 8
+    }
+  },
+  {
+    "name": "Latios",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=718319563",
+    "sync_move": {
+      "type": "Psychic",
+      "category": "Special",
+      "power": 60
+    },
+    "special_rules": [
+      [
+        "Turn sequence: Latios -> Salamence -> Dragonite -> loop"
+      ]
+    ],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Dragon",
+        "stats": {
+          "hp": 24850,
+          "attack": 413,
+          "defense": 65,
+          "sp_attack": 413,
+          "sp_defense": 65,
+          "speed": 73
+        },
+        "turn_order": "Turn sequence: Latios -> Salamence -> Dragonite -> loop",
+        "patterns": {
+          "Dragonite": {
+            "skills": [
+              "All Ramped Up 1: Raises the Sp. Atk of all allied sync pairs by 1 stat rank when the user's move is successful."
+            ],
+            "start": "",
+            "moves": "Surf",
+            "half_hp": "",
+            "moves_after_half": "Hurricane -> Heat Wave -> loop"
+          },
+          "Latios": {
+            "skills": [
+              "Grand Entry 3: Raises the user's Sp. Atk by 3 stat ranks when it enters a battle.",
+              "Wise Entry 3: Raises the user's Sp. Def by 3 stat ranks when it enters a battle."
+            ],
+            "start": "",
+            "moves": "Sequence: Draco Meteor -> Icy Wind -> Twister -> Psychic -> Thunderbolt -> loop",
+            "half_hp": "",
+            "moves_after_half": "Breaks the turn sequence to queue Telekinesis, skips this if interrupted. Then resumes the turn sequence.\nUses only Draco Meteor.\n*: Telekinesis will be used if Latios' target doesn't have the No Evasion Status Change."
+          },
+          "Salamence": {
+            "skills": [
+              "Berserker 2: Raises the user's Attack by 2 stat ranks when its move is successful.",
+              "Terrify 1: Lowers the Attack of all opposing sync pairs by 1 stat rank when the user enters a battle."
+            ],
+            "start": "",
+            "moves": "Earthquake",
+            "half_hp": "",
+            "moves_after_half": "Stone Edge -> Rock Slide -> loop"
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Dragon",
+        "stats": {
+          "hp": 24850,
+          "attack": 1071,
+          "defense": 92,
+          "sp_attack": 918,
+          "sp_defense": 92,
+          "speed": 196
+        },
+        "turn_order": "Turn sequence: Latios -> Salamence -> Dragonite -> loop",
+        "patterns": {
+          "Dragonite": {
+            "skills": [
+              "Same as Bar 1."
+            ],
+            "start": "",
+            "moves": "Heat Wave",
+            "half_hp": "",
+            "moves_after_half": "Heat Wave"
+          },
+          "Latios": {
+            "skills": [
+              "Defense Crush 9: Lowers the target’s Defense by 1 stat rank when the user’s attack move against it is successful.",
+              "Mind Games 9: Lowers the target’s Sp. Def by 1 stat rank when the user’s attack move against it is successful.",
+              "Critical Might 1: Raises the user's Attack by 1 stat rank when it lands a critical hit.",
+              "Critical Intellect 1: Raises the user's Attack Sp. Atk by 1 stat rank when it lands a critical hit.",
+              "Dire Straits 1: Critical hits from moves land more easily when its the user's remaining HP is half or below."
+            ],
+            "start": "",
+            "moves": "Will try to use Earthquake if Latios used the last move in Bar 1 or if he is the only one left, otherwise, will use Surf. Continues the turn sequence from last bar.\nSequence: Surf -> Dragon Breath -> Swift -> loop",
+            "half_hp": "Critical Hit Next, Sure Hit Next",
+            "moves_after_half": "Breaks the turn sequence to try to use Earthquake once, skips this if its interrupted. Then resumes the turn sequence.\nSequence: Zen Headbutt -> Bulldoze -> Earthquake -> loop"
+          },
+          "Salamence": {
+            "skills": [
+              "Same as Bar 1."
+            ],
+            "start": "",
+            "moves": "Rock Slide",
+            "half_hp": "",
+            "moves_after_half": "Rock Slide"
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Dragon",
+        "stats": {
+          "hp": 24850,
+          "attack": 1071,
+          "defense": 92,
+          "sp_attack": 1071,
+          "sp_defense": 92,
+          "speed": 98
+        },
+        "turn_order": "Turn sequence: Latios -> Salamence -> Dragonite -> loop",
+        "patterns": {
+          "Dragonite": {
+            "skills": [
+              "Same as Bar 1."
+            ],
+            "start": "",
+            "moves": "Heat Wave",
+            "half_hp": "",
+            "moves_after_half": "Heat Wave"
+          },
+          "Latios": {
+            "skills": [
+              "Defense Crush 9: Lowers the target’s Defense by 1 stat rank when the user’s attack move against it is successful.",
+              "Mind Games 9: Lowers the target’s Sp. Def by 1 stat rank when the user’s attack move against it is successful.",
+              "Mad Strength 5: Has a chance (60%) of raising the user's Attack by 1 stat rank when it hits a target with a move."
+            ],
+            "start": "",
+            "moves": "Will try to use Surf once, skips this if interrupted. Continues the turn sequence from last bar.\nSequence: Double-Edge -> Bulldoze -> Earthquake -> loop",
+            "half_hp": "Critical Hit Next\nSpeed +4",
+            "moves_after_half": "Breaks the turn sequence to try to use Surf once, skips this if interrupted. Then resumes the turn sequence.\nSequence: Stored Power -> Dragon Pulse -> loop"
+          },
+          "Salamence": {
+            "skills": [
+              "Same as Bar 1."
+            ],
+            "start": "",
+            "moves": "Rock Slide",
+            "half_hp": "",
+            "moves_after_half": "Rock Slide"
+          }
+        }
+      }
+    ],
+    "sides": [
+      {
+        "name": "Dragonite",
+        "weakness": "Dragon",
+        "stats": {
+          "hp": 14200,
+          "attack": 459,
+          "defense": 77,
+          "sp_attack": 459,
+          "sp_defense": 77,
+          "speed": 196
+        },
+        "stat_mitigation": {
+          "attack": 5,
+          "defense": 5,
+          "sp_attack": "Immune",
+          "sp_defense": 5,
+          "speed": 5,
+          "accuracy": 5,
+          "evasiveness": 5,
+          "critical_rate": 0
+        },
+        "condition_mitigation": {
+          "poison": 9,
+          "burn": 9,
+          "paralysis": 8,
+          "freeze": 8,
+          "sleep": 8,
+          "confusion": 8,
+          "trap": 9,
+          "flinch": 8
+        }
+      },
+      {
+        "name": "Salamence",
+        "weakness": "Dragon",
+        "stats": {
+          "hp": 17750,
+          "attack": 459,
+          "defense": 77,
+          "sp_attack": 459,
+          "sp_defense": 77,
+          "speed": 196
+        },
+        "stat_mitigation": {
+          "attack": "Immune",
+          "defense": 5,
+          "sp_attack": 5,
+          "sp_defense": 5,
+          "speed": 5,
+          "accuracy": 5,
+          "evasiveness": 5,
+          "critical_rate": 0
+        },
+        "condition_mitigation": {
+          "poison": 9,
+          "burn": 9,
+          "paralysis": 8,
+          "freeze": 8,
+          "sleep": 8,
+          "confusion": 8,
+          "trap": 9,
+          "flinch": 8
+        }
+      }
+    ],
+    "stat_mitigation": {
+      "attack": 5,
+      "defense": 5,
+      "sp_attack": 5,
+      "sp_defense": 5,
+      "speed": 5,
+      "accuracy": 5,
+      "evasiveness": 5,
+      "critical_rate": 0
+    },
+    "condition_mitigation": {
+      "poison": 10,
+      "burn": 9,
+      "paralysis": 8,
+      "freeze": 8,
+      "sleep": 8,
+      "confusion": 8,
+      "trap": 9,
+      "flinch": 8
+    }
+  },
+  {
+    "name": "Moltres",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=779156177",
+    "sync_move": {
+      "type": "Fire",
+      "category": "Physical",
+      "power": 80
+    },
+    "special_rules": [
+      [
+        "Special Clause:",
+        "Weather changes are permanent when they're applied."
+      ]
+    ],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Rock",
+        "stats": {
+          "hp": 39050,
+          "attack": 1453,
+          "defense": 84,
+          "sp_attack": 1453,
+          "sp_defense": 84,
+          "speed": 196
+        },
+        "turn_order": null,
+        "patterns": {
+          "Moltres": {
+            "skills": [
+              "Fire Guard (x2): Damage from Fire-type moves reduced to 49%.",
+              "Speeding Sun 3: Quickly charges the move gauge when the weather is sunny.",
+              "Charging Sun 3: Powers up the user’s moves when the weather is sunny.",
+              "Solar Flare 3: Powers up the user’s sync move when the weather is sunny.",
+              "Sunny Sure Hit: Moves never miss when the weather is sunny.",
+              "Solar Shield: Status conditions cannot be inflicted on the user when the weather is sunny.",
+              "Sunny Disposition: Stats cannot be lowered when the weather is sunny.",
+              "Sunny Daze 1: Reduces the target's Defense by 1 stat rank when an attack move is successful when the weather is sunny.",
+              "Unnerving Leer 1: Reduces the target's Speed by 1 stat rank after using Leer successfully.",
+              "Standfast 9: Reduces recoil damage received from using moves that have recoil in the effect tag.",
+              "Resilient 1: Raises the user's Flinch Resistance by 1 each time it recovers from flinching."
+            ],
+            "start": "Sunny Weather\nOpponent's Speed -2",
+            "moves": "Will try to use Leer once, skips this if interrupted.\nSequence: Flame Charge* -> Steel Wing -> Flame Charge* -> Brave Bird -> loop\n*: Will be used up to 3 times in the whole bar.",
+            "half_hp": "Cleanses Status, Cleanses Interferences",
+            "moves_after_half": "Sequence: Flame Charge* -> Heat Wave! -> Flare Blitz -> loop\n*: Will be used up to 3 times in the whole bar.\n!: Only used once."
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Water",
+        "stats": {
+          "hp": 39050,
+          "attack": 1071,
+          "defense": 77,
+          "sp_attack": 1300,
+          "sp_defense": 77,
+          "speed": 245
+        },
+        "turn_order": null,
+        "patterns": {
+          "Moltres": {
+            "skills": [
+              "Fire Guard (x2): Damage from Fire-type moves reduced to 49%.",
+              "Speeding Sun 6: Quickly charges the move gauge when the weather is sunny.",
+              "Charging Sun 5: Powers up the user’s moves when the weather is sunny.",
+              "Solar Flare 5: Powers up the user’s sync move when the weather is sunny.",
+              "Sunny Sure Hit: Moves never miss when the weather is sunny.",
+              "Solar Shield: Status conditions cannot be inflicted on the user when the weather is sunny.",
+              "Sunny Disposition: Stats cannot be lowered when the weather is sunny.",
+              "Sunburn 9: Burns the target when the user's attack move against it is successful when the weather is sunny.",
+              "Healing Sun 1: Restores the user’s HP by 2460 whenever its Pokémon takes an action while the weather is sunny.",
+              "Resilient 1: Raises the user's Flinch Resistance by 1 each time it recovers from flinching."
+            ],
+            "start": "Sunny Weather, Physical Damage Reduction",
+            "moves": "Will try to use Heat Wave once, skips this if interrupted.\nSequence: Air Cutter* -> Heat Wave -> Flamethrower -> Fire Blast -> loop\n*: Will be used up to 2 times in the whole bar.",
+            "half_hp": "Sunny Weather, Physical Damage Reduction, Cleanses Status, Cleanses Interferences\nOpponent's Sp. Def -2",
+            "moves_after_half": "Will try to use Air Cutter once if it wasn't used twice. Skips if interrupted.\nSequence: Fire Blast -> Air Slash -> loop"
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Rock",
+        "stats": {
+          "hp": 39050,
+          "attack": 1224,
+          "defense": 77,
+          "sp_attack": 1224,
+          "sp_defense": 77,
+          "speed": 294
+        },
+        "turn_order": null,
+        "patterns": {
+          "Moltres": {
+            "skills": [
+              "Fire Guard (x2): Damage from Fire-type moves reduced to 49%.",
+              "Speeding Sun 9: Quickly charges the move gauge when the weather is sunny.",
+              "Charging Sun 7: Powers up the user’s moves when the weather is sunny.",
+              "Solar Flare 7: Powers up the user’s sync move when the weather is sunny.",
+              "Sunny Sure Hit: Moves never miss when the weather is sunny.",
+              "Solar Shield: Status conditions cannot be inflicted on the user when the weather is sunny.",
+              "Sunny Disposition: Stats cannot be lowered when the weather is sunny.",
+              "Overexposure 1: Reduces the target's Attack, Defense, Sp. Atk, Sp. Def and Speed by one when an attack move is successful when the weather is sunny.",
+              "Healing Sun 2: Restores the user’s HP by 4881 whenever its Pokémon takes an action while the weather is sunny.",
+              "Defense Crush 2:  Has a chance (30%) of lowering the target’s Defense by 1 stat rank when the user’s attack move against it is successful.",
+              "Standfast 9: Reduces recoil damage received from using moves that have recoil in the effect tag.",
+              "Resilient 1: Raises the user's Flinch Resistance by 1 each time it recovers from flinching."
+            ],
+            "start": "Sunny Weather\nAccuracy +3",
+            "moves": "Will try to use Heat Wave once, skips this if interrupted.\nSequence: Steel Wing -> Flare Blitz -> Hurricane -> loop",
+            "half_hp": "Sunny Weather, Cleanses Status, Cleanses Interferences\nOpponent's Sp. Def -2",
+            "moves_after_half": "Sequence: Flare Blitz -> Overheat -> Brave Bird -> loop"
+          }
+        }
+      }
+    ],
+    "sides": [],
+    "stat_mitigation": {
+      "attack": 5,
+      "defense": 3,
+      "sp_attack": 7,
+      "sp_defense": 5,
+      "speed": 3,
+      "accuracy": 5,
+      "evasiveness": 5,
+      "critical_rate": 0
+    },
+    "condition_mitigation": {
+      "poison": 9,
+      "burn": 9,
+      "paralysis": 8,
+      "freeze": 8,
+      "sleep": 8,
+      "confusion": 8,
+      "trap": 9,
+      "flinch": 7
+    }
+  },
+  {
+    "name": "Raikou",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=187927504",
+    "sync_move": {
+      "type": "Electric",
+      "category": "Special",
+      "power": 60
+    },
+    "special_rules": [
+      [
+        "Special Clause:",
+        "Field Effects from Raikou are Permanent."
+      ]
+    ],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Ground",
+        "stats": {
+          "hp": 26270,
+          "attack": 841,
+          "defense": 77,
+          "sp_attack": 841,
+          "sp_defense": 77,
+          "speed": 58
+        },
+        "turn_order": "Turn sequence: Raikou -> Ampharos -> Raikou -> Electrode -> loop",
+        "patterns": {
+          "Electrode": {
+            "skills": [
+              "Speed ↑: Power ↑ 2: Powers up the user’s moves when its Speed is raised.",
+              "Team Fast-Track 9: Raises the Speed of all allied sync pairs by one stat rank when the user’s Pokémon uses a move.",
+              "Standfast 9: Reduces recoil damage received from using moves that have recoil in the effect tag."
+            ],
+            "start": "",
+            "moves": "Sequence: Spark -> Headbutt -> loop",
+            "half_hp": "",
+            "moves_after_half": "Sequence: Wild Charge - Spark -> loop"
+          },
+          "Raikou": {
+            "skills": [
+              "Team Pinpoint Entry 1: Raises the Accuracy of all allied sync pairs by 1 stat rank when the user enters a battle.",
+              "Standfast 9: Reduces recoil damage received from using moves that have recoil in the effect tag."
+            ],
+            "start": "Special Damage Reduction",
+            "moves": "Uses Thunderbolt once, will retry if interrupted.\nSequence: Thunder Fang -> Swift -> loop",
+            "half_hp": "",
+            "moves_after_half": "The turn sequence is not interrupted by Raikou.\nSequence: Wild Charge -> Quick Attack* -> Swift -> loop\n*: Only used once."
+          },
+          "Ampharos": {
+            "skills": [
+              "Speed ↑: Power ↑ 3: Powers up the user’s moves when its Speed is raised.",
+              "P-Move: Speed ↑ 2 9: Raises the user’s Speed by 2 stat ranks when the user’s Pokémon uses a move."
+            ],
+            "start": "",
+            "moves": "Sequence: Electroweb -> Swift -> loop",
+            "half_hp": "",
+            "moves_after_half": "Sequence: Swift -> Discharge -> loop"
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Ground",
+        "stats": {
+          "hp": 26270,
+          "attack": 994,
+          "defense": 77,
+          "sp_attack": 994,
+          "sp_defense": 77,
+          "speed": 245
+        },
+        "turn_order": "Turn sequence: Raikou -> (Electrode explodes/Ampharos) -> loop",
+        "patterns": {
+          "Electrode": {
+            "skills": [
+              "Same as Bar 1."
+            ],
+            "start": "",
+            "moves": "Explosion",
+            "half_hp": "",
+            "moves_after_half": ""
+          },
+          "Raikou": {
+            "skills": [
+              "Speed ↑: Power ↑ 2: Powers up the user’s moves when its Speed is raised.",
+              "Speedster’s Sync 2: Powers up the user’s sync move when its Speed is raised.",
+              "Sync Move: Team Speed ↑ 1: Raises the Speed of all allied sync pairs by 1 stat rank after using its sync move.",
+              "Shook 1: Raises the user’s Speed by 1 stat rank the first time its HP drops to half or below each battle."
+            ],
+            "start": "Physical Damage Reduction, Sure Hit, Critical Hit Next\n+2 Defense, +2 Sp. Def",
+            "moves": "Will try to use Discharge once, skips this if interrupted.\nSequence: Spark -> Swift* -> Shadow Ball -> loop\n*: Only used once.",
+            "half_hp": "+1 Speed (Shook 1)",
+            "moves_after_half": "Sequence: Thunder -> Quick Attack* -> Discharge -> loop\n*: Only used once."
+          },
+          "Ampharos": {
+            "skills": [
+              "Same as Bar 1."
+            ],
+            "start": "",
+            "moves": "Hyper Beam",
+            "half_hp": "",
+            "moves_after_half": ""
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Ground",
+        "stats": {
+          "hp": 26270,
+          "attack": 994,
+          "defense": 77,
+          "sp_attack": 994,
+          "sp_defense": 77,
+          "speed": 147
+        },
+        "turn_order": "Turn sequence: Raikou -> (Electrode explodes/Ampharos) -> loop",
+        "patterns": {
+          "Electrode": {
+            "skills": [
+              "Same as Bar 1."
+            ],
+            "start": "",
+            "moves": "Explosion",
+            "half_hp": "",
+            "moves_after_half": ""
+          },
+          "Raikou": {
+            "skills": [
+              "Racing Rain 2: Quickly charges the move gauge when the weather is rainy.",
+              "Raging Rain 3: Powers up the user’s moves when the weather is rainy.",
+              "Shower Power 3: Powers up the user’s sync move when the weather is rainy.",
+              "Speed ↑: Power ↑ 3: Powers up the user’s moves when its Speed is raised.",
+              "Speedster’s Sync 3: Powers up the user’s sync move when its Speed is raised.",
+              "Team Fast-Track 4: Has a chance (50%) of raising the Speed of all allied sync pairs by one stat rank when the user’s Pokémon uses a move.",
+              "Standfast 9: Reduces recoil damage received from using moves that have recoil in the effect tag.",
+              "Sync Move: Team Speed ↑ 1: Raises the Speed of all allied sync pairs by 1 stat rank after using its sync move.",
+              "Shook 1: Raises the user’s Speed by 1 stat rank the first time its HP drops to half or below each battle."
+            ],
+            "start": "Rainy Weather, Physical Damage Reduction, Special Damage Reduction, Sure Hit, Critical Hit Next\n+2 Defense, +2 Sp. Def",
+            "moves": "Will try to use Discharge once, skips this if interrupted.\nSequence: Swift -> Quick Attack* -> Thunder -> loop\n*: Will be used up to 3 times.",
+            "half_hp": "Rainy Weather, Move Gauge Acceleration\n+1 Accuracy, +1 Speed (Shook 1)",
+            "moves_after_half": "Will try to use Thunder once, skips this if interrupted.\nSequence: Hyper Beam* -> Discharge -> Thunder -> Wild Charge -> loop\n*: Only used once."
+          },
+          "Ampharos": {
+            "skills": [
+              "Same as Bar 1."
+            ],
+            "start": "",
+            "moves": "Hyper Beam",
+            "half_hp": "",
+            "moves_after_half": ""
+          }
+        }
+      }
+    ],
+    "sides": [
+      {
+        "name": "Electrode",
+        "weakness": "Ground",
+        "stats": {
+          "hp": 5680,
+          "attack": 1147,
+          "defense": 77,
+          "sp_attack": 1147,
+          "sp_defense": 77,
+          "speed": 176
+        },
+        "stat_mitigation": {
+          "attack": 5,
+          "defense": 5,
+          "sp_attack": 5,
+          "sp_defense": 5,
+          "speed": 3,
+          "accuracy": 7,
+          "evasiveness": 5,
+          "critical_rate": 0
+        },
+        "condition_mitigation": {
+          "poison": 9,
+          "burn": 9,
+          "paralysis": 8,
+          "freeze": 8,
+          "sleep": 8,
+          "confusion": 8,
+          "trap": 9,
+          "flinch": 8
+        }
+      },
+      {
+        "name": "Ampharos",
+        "weakness": "Ground",
+        "stats": {
+          "hp": 7100,
+          "attack": 1071,
+          "defense": 77,
+          "sp_attack": 1071,
+          "sp_defense": 77,
+          "speed": 176
+        },
+        "stat_mitigation": {
+          "attack": 5,
+          "defense": 5,
+          "sp_attack": 5,
+          "sp_defense": 5,
+          "speed": 3,
+          "accuracy": 7,
+          "evasiveness": 5,
+          "critical_rate": 0
+        },
+        "condition_mitigation": {
+          "poison": 9,
+          "burn": 9,
+          "paralysis": 8,
+          "freeze": 8,
+          "sleep": 8,
+          "confusion": 8,
+          "trap": 9,
+          "flinch": 8
+        }
+      }
+    ],
+    "stat_mitigation": {
+      "attack": 5,
+      "defense": 5,
+      "sp_attack": 5,
+      "sp_defense": 5,
+      "speed": 3,
+      "accuracy": 7,
+      "evasiveness": 5,
+      "critical_rate": 0
+    },
+    "condition_mitigation": {
+      "poison": 9,
+      "burn": 9,
+      "paralysis": 8,
+      "freeze": 8,
+      "sleep": 8,
+      "confusion": 8,
+      "trap": 9,
+      "flinch": 8
+    }
+  },
+  {
+    "name": "Regirock",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=607667241",
+    "sync_move": {
+      "type": "Rock",
+      "category": "Physical",
+      "power": 70
+    },
+    "special_rules": [
+      [
+        "Special Clause:",
+        "Anyone hit by a Critical Hit have their Defense reduced by 1 stat rank."
+      ]
+    ],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Grass",
+        "stats": {
+          "hp": 31950,
+          "attack": 1530,
+          "defense": 107,
+          "sp_attack": 1530,
+          "sp_defense": 77,
+          "speed": 205
+        },
+        "turn_order": null,
+        "patterns": {
+          "Regirock": {
+            "skills": [
+              "Shrug Off: Prevents stat reductions caused by opponent's move effects or skills.",
+              "Iron Wall: Applies Critical-Hit Defense field after using Iron Defense.",
+              "Build Up: Critical Hit Next effect to the user after using the its Sync Move.",
+              "Defense Rush 1: Raises the user's Defense by 1 stat rank after using its sync move."
+            ],
+            "start": "Defense +3",
+            "moves": "Sequence: Stomping Tantrum -> Rock Tomb -> Stomp -> loop",
+            "half_hp": "",
+            "moves_after_half": "Will try to use Iron Defense once. If interrupted*, queues the Sequence move before attempting again.\nSequence: Stomping Tantrum -> Rock Tomb -> Earthquake -> loop\n*: Interruption by Flinching works even if it was applied before reaching half HP. Interruption by Freeze or Sleep only work when applied under half HP."
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Steel",
+        "stats": {
+          "hp": 31950,
+          "attack": 2142,
+          "defense": 103,
+          "sp_attack": 2142,
+          "sp_defense": 103,
+          "speed": 176
+        },
+        "turn_order": null,
+        "patterns": {
+          "Regirock": {
+            "skills": [
+              "Shrug Off: Prevents stat reductions caused by opponent's move effects or skills.",
+              "Iron Wall: Applies Critical-Hit Defense field after using Iron Defense.",
+              "Safeguarded Entry: Applies the Status Condition Defense effect when the user enters a battle.",
+              "Discourage 4: Lowers the Sp. Atk of all opposing sync pairs by 4 stat ranks when the user enters a battle.",
+              "Terrify 4: Lowers the Attack of all opposing sync pairs by 4 stat ranks when the user enters a battle.",
+              "Satisfied Snarl 9: Reduces the Sp. Atk by 1 when a move targeting that opponent is successful.",
+              "Sync Cure: Removes all status conditions from the user after using its sync move.",
+              "Demoralize 4: Lowers the Attack of all opposing sync pairs by 4 after using the user's sync move.",
+              "Defense Rush 1: Raises the user's Defense by 1 stat rank after using its sync move.",
+              "Precision Rush 1: Raises the user's Accuracy by 1 stat rank after using its sync move.",
+              "Lessen Affliction 2: Raises the user's resistance against a Status condition by 2 each time it recovers from the Status condition. Gains immunity if the next value is 10 or higher.",
+              "Lessen Interference 3: Raises the user's resistance against a Flinch, Confusion, or Trap by 3 each time it recovers from the respective interference. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "Critical Hit Next\nAccuracy +1",
+            "moves": "Will try to use Rock Slide once, skips this if interrupted.\nIron Defense is used once if the Countdown is 3 before its first Sync Move.\nSequence: Stone Edge -> Rock Smash -> Drain Punch -> loop",
+            "half_hp": "Critical Rate +1",
+            "moves_after_half": "Will try to use Iron Defense once, may skip this if interrupted.\nIron Defense is used once if the Countdown is 3 before its first Sync Move. This is used twice if it didn't use the one over half.\nSequence: Drain Punch -> Rock Smash -> Iron Head -> loop"
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Steel",
+        "stats": {
+          "hp": 31950,
+          "attack": 1224,
+          "defense": 161,
+          "sp_attack": 1224,
+          "sp_defense": 161,
+          "speed": 274
+        },
+        "turn_order": null,
+        "patterns": {
+          "Regirock": {
+            "skills": [
+              "Shrug Off: Prevents stat reductions caused by opponent's move effects or skills.",
+              "Safeguarded Entry: Applies the Status Condition Defense effect when the user enters a battle.",
+              "Team Defense Crush 2:  Has a chance (30%) of lowering all the opposing sync pairs' Sp. Def by 1 stat rank when the user’s attack move is successful.",
+              "Sync Cure: Removes all status conditions from the user after using its sync move.",
+              "Defense Rush 1: Raises the user's Defense by 1 stat rank after using its sync move.",
+              "Dire Straits 1: Critical hits from moves land more easily when the user's remaining HP is half or below.",
+              "Victory Lap: Applies Critical Hit Next when the user's attack move knocks out an opponent.",
+              "Sync Victory Lap: Applies Critical Hit Next when the user's sync move knocks out an opponent.",
+              "Lessen Affliction 2: Raises the user's resistance against a Status condition by 2 each time it recovers from the Status condition. Gains immunity if the next value is 10 or higher.",
+              "Lessen Interference 3: Raises the user's resistance against a Flinch, Confusion, or Trap by 3 each time it recovers from the respective interference. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "Critical Hit Next",
+            "moves": "Will try to use Rock Slide once, skips this if interrupted.\nSequence: Hammer Arm -> Stomp -> Hammer Arm -> Rock Smash -> Hyper Beam -> loop",
+            "half_hp": "Attack +1, Defense +1",
+            "moves_after_half": "Sequence: Hammer Arm -> Rock Smash -> Stone Edge -> Stomp -> Hyper Beam -> loop"
+          }
+        }
+      }
+    ],
+    "sides": [],
+    "stat_mitigation": {
+      "attack": 5,
+      "defense": 0,
+      "sp_attack": 5,
+      "sp_defense": 5,
+      "speed": 5,
+      "accuracy": 5,
+      "evasiveness": 5,
+      "critical_rate": 0
+    },
+    "condition_mitigation": {
+      "poison": 10,
+      "burn": 9,
+      "paralysis": 8,
+      "freeze": 8,
+      "sleep": 8,
+      "confusion": 8,
+      "trap": 9,
+      "flinch": 8
+    }
+  },
+  {
+    "name": "Registeel",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=1917557228",
+    "sync_move": {
+      "type": "Steel",
+      "category": "Physical",
+      "power": 86
+    },
+    "special_rules": [
+      [
+        "Special Clauses:",
+        "Field Effects from Registeel are Permanent.\nDefensive Stat Reductions are heightened."
+      ],
+      [
+        "",
+        "",
+        "",
+        "0",
+        "-1",
+        "-2",
+        "-3",
+        "-4",
+        "-5",
+        "-6"
+      ],
+      [
+        "Regular",
+        "1",
+        "0.8",
+        "0.71",
+        "0.66",
+        "0.62",
+        "0.58",
+        "0.55"
+      ],
+      [
+        "Heightened",
+        "1",
+        "0.66",
+        "0.58",
+        "0.52",
+        "0.47",
+        "0.43",
+        "0.4"
+      ],
+      [
+        "Registeel (Mitigation 3)",
+        "1",
+        "0.762",
+        "0.706",
+        "0.664",
+        "0.629",
+        "0.601",
+        "0.58"
+      ]
+    ],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Fighting",
+        "stats": {
+          "hp": 42600,
+          "attack": 1224,
+          "defense": 77,
+          "sp_attack": 1224,
+          "sp_defense": 77,
+          "speed": 196
+        },
+        "turn_order": null,
+        "patterns": {
+          "Registeel": {
+            "skills": [
+              "Defense ↑: P-Move DR & S-Move DR 4: Damage from moves or sync moves reduced to 60% when the user’s Defense is raised.",
+              "Sp. Def ↑: P-Move DR & S-Move DR 4: Damage from moves or sync moves reduced to 60% when the user’s Sp. Def is raised.",
+              "Defense Rush 1: Raises the user’s Defense by 1 stat rank after using its sync move.",
+              "1st Time Half HP: Team Defense ↓ 2: Lowers the Defense of all opposing sync pairs by 2 stat ranks the first time its HP drops to half or below each battle."
+            ],
+            "start": "Battle (re)starts: Physical Damage Reduction, Special Damage Reduction\nAccuracy +2",
+            "moves": "Will try to use Iron Defense once, retries if interrupted.\nSequence: Rock Tomb -> Body Slam -> Thunderbolt -> loop",
+            "half_hp": "Opponent's Defense -2 (1st Time Half HP: Team Defense ↓ 2)",
+            "moves_after_half": "Sequence: Iron Head -> Mega Kick -> loop"
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Fighting",
+        "stats": {
+          "hp": 42600,
+          "attack": 1071,
+          "defense": 84,
+          "sp_attack": 994,
+          "sp_defense": 84,
+          "speed": 196
+        },
+        "turn_order": null,
+        "patterns": {
+          "Registeel": {
+            "skills": [
+              "Defense ↑: P-Move DR & S-Move DR 4: Damage from moves and sync moves are reduced to 60% when the user’s Defense is raised.",
+              "Sp. Def ↑: P-Move DR & S-Move DR 4: Damage from moves and sync moves are reduced to 60% when the user’s Sp. Def is raised.",
+              "Defense ↑: Power ↑ 1: Powers up the user’s moves when its Defense is raised.",
+              "Sp. Def ↑: Power ↑ 1: Powers up the user’s moves when its Sp. Def is raised.",
+              "Tough Sync 1: Powers up the user’s sync move when its Defense is raised.",
+              "Scholar’s Sync (Sp. Def) 1: Powers up the user’s sync move when its Sp. Def is raised.",
+              "Mind-Bracing Infliction+ 9: Raises the user’s Sp. Def by 2 stat ranks when its Pokémon uses a status move.",
+              "S-Move: Sp. Def ↑ 1: Raises the user’s Sp. Def by 1 stat rank after using the user’s sync move.",
+              "1st Time Half HP: Team Sp. Def ↓ 2: Lowers the Sp. Def of all opposing sync pairs by 2 stat ranks the first time its HP drops to half or below each battle."
+            ],
+            "start": "Battle restarts: Physical Damage Reduction, Special Damage Reduction\nGauge Acceleration\nCritical Hit Next, Sure Hit",
+            "moves": "Will try to use Earthquake once, skips this if interrupted.\nSequence: Iron Defense* -> Stomping Tantrum -> Flash Cannon -> Focus Blast -> loop\n*: Only used once if the Defense is not maxed.",
+            "half_hp": "Sure Hit\nOpponent's Sp. Def -2 (1st Time Half HP: Team Sp. Def ↓ 2)",
+            "moves_after_half": "Will try to use Hyper Beam once, skips this if interrupted.\nSequence: Flash Cannon -> Focus Blast -> Earthquake -> loop"
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Fighting",
+        "stats": {
+          "hp": 42600,
+          "attack": 1071,
+          "defense": 77,
+          "sp_attack": 1071,
+          "sp_defense": 77,
+          "speed": 196
+        },
+        "turn_order": null,
+        "patterns": {
+          "Registeel": {
+            "skills": [
+              "Defense ↑: P-Move DR & S-Move DR 4: Damage from moves and sync moves are reduced to 60% when the user’s Defense is raised.",
+              "Sp. Def ↑: P-Move DR & S-Move DR 4: Damage from moves and sync moves are reduced to 60% when the user’s Sp. Def is raised.",
+              "Sentry Entry 2: Raises the user’s Defense by 2 stat ranks when it enters a battle.",
+              "Defense ↑: Power ↑ 2: Powers up the user’s moves when its Defense is raised.",
+              "Sp. Def ↑: Power ↑ 2: Powers up the user’s moves when its Sp. Def is raised.",
+              "Tough Sync 2: Powers up the user’s sync move when its Defense is raised.",
+              "Scholar’s Sync (Sp. Def) 2: Powers up the user’s sync move when its Sp. Def is raised.",
+              "Offensive Defense 4: Has a chance (50%) of raising the user’s Defense by one stat rank when its attack move is successful.",
+              "Mind Brace 2: Has a chance (30%) of raising the user’s Sp. Def by one stat rank when its attack move is successful.",
+              "S-Move: Def ↑ & Sp. Def ↑ 1: Raises the user’s Defense and Sp. Def by 1 stat rank after using the user’s sync move.",
+              "1st Time Half HP: Team Defense ↓ 2: Lowers the Defense of all opposing sync pairs by 2 stat ranks the first time its HP drops to half or below each battle.",
+              "1st Time Half HP: Team Sp. Def ↓ 2: Lowers the Sp. Def of all opposing sync pairs by 2 stat ranks the first time its HP drops to half or below each battle."
+            ],
+            "start": "Battle restarts: Physical Damage Reduction, Special Damage Reduction\nStatus Condition Defense\nCritical Hit Next, Sure Hit",
+            "moves": "Will try to use Earthquake once, skips this if interrupted.\nSequence: Iron Head -> Earthquake -> Flash Cannon -> loop",
+            "half_hp": "Sure Hit\nOpponent's Defense -2 (1st Time Half HP: Team Defense ↓ 2)\nOpponent's Sp. Def -2 (1st Time Half HP: Team Sp. Def ↓ 2)",
+            "moves_after_half": "Will try to use Giga Impact once, skips this if interrupted.\nSequence: Flash Cannon -> Iron Head* -> Rock Slide -> Giga Impact -> loop\n*: Only used once. Skips this if interrupted, won't retry."
+          }
+        }
+      }
+    ],
+    "sides": [],
+    "stat_mitigation": {
+      "attack": 5,
+      "defense": 3,
+      "sp_attack": 5,
+      "sp_defense": 3,
+      "speed": 5,
+      "accuracy": "Immune",
+      "evasiveness": 5,
+      "critical_rate": 0
+    },
+    "condition_mitigation": {
+      "poison": 9,
+      "burn": 9,
+      "paralysis": 8,
+      "freeze": 8,
+      "sleep": 8,
+      "confusion": 8,
+      "trap": 9,
+      "flinch": 8
+    }
+  },
+  {
+    "name": "Tapu Bulu",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=1237772403",
+    "sync_move": {
+      "type": "Grass",
+      "category": "Physical",
+      "power": 74
+    },
+    "special_rules": [],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Flying",
+        "stats": {
+          "hp": 31950,
+          "attack": 1530,
+          "defense": 80,
+          "sp_attack": 1224,
+          "sp_defense": 80,
+          "speed": 98
+        },
+        "turn_order": null,
+        "patterns": {
+          "Tapu Bulu": {
+            "skills": [
+              "Green Thumb: Turns the field of play's Terrain into Grassy Terrain after using the user's Sync Move.",
+              "Offensive Defense 4: Has a chance (50%) of raising the user's Defense by 1 stat rank when its attack move its successful.",
+              "Lessen Interference 3: Raises the user's resistance against a Flinch, Confusion or Trap by 3 each time it recovers from the respective interference. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "Grassy Terrain",
+            "moves": "By Countdown:\n4: Energy Ball | 3: Brutal Swing | 2: Zen Headbutt | 1: Brutal Swing",
+            "half_hp": "Physical Damage Reduction\nAccuracy +2",
+            "moves_after_half": "By Countdown:\n4: Energy Ball | 3: Dazzling Gleam | 2: Energy Ball | 1: Zen Headbutt"
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Poison",
+        "stats": {
+          "hp": 31950,
+          "attack": 994,
+          "defense": 77,
+          "sp_attack": 994,
+          "sp_defense": 69,
+          "speed": 147
+        },
+        "turn_order": null,
+        "patterns": {
+          "Tapu Bulu": {
+            "skills": [
+              "Green Thumb: Turns the field of play's Terrain into Grassy Terrain after using the user's Sync Move.",
+              "Lessen Interference 3: Raises the user's resistance against a Flinch, Confusion or Trap by 3 each time it recovers from the respective interference. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "Grassy Terrain, Critical Hit Next",
+            "moves": "By Countdown:\n4: Seed Bomb | 3: Energy Ball | 2: Energy Ball | 1: Brutal Swing",
+            "half_hp": "Cleanses Status",
+            "moves_after_half": "By Countdown:\n4: Seed Bomb | 3: Energy Ball | 2: Seed Bomb | 1: Brutal Swing"
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Flying",
+        "stats": {
+          "hp": 31950,
+          "attack": 2142,
+          "defense": 80,
+          "sp_attack": 2142,
+          "sp_defense": 80,
+          "speed": 245
+        },
+        "turn_order": null,
+        "patterns": {
+          "Tapu Bulu": {
+            "skills": [
+              "Green Thumb: Turns the field of play's Terrain into Grassy Terrain after using the user's Sync Move.",
+              "Trip Up 4: Has a chance (50%) of lowering the target’s Speed by 1 stat rank when the user’s attack move against it is successful.",
+              "Lessen Interference 3: Raises the user's resistance against a Flinch, Confusion or Trap by 3 each time it recovers from the respective interference. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "Grassy Terrain\nAttack +3",
+            "moves": "By Countdown:\n4: Wood Hammer | 3: Facade | 2: Seed Bomb | 1: Brick Break",
+            "half_hp": "Attack +3, Evasion +1",
+            "moves_after_half": "By Countdown:\n4: Wood Hammer | 3: Brutal Swing | 2: Seed Bomb | 1: Brick Break"
+          }
+        }
+      }
+    ],
+    "sides": [],
+    "stat_mitigation": {
+      "attack": 3,
+      "defense": 3,
+      "sp_attack": 5,
+      "sp_defense": 5,
+      "speed": 5,
+      "accuracy": 5,
+      "evasiveness": 5,
+      "critical_rate": 0
+    },
+    "condition_mitigation": {
+      "poison": 10,
+      "burn": 9,
+      "paralysis": 8,
+      "freeze": 8,
+      "sleep": 8,
+      "confusion": 0,
+      "trap": 6,
+      "flinch": 0
+    }
+  },
+  {
+    "name": "Terrakion",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=1214085263",
+    "sync_move": {
+      "type": "Rock",
+      "category": "Physical",
+      "power": 80
+    },
+    "special_rules": [],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Psychic",
+        "stats": {
+          "hp": 35500,
+          "attack": 1377,
+          "defense": 77,
+          "sp_attack": 1377,
+          "sp_defense": 77,
+          "speed": 343
+        },
+        "turn_order": null,
+        "patterns": {
+          "Terrakion": {
+            "skills": [
+              "Perfect Debut Strength 2: Raises the user’s Attack by 2 stat ranks the first time it enters a battle each battle while having full HP.",
+              "Shielding Infliction+ 9: Raises the user’s Defense by 2 stat ranks when its Pokémon uses a status move.",
+              "Mind-Bracing Infliction+ 9: Raises the user’s Sp. Def by 2 stat ranks when its Pokémon uses a status move.",
+              "Sharpened Body 2: Powers up the user’s moves when its Attack is raised.",
+              "Sharpened Mind 2: Powers up the user’s moves when its Sp. Atk is raised.",
+              "Brain Sync 2: Powers up the user’s sync move when its Sp. Atk is raised.",
+              "Brawn Sync 2: Powers up the user’s sync move when its Attack is raised.",
+              "Pinch Hitter 2: Raises the user’s Attack by 2 stat ranks the first time its HP drops to half or below each battle."
+            ],
+            "start": "Accuracy +2, Attack +2 (Perfect Debut Strength 2)",
+            "moves": "Sequence: Rock Smash -> Bulldoze -> Stone Edge -> loop",
+            "half_hp": "Attack +2 (Pinch Hitter 2)",
+            "moves_after_half": "Will try to use Swords Dance once, skips this if interrupted.\nSequence: Earthquake -> Earth Power -> Stone Edge -> loop"
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Psychic",
+        "stats": {
+          "hp": 35500,
+          "attack": 1071,
+          "defense": 84,
+          "sp_attack": 1071,
+          "sp_defense": 84,
+          "speed": 343
+        },
+        "turn_order": null,
+        "patterns": {
+          "Terrakion": {
+            "skills": [
+              "Clear Advantage 4: Reduces damage from moves and sync moves to 60% when there's no Field Effect active that affects the user, such as Weather/Terrain/Zone or effects on its side (Damage Fields, Damage Reduction Field, Gauge Acceleration, etc.)",
+              "Perfect Debut Smarts 2: Raises the user’s Sp. Atk by 2 stat ranks the first time it enters a battle each battle while having full HP.",
+              "Double Buffer: When an ally’s stat is raised by a status move used by the user’s Pokémon, it is raised by double the stat ranks.",
+              "Pinch Hitter 2: Raises the user’s Attack by 2 stat ranks the first time its HP drops to half or below each battle.",
+              "Dangerous Mind 2: Raises the user’s Sp. Atk by 2 stat ranks the first time its HP drops to half or below each battle.",
+              "Sharpened Body 2: Powers up the user’s moves when its Attack is raised.",
+              "Sharpened Mind 2: Powers up the user’s moves when its Sp. Atk is raised.",
+              "Brain Sync 2: Powers up the user’s sync move when its Sp. Atk is raised.",
+              "Brawn Sync 2: Powers up the user’s sync move when its Attack is raised."
+            ],
+            "start": "Critical Hit Next\nSp. Def +2, Sp. Atk +2 (Perfect Debut Smarts 2)",
+            "moves": "Will try to use Swift once, skips this if interrupted.\nSequence: Earth Power -> Swift* -> Rock Tomb -> loop\n*: Will be used up to 2 times. The initial one does not count.",
+            "half_hp": "Attack +2 (Pinch Hitter 2), Sp. Atk +2 (Dangerous Mind 2)",
+            "moves_after_half": "Will try to use Calm Mind once, skips this if interrupted.\nSequence: Earth Power -> Stone Edge -> loop"
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Psychic",
+        "stats": {
+          "hp": 35500,
+          "attack": 1224,
+          "defense": 84,
+          "sp_attack": 1224,
+          "sp_defense": 84,
+          "speed": 392
+        },
+        "turn_order": null,
+        "patterns": {
+          "Terrakion": {
+            "skills": [
+              "Clear Advantage 8: Reduces damage from moves and sync moves to 20% when there's no Field Effect active that affects the user, such as Weather/Terrain/Zone or effects on its side (Damage Fields, Damage Reduction Field, Gauge Acceleration, etc.)",
+              "Perfect Debut Strength 2: Raises the user’s Attack by 2 stat ranks the first time it enters a battle each battle while having full HP.",
+              "Perfect Debut Smarts 1: Raises the user’s Sp. Atk by 1 stat ranks the first time it enters a battle each battle while having full HP.",
+              "Pinch Hitter 2: Raises the user’s Attack by 2 stat ranks the first time its HP drops to half or below each battle.",
+              "Dangerous Mind 2: Raises the user’s Sp. Atk by 2 stat ranks the first time its HP drops to half or below each battle.",
+              "Sharpened Body 2: Powers up the user’s moves when its Attack is raised.",
+              "Sharpened Mind 2: Powers up the user’s moves when its Sp. Atk is raised.",
+              "Brain Sync 2: Powers up the user’s sync move when its Sp. Atk is raised.",
+              "Brawn Sync 2: Powers up the user’s sync move when its Attack is raised."
+            ],
+            "start": "Critical Hit Next, Sure Hit Next\nSpeed +2, Attack +2 (Perfect Debut Strength 2), Sp. Atk +1 (Perfect Debut Smarts 1)",
+            "moves": "Will try to use Earthquake once, skips this if interrupted.\nSequence: Earth Power -> Earthquake* -> Close Combat -> loop\n*: Will be used up to 2 times. The initial one does not count.",
+            "half_hp": "Attack +2 (Pinch Hitter 2), Sp. Atk +2 (Dangerous Mind 2)",
+            "moves_after_half": "Will try to use Sacred Sword once, skips this if interrupted.\nSequence: Focus Blast -> Rock Slide -> Sacred Sword -> loop"
+          }
+        }
+      }
+    ],
+    "sides": [],
+    "stat_mitigation": {
+      "attack": 3,
+      "defense": 5,
+      "sp_attack": 3,
+      "sp_defense": 5,
+      "speed": 5,
+      "accuracy": 5,
+      "evasiveness": 5,
+      "critical_rate": 0
+    },
+    "condition_mitigation": {
+      "poison": 9,
+      "burn": 9,
+      "paralysis": 8,
+      "freeze": 8,
+      "sleep": 8,
+      "confusion": 8,
+      "trap": 9,
+      "flinch": 8
+    }
+  },
+  {
+    "name": "Tornadus",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=1886833305",
+    "sync_move": {
+      "type": "Flying",
+      "category": "Special",
+      "power": 52
+    },
+    "special_rules": [
+      [
+        "Special Clause:",
+        "The move sequence used by Tornadus change depending if it is Paralyzed or not. The sequence restarts upon becoming Paralyzed or after curing from Paralysis."
+      ]
+    ],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Electric",
+        "stats": {
+          "hp": 31950,
+          "attack": 1377,
+          "defense": 77,
+          "sp_attack": 1377,
+          "sp_defense": 77,
+          "speed": 261
+        },
+        "turn_order": null,
+        "patterns": {
+          "Tornadus": {
+            "skills": [
+              "Physical Fortitude 8: Damage from physical moves or physical sync moves reduced to 20% when the user is not affected by a status condition.",
+              "Self-Cleanse 1: Has a chance (20%) of removing all status conditions from the user when it uses a move.",
+              "Racing Rain 4: Quickly charges the move gauge when the weather is rainy.",
+              "Raging Rain 5: Powers up the user’s moves when the weather is rainy.",
+              "Unimpeded 1: Has a chance (20%) of raising the user’s Speed by 1 stat rank after using a move when it is not affected by a status condition.",
+              "Viral Speed 4: Has a chance (50%) of raising the user’s Speed by 1 stat rank after using a status move when it is not affected by a status condition.",
+              "Chronic Slowdown 2: If the user is affected by a status condition, has a chance (30%) of lowering the user’s Speed by 1 stat rank when an opponent’s attack move targeting the user hits.",
+              "Troublemaker 1: Raises the accuracy for status moves that inflict status conditions by 2 times.",
+              "Lessen Interference 3: Raises the user's resistance against Flinch, Confusion, or Trap by 3 each time it recovers from the respective interference. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "",
+            "moves": "No Status\nQueues two Hurricanes. After this, checks every turn if the weather is not Rainy to queue Rain Dance, otherwise Hurricane is used. Once Rain Dance has been used, restarts the pattern.\nParalyzed\nSequence: Air Cutter -> Toxic* -> Air Slash -> Defog -> loop\n*: Checks the Target's Status after Air Cutter's execution: skips this move if it has one. Only used once.",
+            "half_hp": "Cleanses Status\nAccuracy +2",
+            "moves_after_half": "No Status\nQueues two Hurricanes. After this, checks every turn if the weather is not Rainy to queue Rain Dance, otherwise Hurricane is used. Once Rain Dance has been used, restarts the pattern.\nParalyzed\nSequence: Air Cutter -> Air Slash -> Defog -> Hurricane -> loop"
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Electric",
+        "stats": {
+          "hp": 31950,
+          "attack": 1453,
+          "defense": 84,
+          "sp_attack": 1453,
+          "sp_defense": 84,
+          "speed": 261
+        },
+        "turn_order": null,
+        "patterns": {
+          "Tornadus": {
+            "skills": [
+              "Mental Fortitude 8: Damage from special moves or special sync moves reduced to 20% when the user is not affected by a status condition.",
+              "Ramming Speed: The more the user’s Speed is raised, the more it powers up the user’s moves.",
+              "Self-Cleanse 1: Has a chance (20%) of removing all status conditions from the user when its Pokémon uses a move.",
+              "Mind Brace 4: Has a chance (50%) of raising the user’s Sp. Def by 1 stat rank when its attack move is successful.",
+              "Soaring Countdown 1: Reduces the user’s sync move countdown by 1 when it begins flying.",
+              "Viral Speed 4: Has a chance (50%) of raising the user’s Speed by one after using a status move when it is not affected by a status condition.",
+              "Chronic Slowdown 2: If the user is affected by a status condition, has a chance (30%) of lowering the user’s Speed by 1 stat rank when an opponent’s attack move targeting the user hits.",
+              "Lessen Interference 3: Raises the user's resistance against Flinch, Confusion, or Trap by 3 each time it recovers from the respective interference. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "Critical Hit Next",
+            "moves": "No Status\nSequence: Brutal Swing -> Bulk Up -> Fly -> loop\nParalyzed\nSequence: Brutal Swing -> Aerial Ace -> Bulk Up -> Aerial Ace  -> loop",
+            "half_hp": "Cleanses Status\nAttack +2, Speed +4",
+            "moves_after_half": "No Status\nSequence: Brutal Swing -> Bulk Up -> Fly -> loop\nParalyzed\nSequence: Brutal Swing -> Aerial Ace -> Bulk Up -> Crunch -> loop"
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Electric",
+        "stats": {
+          "hp": 31950,
+          "attack": 994,
+          "defense": 92,
+          "sp_attack": 994,
+          "sp_defense": 92,
+          "speed": 261
+        },
+        "turn_order": null,
+        "patterns": {
+          "Tornadus": {
+            "skills": [
+              "Healthy Advantage 8: Damage from moves and sync moves reduced to 20% when the user is not affected by a status condition.",
+              "Robust Physique: Protects the user against critical hits when it is not affected by a status condition.",
+              "Piercing Gaze: Moves never miss.",
+              "Confusion Synergy 2: Powers up the user’s moves when the target is confused.",
+              "Ramming Speed: The more the user’s Speed is raised, the more it powers up the user’s moves.",
+              "Self-Cleanse 2: Has a chance (30%) of removing all status conditions from the user when its Pokémon uses a move.",
+              "Lessen Interference 3: Raises the user's resistance against Flinch, Confusion, or Trap by 3 each time it recovers from the respective interference. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "Critical Hit Next",
+            "moves": "Will try to use Heat Wave (or Air Slash if Bar 2 was one shot by a Sync Move or Max Move on bar change) once. Skips this if interrupted.\nNo Status\nSequence: Air Cutter -> Swagger* -> Hurricane -> Hurricane -> loop\n*: Skips if the target's Confused or immune to Confusion after Air Cutter's execution. Only used up to 2 times in this half.\nParalyzed\nSequence: Aerial Ace -> Air Cutter -> Hurricane -> Aerial Ace -> loop",
+            "half_hp": "Cleanses Status, Cleanses Interferences\nSpeed +4",
+            "moves_after_half": "No Status\nSequence: Air Slash -> Swagger* -> Hurricane -> Hurricane -> loop\n*: Skips if the target's Confused or immune to Confusion after Air Slash's execution.\nParalyzed\nSequence: Aerial Ace -> Air Slash -> Hurricane -> Aerial Ace -> loop"
+          }
+        }
+      }
+    ],
+    "sides": [],
+    "stat_mitigation": {
+      "attack": 5,
+      "defense": 5,
+      "sp_attack": 5,
+      "sp_defense": 5,
+      "speed": 5,
+      "accuracy": 5,
+      "evasiveness": 5,
+      "critical_rate": 0
+    },
+    "condition_mitigation": {
+      "poison": "Immune",
+      "burn": "Immune",
+      "paralysis": 5,
+      "freeze": "Immune",
+      "sleep": "Immune",
+      "confusion": 8,
+      "trap": 9,
+      "flinch": 6
+    }
+  },
+  {
+    "name": "Uxie",
+    "source": "https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit#gid=918688732",
+    "sync_move": {
+      "type": "Psychic",
+      "category": "Special",
+      "power": 70
+    },
+    "special_rules": [],
+    "bars": [
+      {
+        "number": 1,
+        "weakness": "Ghost",
+        "stats": {
+          "hp": 31950,
+          "attack": 1147,
+          "defense": 77,
+          "sp_attack": 1147,
+          "sp_defense": 77,
+          "speed": 196
+        },
+        "turn_order": null,
+        "patterns": {
+          "Uxie": {
+            "skills": [
+              "Healthy Advantage 8: Damage from moves and sync moves reduced to 20% when the user is not affected by a status condition.",
+              "Lessen Affliction 1: Raises the user's resistance against a Status condition by 1 each time it recovers from the Status condition. Gains immunity if the next value is 10 or higher.",
+              "Lessen Interference 3: Raises the user's resistance against Flinch, Confusion, or Trap by 3 each time it recovers from the respective interference. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "Special Damage Reduction",
+            "moves": "Sequence: Ice Punch -> Hidden Power -> Dazzling Gleam -> loop\nWill use Power-Up Punch after the second Sync Boost. Doesn't replace the move in sequence.",
+            "half_hp": "Cleanses Status\nAccuracy +2",
+            "moves_after_half": "Sequence: Iron Tail -> Hidden Power -> loop\nWill use Power-Up Punch after the second Sync Boost. Doesn't replace the move in sequence."
+          }
+        }
+      },
+      {
+        "number": 2,
+        "weakness": "Ghost",
+        "stats": {
+          "hp": 31950,
+          "attack": 1147,
+          "defense": 92,
+          "sp_attack": 1147,
+          "sp_defense": 92,
+          "speed": 245
+        },
+        "turn_order": null,
+        "patterns": {
+          "Uxie": {
+            "skills": [
+              "Opening Shake-Up: Changes Healthy Advantage 8 for Acute Senses 8 at the start of the start of the bar.",
+              "Acute Senses 8: Damage from moves and sync moves reduced to 20% when the user is not affected by a status change.",
+              "Lessen Affliction 1: Raises the user's resistance against a Status condition by 1 each time it recovers from the Status condition. Gains immunity if the next value is 10 or higher.",
+              "Lessen Interference 3: Raises the user's resistance against Flinch, Confusion, or Trap by 3 each time it recovers from the respective interference. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "Status Condition Defense, Critical Hit Next, Sure Hit Next",
+            "moves": "Will try to use Swift once, skips this if interrupted.\nSequence: Thunderbolt -> Hidden Power -> loop\nWill use Calm Mind after the second Sync Boost. Doesn't replace the move in sequence.",
+            "half_hp": "Cleanses Interferences\nDefense +2",
+            "moves_after_half": "Sequence: Shadow Ball -> Facade -> loop\nWill use Calm Mind after the second Sync Boost. Doesn't replace the move in sequence."
+          }
+        }
+      },
+      {
+        "number": 3,
+        "weakness": "Ghost",
+        "stats": {
+          "hp": 31950,
+          "attack": 1071,
+          "defense": 84,
+          "sp_attack": 1071,
+          "sp_defense": 84,
+          "speed": 294
+        },
+        "turn_order": null,
+        "patterns": {
+          "Uxie": {
+            "skills": [
+              "Opening Shake-Up: Changes Acute Senses 8 for Healthy Advantage 4 and Acute Senses 4 at the start of the start of the bar.",
+              "Healthy Advantage 4: Damage from moves and sync moves reduced to 60% when the user is not affected by a status condition.",
+              "Acute Senses 4: Damage from moves and sync moves reduced to 60% when the user is not affected by a status change.",
+              "Lessen Affliction 1: Raises the user's resistance against a Status condition by 1 each time it recovers from the Status condition. Gains immunity if the next value is 10 or higher.",
+              "Lessen Interference 3: Raises the user's resistance against Flinch, Confusion, or Trap by 3 each time it recovers from the respective interference. Gains immunity if the next value is 10 or higher."
+            ],
+            "start": "Physical Damage Reduction, Critical Hit Next, Sure Hit Next\nDefense +2",
+            "moves": "Will try to use Dazzling Gleam once, skips this if interrupted.\nSequence: Thunder Punch -> Zen Headbutt -> Giga Drain -> loop\nWill use Psychic after the second Sync Boost. Doesn't replace the move in sequence.",
+            "half_hp": "Gauge Acceleration, Critical Hit Next, Sure Hit Next, Cleanses Status, Cleanses Interferences",
+            "moves_after_half": "Will try to use Thunder once, skips this if interrupted.\nSequence: Psychic -> Zen Headbutt -> Thunder* -> loop\n*: Used once.\nWill use Psychic after the second Sync Boost. Can replace the under half Thunder."
+          }
+        }
+      }
+    ],
+    "sides": [],
+    "stat_mitigation": {
+      "attack": 5,
+      "defense": 5,
+      "sp_attack": 5,
+      "sp_defense": 5,
+      "speed": 5,
+      "accuracy": 5,
+      "evasiveness": 5,
+      "critical_rate": 0
+    },
+    "condition_mitigation": {
+      "poison": 8,
+      "burn": 7,
+      "paralysis": 8,
+      "freeze": 8,
+      "sleep": 8,
+      "confusion": 5,
+      "trap": 6,
+      "flinch": 8
+    }
+  }
+]

@@ -1,0 +1,136 @@
+function portraitSlots(t){
+  return t.targets.map((rank,j)=>{
+    const key=t.keys[j],x=byKey.get(key),m=t.members[key]
+    return '<span class="slot"><span class="badge">'+rank+'</span>'+
+      (x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'<span class="vacant"></span>')+'</span>'
+  }).join('')
+}
+function portraitBox(rank,label,content){
+  const text=esc(label)
+  return '<span class="slotBox"><span class="slot" role="img" title="'+text+'" aria-label="'+text+'">'+
+    '<span class="badge">'+rank+'</span>'+content+'</span></span>'
+}
+function savedUnits(t,shared=false){
+  return '<div class="slots">'+t.targets.map((rank,j)=>{
+    const key=t.keys[j],x=byKey.get(key),m=t.members[key]||{}
+    if(!x)return '<span class="slot vacant">'+(key?'Unavailable pair':'Target '+rank)+'</span>'
+    const rating=shared?{stars:m.ex?6:Number(x.data?.syncPairRarity)}:ratingFor(x)
+    const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role
+    const investment=x.species?'Eggmon · '+x.role:
+      [level?levelLabel(level):'Investment unavailable',(m.ex??(rating?.stars===6))?'EX':'',role&&x.data.syncPairRoleEX?'EX Role':''].filter(Boolean).join(' · ')
+    return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating))
+  }).join('')+'</div>'
+}
+function savedLinks(t,links){
+  return '<div class="links savedLinks">'+links+(t.note?.trim()?
+    '<button class="teamNotes" aria-label="Team notes" aria-expanded="false">'+notepadIcon+'</button>':'')+'</div>'
+}
+// Each list has one saved default. Row overrides last through filtering and sorting.
+// Preserve the original stored collapse flags. Only explicit false means expanded.
+const listOverrides=new Map()
+const disclosureArrow='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+function foldControls(container,section){
+  if(!listOverrides.has(section))listOverrides.set(section,new Set())
+  const exceptions=listOverrides.get(section)
+  const updates=[]
+  const label=document.createElement('label')
+  label.className='markUsed foldControl'
+  label.innerHTML='<input type="checkbox"> Expand all'
+  const box=label.firstElementChild
+  box.checked=state.collapsedLists?.[section]===false
+  box.dataset.list=section
+  box.onchange=()=>{
+    state.collapsedLists={...state.collapsedLists,[section]:!box.checked}
+    exceptions.clear()
+    save()
+    updates.forEach(update=>update())
+  }
+  container.prepend(label)
+  return (card,key,button,draw)=>{
+    function update(){
+      const folded=box.checked===exceptions.has(key)
+      card.classList.toggle('folded',folded)
+      button.setAttribute('aria-expanded',String(!folded))
+      draw(folded)
+    }
+    button.onclick=()=>{
+      if(!exceptions.delete(key))exceptions.add(key)
+      update()
+    }
+    updates.push(update)
+    update()
+  }
+}
+function compactPairs(units,uncertain=false){
+  if(units.length<2)return esc(units[0]?.name||'')
+  const unknown=uncertain||units.some((_,i)=>!units.some(u=>u.rank===i+1))
+  // Vertical summaries always follow target order, independent of portrait positions.
+  const ordered=unknown?units:units.slice().sort((a,b)=>a.rank-b.rank)
+  return ordered.map(({name,rank})=>'<span class="pairLine">'+
+    (unknown?'<span class="targetRank unknown" aria-hidden="true">•</span>':
+      '<span class="targetRank" aria-label="Target '+rank+'">'+rank+'</span>')+
+    '<span>'+esc(name)+'</span></span>').join('')
+}
+function compactTeam(t){
+  return compactPairs(t.keys.flatMap((key,i)=>key?[{name:byKey.get(key)?.name||'Unavailable pair',rank:t.targets?.[i]}]:[]),
+    t.note?.split(' · ').includes('Target order uncertain'))
+}
+function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
+  const toggle=document.createElement('button')
+  toggle.className='teamToggle listToggle'
+  const body=document.createElement('div')
+  const header=document.createElement('div')
+  const arenaCard=!scope
+  card.classList.toggle('arenaCard',arenaCard)
+  const arena=document.createElement('b')
+  arena.className=scope?'':'clearArena'
+  arena.textContent=summary
+  header.append(toggle)
+  body.className='savedBody'
+  card.append(header,body)
+  bind(card,scope+savedId(t),toggle,folded=>{
+    header.className=folded||arenaCard?'line':'run'
+    header.replaceChildren(toggle)
+    const detail=folded||arenaCard?compactTeam(t):esc(summary)
+    toggle.innerHTML=disclosureArrow+(detail?'<span>'+detail+'</span>':'')
+    if(arenaCard)toggle.prepend(arena)
+    else if(folded)header.prepend(arena)
+    body.replaceChildren()
+    if(folded)return
+    draw(body)
+    const actions=arenaCard?document.createElement('div'):header
+    if(arenaCard){
+      actions.className='run'
+      body.prepend(actions)
+    }
+    const status=body.querySelector('.sharedStatus')
+    if(status)actions.append(status)
+    const apply=body.querySelector('.applySaved')
+    if(apply){apply.className='applySaved saveTeam';actions.append(apply)}
+    const edit=body.querySelector('.editSaved')
+    if(edit){
+      edit.classList.add('edit')
+      edit.setAttribute('aria-label','Edit saved team')
+      edit.innerHTML=editIcon
+      actions.append(edit)
+    }
+    const notes=body.querySelector('.teamNotes')
+    if(notes)notes.onclick=()=>{
+      if(!card.closest('dialog'))return openEditor('<p class="note">'+esc(t.note)+'</p>')
+      const existing=body.querySelector('.note')
+      if(existing)existing.remove()
+      else notes.parentElement.insertAdjacentHTML('afterend','<p class="note">'+esc(t.note)+'</p>')
+      notes.setAttribute('aria-expanded',String(!existing))
+    }
+  })
+}
+function savedCard(t,into){
+  const blocked=loadBlocker(t,into)
+  const links=into?['Grids','Reference'].filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' '):quickLinks(t)
+  return savedUnits(t)+
+    savedLinks(t,links)+
+    (blocked?'<small>'+esc(blocked)+'</small>':'')+
+    '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'+
+    (!into&&bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
+    (into?'':'<button class="hideSaved">Hide</button><button class="editSaved">Edit</button><button class="deleteSaved">Delete</button>')+'</div>'
+}

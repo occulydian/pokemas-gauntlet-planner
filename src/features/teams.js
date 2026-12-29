@@ -1,0 +1,318 @@
+function hasTeamDetails(t){
+  return t.note||t.Grids||t.Reference
+}
+function compareTeams(a,b){
+  const direction=state.reverseTeams?-1:1
+  if(state.completedLast&&a.t.status!==b.t.status)return a.t.status-b.t.status
+  if(state.teamSort==='custom'){
+    const diff=(a.t.customRank??Number.MAX_SAFE_INTEGER)-(b.t.customRank??Number.MAX_SAFE_INTEGER)
+    if(diff)return direction*diff
+  }
+  if(state.teamSort==='size'&&a.size!==b.size)return direction*(a.size-b.size)
+  return direction*(a.i-b.i)
+}
+function bindDrag(handle,card){
+  const team=node=>state.teams[Number(node.dataset.row)]
+  function group(){
+    return [...card.parentElement.querySelectorAll('.battle')].filter(node=>
+      node.querySelector('.dragTeam')&&(!state.completedLast||team(node).status===team(card).status))
+  }
+  function move(nodes,to){
+    const from=nodes.indexOf(card)
+    if(to===from||to<0||to>=nodes.length)return
+    nodes.splice(from,1)
+    nodes.splice(to,0,card)
+    const ordered=[...card.parentElement.querySelectorAll('.battle')].filter(node=>node.querySelector('.dragTeam'))
+    let next=0
+    const lane=ordered.map(node=>!state.completedLast||team(node).status===team(card).status?nodes[next++]:node)
+    if(state.reverseTeams)lane.reverse()
+    lane.forEach((node,i)=>team(node).customRank=i)
+    save();teams()
+    handle.focus({preventScroll:true})
+  }
+  handle.onkeydown=e=>{
+    if(!['ArrowUp','ArrowDown'].includes(e.key))return
+    e.preventDefault()
+    const nodes=group()
+    move(nodes,nodes.indexOf(card)+(e.key==='ArrowDown'?1:-1))
+    card.scrollIntoView({block:'nearest'})
+  }
+  handle.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0)return
+    const nodes=group(),from=nodes.indexOf(card)
+    if(nodes.length<2)return
+    handle.setPointerCapture(e.pointerId)
+    card.classList.add('dragging')
+    const line=document.createElement('div')
+    line.className='dropLine'
+    let y=e.clientY,to=from,frame
+    function draw(){
+      // Anchor the indicator to the destination so it scrolls with the team.
+      const boxes=nodes.map(node=>node.getBoundingClientRect())
+      let target=0
+      while(target+1<boxes.length&&y>=(boxes[target].bottom+boxes[target+1].top)/2)target++
+      if(target!==to){
+        to=target
+        if(to===from)line.remove()
+        else{
+          line.style.top=to<from?'0':'auto'
+          line.style.bottom=to>from?'0':'auto'
+          nodes[to].append(line)
+        }
+      }
+    }
+    function scrollEdge(){
+      frame=null
+      if(!card.isConnected){end();return}
+      draw()
+      // Only the pointer and page bounds control scrolling, independent of the drop target.
+      const delta=y<90?-9:y>innerHeight-70?9:0
+      if(!delta)return
+      const before=scrollY
+      window.scrollBy(0,delta)
+      if(scrollY!==before)frame=requestAnimationFrame(scrollEdge)
+    }
+    function end(event){
+      if(event?.type==='pointerup'){y=event.clientY;draw()}
+      cancelAnimationFrame(frame)
+      card.classList.remove('dragging')
+      line.remove()
+      handle.onpointermove=handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=null
+      if(event?.type==='pointerup')move(nodes,to)
+    }
+    handle.onpointermove=event=>{
+      y=event.clientY
+      if(frame==null)frame=requestAnimationFrame(scrollEdge)
+    }
+    handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=end
+  }
+}
+// Move only pair-specific overrides. The arena, links, notes and target slots belong to the team.
+function exchangePairs(team,from,other,dest){
+  const first=team.keys[from],second=other.keys[dest]
+  if(first===second)return
+  if(team!==other){
+    // Drafts can contain pairs that have since been allocated to a planned team.
+    for(const [row,index,key] of [[team,from,second],[other,dest,first]]){
+      if(!key)continue
+      const pair=byKey.get(key)
+      if(!pair||!isOwned(pair))return 'Choose a pair in your roster'
+      if(row.keys.some((k,i)=>i!==index&&allocationId(byKey.get(k))===allocationId(pair)))
+        return 'That pair is already on this team'
+      if(state.teams.includes(row)&&state.teams.some(t=>t!==team&&t!==other&&t.keys.some(k=>allocationId(byKey.get(k))===allocationId(pair))))
+        return 'That pair is already assigned to another team'
+    }
+    if(team.members[first])other.members[first]=team.members[first]
+    delete team.members[first]
+    if(second&&other.members[second])team.members[second]=other.members[second]
+    if(second)delete other.members[second]
+  }
+  team.keys[from]=second
+  other.keys[dest]=first
+  if(!team.keys.some(Boolean))team.status=1
+  for(const row of new Set([team,other]))if(state.teams.includes(row))compactTargets(row)
+}
+const singleLane=matchMedia('(max-width:900px)')
+singleLane.addEventListener('change',()=>{if(tab===3)teams()})
+let swapping=null
+function startSwap(card,t,source){
+  const from=Number(source.dataset.slot),key=t.keys[from]
+  swapping={t,from}
+  const hint=document.createElement('div')
+  hint.className='swapHint'
+  hint.setAttribute("role","status")
+  hint.textContent="Choose another pair to swap with target "+t.targets[from]+" or press the same arrows to cancel"
+  card.querySelector('.slots').after(hint)
+  source.setAttribute('aria-pressed','true')
+  const events=new AbortController()
+  function cancel(){
+    events.abort()
+    swapping=null
+    hint.remove()
+    document.querySelector('.swapPair[aria-pressed=true]')?.setAttribute('aria-pressed','false')
+    source.setAttribute('aria-pressed','false')
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){cancel();source.focus()}
+  },{signal:events.signal})
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('button')
+    if(t!==savedDraft&&(tab!==3||t.keys[from]!==key||(!state.teams.includes(t)&&!Object.values(newTeams).includes(t))))return cancel()
+    if(button?.matches(".laneTabs button,.teamToggle[aria-expanded=false]"))return
+    const target=button?.closest('.teamCard')
+    const other=cardInfo.get(target)?.key
+    const dest=button?.matches('.swapPair')?Number(button.dataset.slot):
+      target?[...target.querySelectorAll('.slot')].indexOf(button):-1
+    cancel()
+    if(!other||dest<0)return
+    e.stopPropagation()
+    if(other===t&&(from===dest||!t.keys[dest])){source.focus();return}
+    const error=exchangePairs(t,from,other,dest)
+    if(error){notify(error);return}
+    render()
+    save()
+    const updated=[...document.querySelectorAll('.teamCard')].find(el=>cardInfo.get(el)?.key===other)
+    updated?.querySelectorAll('.slot')[other.keys.indexOf(key)]?.focus({preventScroll:true})
+  },{capture:true,signal:events.signal})
+}
+function teams(){
+  rememberView()
+  setup()
+  // Retire blank placeholders from older plans, keeping annotated drafts.
+  state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
+  const matches=teamMatcher($('#search').value)
+  const status=state.teamStatus
+  const results=matches||status?new Set(state.teams.filter(t=>
+    (!matches||matches(t))&&(!status||(t.status===2)===(status==='completed'))
+  )):null
+  const drafts=state.rotation.map(boss=>boss==='Unassigned'?null:
+    (newTeams[boss]??={...newTeam(boss),members:{},status:1}))
+  dashboard();recoveryControls()
+  $('#runDetails').append(streakName)
+  const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
+  const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
+  if(!$('#teamCount'))$('#heading').innerHTML='<h2>Teams</h2><small id="teamCount"></small>'
+  titleInput.value=state.gauntletTitle||''
+  archiveButton.disabled=writingStreak||!state.teams.some(t=>t.keys.some(Boolean))
+  $('#teamCount').textContent=done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total'
+  $('#reverseTeams').setAttribute('aria-pressed',String(!!state.reverseTeams))
+  $('#reverseTeams').textContent=state.reverseTeams?'↓':'↑'
+  function updateOrder(){
+    save()
+    teams()
+  }
+  $('#teamStatus').value=status||''
+  $('#teamStatus').onchange=e=>{
+    state.teamStatus=e.target.value
+    updateOrder()
+  }
+  $('#completedLast').disabled=Boolean(status)
+  $('#teamSort').value=state.teamSort||'added'
+  $('#teamSort').onchange=e=>{
+    if(e.target.value==='custom'){
+      state.teams.map((t,i)=>({t,i,size:t.keys.filter(Boolean).length}))
+        .sort(compareTeams).forEach(({t},rank)=>t.customRank=rank)
+    }
+    state.teamSort=e.target.value
+    state.reverseTeams=false
+    updateOrder()
+  }
+  $('#reverseTeams').onclick=e=>{
+    state.reverseTeams=!state.reverseTeams
+    updateOrder()
+  }
+  $('#expandTeams').checked=state.collapseTeams===false
+  $('#expandTeams').onchange=e=>{
+    state.collapseTeams=!e.target.checked
+    teamExceptions=new WeakSet()
+    updateOrder()
+  }
+  $('#completedLast').checked=!!state.completedLast
+  $('#completedLast').onchange=e=>{
+    state.completedLast=e.target.checked
+    updateOrder()
+  }
+  const board=$('#list')
+  if(!board.firstElementChild?.classList.contains('laneTabs')){
+    board.innerHTML='<div class="laneTabs">'+state.rotation.map((boss,lane)=>
+      '<div class="boss"><button></button><span class="arenaLabel" aria-hidden="true"></span>'+
+      '<select aria-label="Change arena '+(lane+1)+'">'+options(['Unassigned',...bosses],boss)+'</select></div>'
+    ).join('')+'</div>'+
+      '<div class="draftLane"></div>'.repeat(3)+
+      '<div class="lane"><div class="teamRows"></div></div>'.repeat(3)+
+      '<div class="others"></div>'+
+      '<div class="legend">'+
+      '<p>Select a portrait to edit</p></div>'
+  }
+  const tools=$('#tools')
+  if(tools.parentElement!==board)board.querySelector('.lane').before(tools,$('#teamOrder'))
+  const others=board.querySelector('.others')
+  others.style.display=hidden.length?'':'none'
+  others.innerHTML=hidden.length?'Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' '):''
+  board.querySelectorAll('.others button').forEach(b=>b.onclick=()=>{focusBoss(b.textContent);save();teams()})
+  const headers=board.querySelectorAll('.boss'),draftLanes=board.querySelectorAll('.draftLane')
+  board.querySelectorAll('.lane').forEach((el,i)=>{
+    const header=headers[i],editor=draftLanes[i]
+    for(const node of [header,editor,el])node.classList.toggle('current',i===active)
+    const arena=header.querySelector('select')
+    const b=header.querySelector('button')
+    b.onclick=()=>{active=i;teams()}
+    if(arena.value!==state.rotation[i])arena.value=state.rotation[i]
+    arena.onchange=e=>{
+      const j=state.rotation.indexOf(e.target.value)
+      if(j>=0&&e.target.value!=='Unassigned')state.rotation[j]=state.rotation[i]
+      state.rotation[i]=e.target.value;active=i;save();teams()
+    }
+    const boss=state.rotation[i],draft=drafts[i]
+    const container=el.querySelector('.teamRows')
+    // Keep row IDs tied to the original plan.
+    const entries=[],notes=[]
+    state.teams.forEach((t,index)=>{
+      // Show legacy unassigned battles only once.
+      if(t.boss!==boss||state.rotation.indexOf(boss)!==i)return
+      const size=t.keys.filter(Boolean).length
+      if(size)entries.push({t,i:index,size})
+      else notes.push({t,i:index})
+    })
+    b.textContent=boss
+    header.querySelector('.arenaLabel').textContent=boss
+    if(singleLane.matches&&i!==active){
+      editor.replaceChildren()
+      container.replaceChildren()
+      return
+    }
+    syncCards(editor,draft?[{key:draft,html:battle(draft)}]:[],(card,t)=>bindTeam(card,t,true),
+      '<div class="teamCard"><p>Choose an arena above to add a team.</p></div>')
+    entries.sort(compareTeams)
+    const items=notes.concat(entries).filter(({t})=>!results||results.has(t)).map(({t,i})=>({key:t,html:battle(t,i)}))
+    syncCards(container,items,(card,t)=>bindTeam(card,t,t===draft),
+      results&&draft?'<p>No matching teams.</p>':'')
+  })
+}
+function bindTeam(el,t,creating){
+    const library=t===savedDraft
+    const arena=el.querySelector('#savedArena')
+    if(arena)arena.onchange=()=>{t.boss=arena.value;el.setAttribute('aria-label','New team for '+t.boss)}
+    const handle=el.querySelector('.dragTeam')
+    if(handle)bindDrag(handle,el)
+    if(swapping?.t===t)el.querySelector('.swapPair[data-slot="'+swapping.from+'"]')?.setAttribute('aria-pressed','true')
+    if(!creating)el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
+    const toggle=el.querySelector('.teamToggle')
+    if(toggle)toggle.onclick=()=>{
+      if(creating){
+        const key=library?'library':t.boss
+        if(!foldedDrafts.delete(key))foldedDrafts.add(key)
+        render()
+        ;[...document.querySelectorAll('.newTeam')].find(card=>cardInfo.get(card)?.key===t)?.querySelector('.teamToggle')?.focus({preventScroll:true})
+        return
+      }
+      if(!teamExceptions.delete(t))teamExceptions.add(t)
+      teams()
+      document.querySelector('.battle[data-row="'+state.teams.indexOf(t)+'"] .teamToggle')?.focus({preventScroll:true})
+    }
+    if(el.querySelector('.compactRow'))return
+    el.querySelectorAll('.swapPair').forEach(btn=>btn.onclick=()=>startSwap(el,t,btn))
+    el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
+    el.querySelector('.saveTeam').onclick=()=>{
+      if(library)return saveToLibrary(t,false,"draft")
+      if(!creating)return saveToLibrary(t)
+      const reason=loadBlocker(t,t)
+      if(reason)return notify(reason)
+      if(!t.keys.some(Boolean))return
+      compactTargets(t)
+      delete newTeams[t.boss]
+      state.teams.push(t)
+      focusBoss(t.boss)
+      save();teams()
+    }
+    if(creating&&!library)el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
+    const notes=el.querySelector('.teamNotes')
+    if(notes)notes.onclick=()=>{
+      if(t.note?.trim())return openEditor('<p class="note">'+esc(t.note)+'</p>')
+      editRun(t)
+      $('#note').focus()
+    }
+    attachQuickLinks(el,()=>editRun(t))
+    el.querySelector('.edit').onclick=()=>editRun(t)
+    el.querySelectorAll('.slot').forEach((btn,j)=>btn.onclick=()=>isOwned(byKey.get(t.keys[j]))?editMember(t,j):picker(t,j))
+}

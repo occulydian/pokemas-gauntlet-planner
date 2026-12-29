@@ -1,0 +1,42 @@
+function storageWarning(message){
+  if(!modal.open)return notify(message)
+  let warning=modal.querySelector('.storageWarning')
+  if(!warning){
+    warning=document.createElement('p')
+    warning.className='storageWarning'
+    warning.setAttribute('role','alert')
+    const title=$('article h2')
+    if(title)title.after(warning)
+    else $('article').prepend(warning)
+  }
+  warning.textContent=message
+}
+function persistPlan(next,message){
+  try{localStorage.setItem(storageKey,JSON.stringify(next))}
+  catch{storageWarning(message);return false}
+  modal.querySelector('.storageWarning')?.remove()
+  return true
+}
+// A failed restore must not consume the recovery point the user was trying to load.
+function restorePlan(next,reason){
+  const key=recoveryKey('backup')
+  let prior
+  try{prior=localStorage.getItem(key)}
+  catch{storageWarning('Could not read browser storage. Your current data was kept.');return false}
+  if(!checkpoint(reason))return false
+  if(persistPlan(next,'Could not restore. Check browser storage. Your current data was kept.'))return true
+  try{
+    if(prior===null)localStorage.removeItem(key)
+    else localStorage.setItem(key,prior)
+  }catch{storageWarning('Restore failed. Your current plan was kept, but the previous recovery point could not be reinstated.')}
+  return false
+}
+function save(){
+  return persistPlan(state,'Storage unavailable. Changes will last only until reload.')
+}
+// Commit edits that must be retryable before publishing them to the current view.
+function commitPlan(changes){
+  if(!persistPlan({...state,...changes},'Could not save changes. Check browser storage and try again.'))return false
+  Object.assign(state,changes)
+  return true
+}

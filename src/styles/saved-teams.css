@@ -1,0 +1,76 @@
+.saveTeam:disabled,.savedActions button:disabled{opacity:.5;cursor:default}
+.nestedViews:not([hidden]){display:flex;gap:4px;margin:18px auto 12px;max-width:440px}
+.nestedViews button{flex:1;padding-inline:6px}
+.nestedViews [aria-pressed=true]{background:#155651;color:white}
+#sharedPanel{padding:6px 14px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+#sharedFilters:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#sharedFilters input[type=search],#sharedArena{flex:1 1 180px;font-size:16px}
+#sharedPanel .markUsed{font-size:14px}
+.foldControl.markUsed{grid-column:1/-1;justify-content:flex-start;margin:0;font-size:14px}
+.listToggle.teamToggle{width:100%;flex:none}
+.listToggle small,.mUnit small{display:block;color:var(--muted);font-weight:500}
+.savedCard,.team.duo{align-self:start}
+.team>.line>.clearArena{flex:none;text-align:center;max-width:40%;overflow-wrap:anywhere}
+.clearArena::before{content:var(--arena-labels);display:block;white-space:pre;visibility:hidden;height:0;overflow:hidden;width:max-content}
+.team>.line:has(.clearArena){flex-wrap:nowrap}
+.team>.line>.clearArena+.listToggle{min-width:0}
+.savedCard.folded,.team.folded{padding:5px 12px}
+.team.folded{gap:0}
+.reportClear{align-self:center;color:var(--muted);font-size:13px;background:transparent;border:0;padding:6px 12px}
+.team.autoCard{align-self:start;gap:0;padding:5px 12px;container-type:inline-size}
+.autoCard .duoHeading{flex:1;display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
+.autoCard:not(.folded) .duoNames{visibility:hidden}
+.autoCard .duoMembers{grid-template-columns:repeat(var(--size),minmax(0,80px));justify-content:space-evenly}
+.autoCard .duoDetails>.clearLinks:has(a:only-child){grid-template-columns:1fr}
+.autoCard .reportClear{min-height:44px}
+.autoCard .autoRating{font-weight:700;color:var(--text)}
+.duoDetails:empty{display:none}
+.team .line .listToggle{flex:1;overflow-wrap:anywhere}
+.team .listToggle small{font-size:12px}
+.sourceEntry{border:2px solid var(--muted);border-radius:10px;padding:0 8px;margin:6px 0}
+.savedCard p{font-size:14px;margin:0}
+.savedCard .savedLinks,.savedCard .savedActions{margin:0}
+.team.savedCard:not(.folded){padding:0 10px;gap:0}
+.savedCard .slot{border:1px solid var(--line);border-radius:9px;text-align:center}
+.savedCard .slot.vacant{border-style:dashed}
+.savedCard .run .listToggle{flex:1;width:auto}
+.savedCard .run .applySaved{flex:none}
+.team.savedCard.arenaCard{padding:5px 12px;container-type:inline-size}
+.arenaCard .teamToggle{gap:12px}
+.arenaCard .clearArena{flex:none;max-width:40cqi;text-align:center;font-size:16px;line-height:1.5}
+.arenaCard .run{justify-content:flex-end}
+.sharedStatus{margin-right:auto}
+.savedCard .savedActions{gap:6px;padding:6px 0;flex-wrap:wrap}
+.savedCard .savedActions button{flex:1;padding:8px 4px;font-size:12px}
+.savedCard .savedActions:empty,.savedCard .links:empty{display:none}
+.savedCard .savedLinks>a,.savedCard .savedLinks>.quickLink{flex:1;font-size:12px}
+.savedCard .note{margin:6px 0}
+.savedLinks,.savedActions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.savedActions button{padding:10px}
+.deleteSaved{color:var(--danger)}
+#savedSearch,.saveSource{width:100%;margin:6px 0}
+#savedChoices{display:grid;gap:12px;margin-top:12px}
+@media(max-width:650px){
+ nav button{max-width:23%;line-height:1.2;padding:10px 1px;min-height:54px}
+ #savedSearch{font-size:16px}
+}
+@media(max-width:380px){
+ .links>*{font-size:11px}
+ .links .loadSaved{font-size:11px}
+ .run{gap:4px}
+ .teamCard .run{gap:0}
+ .run .saveTeam{font-size:12px}
+}
+.sourceArena h3{background:#155651;color:white;padding:8px 12px;border-radius:8px;margin:14px 0 4px}
+.sourceTeam{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px 3px}
+.sourceTeam .slot{--portrait-size:min(60px,90%);min-width:0;padding:4px 0;min-height:0;background:transparent}
+.sourceTeam .face{width:var(--portrait-size)}
+/* The straight portrait frame spans 107 of the 128 artwork pixels. */
+.sourceTeam .vacant{width:calc(var(--portrait-size) * 107 / 128);aspect-ratio:1;border-radius:6px}
+.sourceTeam .badge{top:0;left:0;z-index:1}
+#libraryFilters,#loadFilters{max-width:100%;min-height:42px}
+#loadFilters{width:100%;margin-left:0}
+@media(max-width:500px){#tools #libraryFilters,#loadFilters{width:100%;flex-basis:100%;font-size:16px}}
+#confirmation{width:min(420px,92vw);overflow-wrap:anywhere}
+#confirmation.deleting{border:2px solid var(--danger);box-shadow:0 8px 28px #0005}
+#confirmation p{margin-top:0}

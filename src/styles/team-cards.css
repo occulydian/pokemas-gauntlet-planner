@@ -1,0 +1,75 @@
+.slotBox{position:relative;min-width:0}
+.slotBox .slot{width:100%;height:100%;padding:0}
+.slotBox .slot:not(.vacant){justify-content:flex-end}
+.slotBox .badge{top:10.5px;left:50%;transform:translate(-50%,-50%)}
+.swapPair,.dropPair{position:absolute;top:-2px;height:32px;display:grid;grid-template-rows:27px;place-items:center;background:transparent;border:0}
+.swapPair{left:-2px;width:calc(100% - 48px);min-width:24px;padding:0;color:var(--link)}
+.swapPair:disabled{opacity:.35;cursor:default}
+.swapPair svg{box-sizing:content-box;padding:2px;border-radius:5px}
+.swapPair:hover{background:transparent}
+.swapPair[aria-pressed=true]{color:var(--swap-active)}
+.swapPair[aria-pressed=true] svg{stroke-width:2.75}
+.slotBox:has(.swapPair[aria-pressed=true]) .slot{outline:3px solid var(--swap-active);outline-offset:-1px}
+.swapHint{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dropPair{right:-2px;width:26px;padding:0 0 0 2px}
+.dropPair::before{content:"×";color:white;background:#bd323b;border-radius:5px;width:22px;height:22px;font:700 20px/21px system-ui}
+.dropPair:hover{background:transparent}
+.dropPair:hover::before{background:#991c2c}
+.run strong{flex:1;font-size:13px}
+button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:6px;flex:1;min-height:44px;padding:6px 0;border:none;background:transparent;color:inherit;font-size:13px;text-align:left;line-height:1.35;overflow-wrap:anywhere}
+.teamToggle>span{min-width:0}
+.pairLine{display:grid;grid-template-columns:16px minmax(0,1fr);gap:5px;align-items:start}
+.pairLine+.pairLine{margin-top:3px}
+.targetRank{display:grid;place-items:center;color:var(--muted);font-size:11px;line-height:1;width:16px;height:16px;margin-top:1px;border:1px solid currentColor;border-radius:50%}
+.targetRank.unknown{border:none;font-size:16px}
+.hiddenList .team.duo{margin:8px -7px 0;padding:5px 6px}
+.hiddenList .duo>.line{margin:0}
+.hiddenList .duo [data-unhide]{padding-inline:7px;font-size:13px}
+.hiddenList .duo .clearArena{max-width:32%}
+.hiddenList .duo .clearArena::before{max-width:100%}
+.teamToggle svg{width:16px;height:16px;flex:none}
+.teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
+.compactRow{display:flex;align-items:center;gap:6px}
+.teamCard .markUsed{font-size:13px;flex:none;min-height:44px}
+.compactRow .dragTeam{padding-inline:5px}
+.links{display:flex;justify-content:space-between;gap:0}
+.battleTools{display:contents}
+.links .teamNotes{display:grid;place-items:center;flex:0 0 40px;min-height:44px;background:transparent}
+.teamNotes svg{width:19px;height:19px}
+.teamCard .run .teamNotes.emptyNote,.teamCard .quickLink .editLink{color:var(--muted);filter:grayscale(1);background:transparent}
+.links button{padding-inline:0;line-height:1.2}
+.markUsed{display:flex;justify-content:center;align-items:center;gap:5px;cursor:pointer;min-height:44px;font-weight:650}
+.markUsed input{margin:0;width:19px;height:19px;accent-color:#203e60}
+#choices button:disabled{cursor:default}
+@media(max-width:650px){
+  #tools #usage{flex-basis:100%}
+  .pairFilters{flex-wrap:wrap}
+  .pairFilters #pickUsage{flex-basis:100%}
+}
+
+.battle.complete,.usedPair,#choices .usedPair{background:var(--used);border-color:#97cda1;color:var(--usedText)}
+.complete .run{background:var(--usedHeader);color:var(--usedText);margin:0 -10px 5px;padding:0 10px;border-radius:7px}
+.complete .run .teamNotes,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
+.complete .slot{background:var(--usedSlot);border-color:#abd8b3}
+.markUsed input{accent-color:#257346}
+.plannedPair,#choices .plannedPair{background:var(--warning);border-color:#e7c95b;color:var(--amber)}
+#choices button:disabled{opacity:1;-webkit-text-fill-color:currentColor}
+.plannedPair small,.usedPair small{color:inherit}
+.orderActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+#applySettings:disabled{opacity:.45;cursor:default}
+.teamSort{display:flex;align-items:center;gap:4px;min-width:0}
+.teamSort select{padding:9px 6px;flex:1 1 auto}
+@media(max-width:360px){.teamSort{display:grid;grid-template-columns:1fr 42px}.teamSort #teamStatus{grid-column:1/-1;width:100%}}
+#reverseTeams{font-size:20px;padding:0;width:42px;height:42px}
+#defaultOrder{display:block;margin:6px 0;width:100%}
+#playerName{display:block;width:100%;font-size:16px;margin-top:5px}
+#settingsMessage{color:var(--link)}
+#teamOrder:not([hidden]),#soloOptions{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:12px}
+@media(max-width:600px){
+  #teamOrder:not([hidden]),#soloOptions{flex-direction:column;align-items:stretch;gap:0}
+  #teamOrder .markUsed{justify-content:flex-start}
+}
+.newTeam .links .loadSaved{color:var(--link);background:transparent;padding:3px 0}
+.newTeam>.saveTeam{display:block;width:calc(100% + 20px);margin-inline:-10px;min-height:44px;padding:8px;border:0;border-radius:0 0 9px 9px;background:#155651;color:white;font-size:14px}
+.links a{display:grid;place-items:center;line-height:1.2}
+.run .saveTeam{padding:8px 3px;border:0;color:var(--link);background:transparent;font-size:13px}

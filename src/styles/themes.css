@@ -1,0 +1,40 @@
+:root{
+  color-scheme:light;
+  --surface:white;
+  --text:#183634;
+  --page:#f4f5ee;
+  --muted:#526c66;
+  --line:#dde4dc;
+  --link:#00695c;
+  --swap-active:#123e88;
+  --inset:#f5f8f4;
+  --soft:#dbf1e8;
+  --hover:#edf9f3;
+  --warning:#fff2cf;
+  --amber:#785514;
+  --danger:#ae2931;
+  --used:#dff5df;
+  --usedHeader:#bfe9c8;
+  --usedText:#195533;
+  --usedSlot:#edfbed;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --surface:#1b2b2e;
+  --text:#e4f2ee;
+  --page:#101b1e;
+  --muted:#b5cac7;
+  --line:#40585a;
+  --link:#82e4d0;
+  --swap-active:#93bdff;
+  --inset:#152326;
+  --soft:#263e40;
+  --hover:#315052;
+  --warning:#503c1b;
+  --amber:#ffda89;
+  --danger:#ffa798;
+  --used:#193b30;
+  --usedHeader:#24543e;
+  --usedText:#b1f0c6;
+  --usedSlot:#162f29;
+}

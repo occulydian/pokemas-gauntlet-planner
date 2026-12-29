@@ -1,0 +1,23 @@
+#hero{text-align:center}
+#sections,#subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
+#subtabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--soft);border:0;border-radius:12px;padding:4px;margin:12px 0}
+#streakName:not([hidden]){display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+#streakName input{flex:1;min-width:120px}
+#streakName input,#historyChoice{font-size:16px}
+#historyChoice{width:100%;max-width:100%}
+#archivePanel{grid-column:1/-1;min-width:0}
+#archivePanel .line{flex-wrap:wrap}
+#archivePanel p{margin:8px 0}
+.savedCard[hidden]{display:none}
+.archiveArena{grid-column:1/-1;margin:6px 0 0}
+.savedCard.clearedArchive{background:var(--used);border-color:#97cda1;color:var(--usedText)}
+#subtabs button{border-radius:9px;min-height:40px;box-shadow:none}
+#subtabs [aria-pressed=true]{color:white;background:#155651}
+@media(max-width:650px){
+ .top strong{width:100%;justify-content:center}
+ nav button{font-size:13px}
+ #hero h1{font-size:21px;letter-spacing:-.8px}
+}
+
+@media(max-width:650px){#arenaView{width:100%;font-size:16px}}

@@ -1,0 +1,80 @@
+.laneTabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;position:sticky;top:0;z-index:4;padding:4px 0;background:var(--page)}
+/* Extend the pinned background and bottom rule without widening the scrollable layout. */
+.laneTabs::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  border-image:linear-gradient(var(--page) calc(100% - 1px),var(--line) calc(100% - 1px)) 0 fill / 0 / 0 100vw}
+.laneTabs button,.boss .arenaLabel{display:none}
+#list>#tools,#list>#teamOrder{grid-column:1/-1;margin:0}
+.draftLane .teamCard{margin:0;border-radius:10px}
+.teamRows .battle{border-radius:10px}
+.boss,.run,.links,.legend,.others{display:flex;align-items:center;gap:8px}
+.boss{background:#155651;color:white;padding:4px 12px;border-radius:10px;position:relative}
+.boss select,.run select{flex:1;min-width:0;background:transparent;border:none;font-weight:700;padding:8px 0}
+.boss select{font-size:18px}.boss option{color:var(--text);background:var(--surface)}
+.teamCard{background:var(--surface);border:1px solid var(--line);padding:0 10px;margin-bottom:7px;border-radius:0 0 10px 10px}
+.battle+.battle,.newTeam+.battle{border-radius:10px}
+.badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.run select{font-size:13px}
+.edit,.run .teamNotes,.links button{padding:6px 9px;border:none;color:var(--link)}
+.run .teamNotes,.run .edit{flex:0 0 31px;min-height:40px;min-width:31px;padding-inline:0;display:grid;place-items:center}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.slot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:90px;padding:6px 2px;background:var(--inset);border-color:var(--line);font-size:12px;font-weight:450}
+.slot .face{width:min(72px,82%);height:auto;aspect-ratio:1}
+.exBadge{position:absolute;left:3.25%;top:48.3%;width:19.5%;height:14%;display:grid;place-items:center;grid-template-rows:minmax(0,1fr);color:#ffcc46;font:9px/1 system-ui;filter:drop-shadow(0 1px 1px #492c1466)}
+.exBadge img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(1px 0 #ffd565) drop-shadow(-1px 0 #ffd565) drop-shadow(0 1px #ffd565) drop-shadow(0 -1px #ffd565)}
+.exBadge.loaded span{visibility:hidden}
+.badge{position:absolute;border-radius:6px;padding:1px 4px;font-size:11px;font-weight:750}
+.badge{top:3px;left:4px;background:var(--surface)}
+.vacant{border:1px dashed #adc5b8;color:var(--muted)}.vacant span{font-size:22px}
+#savedBuilder{max-width:500px;margin:auto}
+#savedBuilder .newTeam{border-radius:10px}
+#savedBuilder .newTeam>.links{grid-template-columns:repeat(2,minmax(0,100px));justify-content:space-evenly}
+#savedArena{width:100%;margin:4px 0 10px;font-size:16px}
+.newTeam{margin-bottom:14px;border-color:var(--link)}
+:is(.teamCard,.savedCard) .slots,.teamCard>.links{display:grid;grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;gap:6px;max-width:408px;margin-inline:auto}
+:is(.teamCard,.savedCard) .slots{grid-auto-rows:110px}
+:is(.teamCard,.savedCard) .slotBox .face{width:100%}
+.teamCard .run{gap:2px}
+.teamCard .run .saveTeam{flex:none;padding-right:7.5px}
+.teamCard .run .edit{margin-right:-7px;padding-inline:3px 6px}
+.teamCard .run strong{padding-left:3px}
+.links{padding:2px 0}
+.links>*{font-size:12px;min-width:0;text-align:center;min-height:36px;line-height:24px}
+.note{overflow-wrap:anywhere;margin:6px;font-size:13px;white-space:pre-wrap}
+.legend,.others{grid-column:1/-1;flex-wrap:wrap;gap:10px 18px;padding:14px;background:var(--surface);border-radius:12px;font-size:13px}
+.legend p{margin:0;width:100%;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+#choices button{width:100%;display:flex;align-items:center;text-align:left;gap:12px;margin:5px 0;padding:6px}
+article label{display:block;margin:14px 0}
+article input[inputmode=url],textarea{width:100%;display:block;border:1px solid var(--line);border-radius:8px;padding:10px;color:inherit;font:inherit}
+article select{margin-left:8px}
+#find{width:100%;margin:10px 0}
+@media(max-width:900px){
+#list.board{grid-template-columns:minmax(0,1fr)}
+.lane:not(.current),.draftLane:not(.current){display:none}
+.laneTabs{gap:3px}
+.laneTabs .boss{padding:0;gap:0;background:transparent}
+.laneTabs button,.boss .arenaLabel{text-align:center;width:100%;height:100%;font-size:13px;line-height:1.5;padding:10px 2px;overflow-wrap:anywhere}
+.laneTabs button{display:block;color:var(--text)}
+.boss:not(.current) select,.boss.current button{display:none}
+.boss.current .arenaLabel{display:grid;place-items:center;background:#155651;border:1px solid var(--line);border-radius:9px;font-weight:650}
+.boss.current select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.boss.current:focus-within{outline:2px solid var(--link)}
+#heading{gap:6px;flex-wrap:wrap}
+input,select,article textarea,article input[inputmode=url]{font-size:16px}
+}
+.transfer{grid-column:1/-1;color:var(--muted);font-size:13px}
+body:has(.board) #hero div{padding:16px 22px}
+body:has(.board) #hero small{display:none}
+body:has(.board) #hero h1{font-size:26px}
+@media(max-width:650px){
+body:has(.board) #hero{margin:12px 0 2px}
+body:has(.board) #hero div{padding:12px 14px}
+body:has(.board) #hero h1{font-size:21px}
+body:has(.board) #hero p{font-size:12px;margin:2px 0}
+}
+@media(max-width:360px){
+nav button{font-size:11px}
+.frame{padding:0 9px}
+#heading h2{font-size:18px}
+.top{font-size:13px}
+}

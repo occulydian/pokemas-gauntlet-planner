@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Legendary Gauntlet Companion · Pokémon Masters EX</title>
+<script>
+const themeKey='pokemas-gauntlet-planner.theme'
+try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.theme='dark'}catch{}
+</script>
+<style>
+<!-- include styles/themes.css -->
+<!-- include styles/base.css -->
+<!-- include styles/mobile.css -->
+<!-- include styles/roster.css -->
+<!-- include styles/teams.css -->
+<!-- include styles/portraits.css -->
+<!-- include styles/team-cards.css -->
+<!-- include styles/saved-teams.css -->
+
+<!-- include styles/arenas.css -->
+
+<!-- include styles/gauge.css -->
+<!-- include styles/dashboard.css -->
+
+<!-- include styles/controls.css -->
+<!-- include styles/community.css -->
+
+
+<!-- include styles/menu.css -->
+<!-- include styles/community-cards.css -->
+</style>
+<header><div class="frame top">
+<strong>Pokémon Masters EX</strong>
+<details id="mainMenu"><summary>☰ Menu</summary><div class="menuPanel">
+<button id="openFiles" aria-haspopup="dialog">Import / Export</button>
+<button id="settings" aria-haspopup="dialog">Settings</button>
+<button id="credits" aria-haspopup="dialog">Credits and info</button>
+</div></details><input hidden id="file" type="file" accept=".txt,.json"></div></header>
+<main class="frame">
+<section id="hero">
+
+<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.13</span></h1>
+</div></section>
+<button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
+<nav id="sections" aria-label="Companion sections"></nav>
+<nav id="subtabs" aria-label="Section views"></nav>
+<div id="communityTabs" class="nestedViews" role="group" aria-label="Community Clears views" hidden></div>
+<div id="trackerIntro"><span>Manage your collection in <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, or plan with all sync pairs at base investment and all Eggmon roles.</span></div>
+<div id="notice" role="status"></div>
+<div id="libraryMode" class="nestedViews" hidden role="group" aria-label="Saved teams view">
+<button id="myTeams">My Teams</button><button id="viewShared">View Shared</button>
+</div>
+<section id="sharedPanel" hidden aria-label="Shared Teams controls">
+<div class="savedActions"><button id="sharedImport" class="primary">Import streak (.xlsx)</button><button id="sharedClear" hidden>Clear shared teams</button></div>
+<input id="sharedFile" type="file" accept=".xlsx" hidden>
+<small>View battles from a Companion streak workbook on this device. Your teams and roster stay separate.</small>
+<div id="sharedFilters" hidden>
+<input id="sharedSearch" type="search" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search shared trainers or Pokémon">
+<select id="sharedArena" aria-label="Filter shared battles by arena"></select>
+<label class="markUsed"><input type="checkbox" id="sharedDone">Completed only</label>
+</div></section>
+<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><div id="duoOptions"><label class="markUsed"><input type="checkbox" id="showHiddenDuos"> Show unavailable clears</label><div class="unverifiedOption"><label class="markUsed"><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label><button type="button" class="linkInfo" aria-label="About unverified clears" popovertarget="unverifiedHelp"><span aria-hidden="true">i</span></button><div id="unverifiedHelp" popover>Unverified — This submission is awaiting moderator approval. Its grid and video links have not been reviewed. Open at your own risk.</div></div></div></div><div class="pairSort" id="rosterSort" hidden></div></div>
+<div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section>
+<div id="streakName" hidden><input id="gauntletTitle" type="text" maxlength="60" aria-label="Gauntlet title" placeholder="Gauntlet title"><button id="archiveNow">Save to history</button></div>
+<div id="teamOrder" hidden>
+  <div class="teamSort">
+    <select id="teamStatus" aria-label="Filter teams by status"><option value="">All teams</option><option value="completed">Completed</option><option value="planned">Planned</option></select>
+    <select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
+    <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
+  </div>
+  <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>
+  <label class="markUsed"><input type="checkbox" id="expandTeams"> Expand all</label>
+</div>
+<div id="list"></div>
+<footer>
+<template id="creditText">
+<h2>Credits and Info</h2>
+<p>Legendary Gauntlet Companion would not be possible without the work of the Pokémon Masters EX community.</p>
+<h3>Sync Pairs Tracker</h3>
+<p>Created by <a href="https://www.reddit.com/user/Xtraterrestre/" target="_blank" rel="noopener noreferrer">u/Xtraterrestre</a>.</p>
+<p>Thank you for allowing the use of Sync Pairs Tracker’s data and assets, including sync pair information, Eggmon data, portraits and icons.</p>
+<p><a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker</a> · <a href="https://pomasters.github.io/SyncPairsTracker/icons/" target="_blank" rel="noopener noreferrer">Sync Pair Icons</a></p>
+<h3>Legendary Arena Solo Document</h3>
+<p>Originally created by <a href="https://www.youtube.com/channel/UCrpZzTO6xJu7HvISHI5bKrw" target="_blank" rel="noopener noreferrer">Maelmc</a> and currently maintained by <a href="https://www.youtube.com/channel/UCQqButNtyZQ1Daplyw7ODZw" target="_blank" rel="noopener noreferrer">Naomi</a>.</p>
+<p>Thank you to everyone who has contributed solo runs, strategies and recordings to the document.</p>
+<p><a href="https://tinyurl.com/LArenaInfoAndSolo" target="_blank" rel="noopener noreferrer">Legendary Arena Solo Document</a></p>
+<h3>Legendary Arena Data</h3>
+<p>Special thanks to <a href="https://www.youtube.com/@pomatools" target="_blank" rel="noopener noreferrer">StDk</a> for their work on Legendary Arena research, battle mechanics and <a href="https://ng-pomatools.web.app/" target="_blank" rel="noopener noreferrer">PoMaTools</a>.</p>
+<p><a href="https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit" target="_blank" rel="noopener noreferrer">Legendary Arena Stats &amp; Patterns</a></p>
+<h3>Additional Acknowledgements</h3>
+<ul>
+<li><a href="https://www.reddit.com/user/Sages" target="_blank" rel="noopener noreferrer">u/Sages</a> for contributions to sync pair assets.</li>
+<li>The Pokémon Masters EX community for sharing knowledge, strategies and resources.</li>
+</ul>
+<p>Legendary Gauntlet Companion was designed and tested by Lydian, with AI-assisted development. If you have any issues to report, questions or suggestions, DM me on Discord @0lydian.</p>
+</template>
+<p>Tracker and team selections stay in this browser <button id="forget">Clear local data</button></p></footer>
+</main>
+<dialog><button id="close" aria-label="Close">×</button><article></article></dialog>
+<dialog id="filesDialog" aria-labelledby="filesTitle">
+<button id="closeFiles" aria-label="Close">×</button>
+<h2 id="filesTitle">Import / Export</h2>
+<h3>Planner backup</h3>
+<div class="fileActions"><button id="backup">Export backup CSV</button><button id="restore">Restore backup CSV</button></div>
+<p>Keep this file private. It includes both rosters, the active streak, Saved Teams, notes and rotation. Export archived streaks separately from History.</p>
+<h3>Import roster</h3>
+<div class="imports"><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button id="importBtn">Import from Tracker</button><button id="allRoster" hidden>Use all</button></div>
+</dialog>
+<input type="file" accept=".csv,.json" hidden id="planFile">
+<input type="file" hidden accept=".xlsx" id="streakFile">
+<dialog id="confirmation" aria-labelledby="question">
+  <p id="question"></p>
+  <label class="themeControl" id="archiveOption" hidden><input type="checkbox" id="archiveOnReset">Save to history before resetting</label>
+  <label class="themeControl" id="resetOptions" hidden><input type="checkbox" id="resetRotation">Also reset arena rotation</label>
+  <div class="orderActions"><button id="cancelAction" autofocus>Cancel</button><button id="acceptAction" class="primary"></button></div>
+</dialog>
+<script>const catalog={{catalog}};
+<!-- include core/dom.js -->
+<!-- include core/catalog.js -->
+<!-- include core/state.js -->
+<!-- include core/ownership.js -->
+<!-- include core/recovery.js -->
+<!-- include components/dashboard.js -->
+
+<!-- include core/storage.js -->
+<!-- include exports/tracker-import.js -->
+<!-- include features/roster.js -->
+<!-- include features/menu.js -->
+<!-- include components/confirmation.js -->
+<!-- include components/filters.js -->
+<!-- include features/eggs.js -->
+
+<!-- include features/gauge.js -->
+
+<!-- include components/inputs.js -->
+
+<!-- include components/card-list.js -->
+<!-- include core/navigation.js -->
+<!-- include core/assignments.js -->
+<!-- include components/pair-list.js -->
+<!-- include core/render.js -->
+
+<!-- include features/pair-details.js -->
+<!-- include components/team-links.js -->
+<!-- include features/library.js -->
+<!-- include components/team-cards.js -->
+<!-- include components/hidden-entries.js -->
+<!-- include features/saved-list.js -->
+<!-- include features/shared-teams.js -->
+
+<!-- include features/saved-teams.js -->
+
+<!-- include core/teams.js -->
+<!-- include components/portraits.js -->
+<!-- include components/battle.js -->
+<!-- include features/commander.js -->
+<!-- include features/history.js -->
+
+<!-- include features/reset.js -->
+<!-- include features/settings.js -->
+<!-- include features/community-config.js -->
+<!-- include ../community/links.js -->
+<!-- include features/community.js -->
+
+<!-- include features/solos.js -->
+<!-- include features/teams.js -->
+<!-- include components/dialogs.js -->
+<!-- include components/pair-picker.js -->
+<!-- include components/investment.js -->
+<!-- include features/edit-run.js -->
+<!-- include exports/backup-header.js -->
+<!-- include exports/streak-image.js -->
+<!-- include exports/workbook.js -->
+
+<!-- include exports/spreadsheet-import.js -->
+<!-- include exports/spreadsheet.js -->
+
+<!-- include exports/image-dialog.js -->
+<!-- include exports/backup.js -->
+<!-- include core/resume.js -->
+
+<!-- include core/catalog-updates.js -->
+<!-- include core/app.js -->
+
+
+</script></html>

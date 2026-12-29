@@ -1,0 +1,86 @@
+.mUnit{border:0;color:inherit;white-space:normal;min-width:0;background:var(--soft)}
+.mPair .mUnit.teamToggle{background:var(--soft);font-size:14px}
+.mRow.folded .mPair{grid-column:1/-1;flex-direction:row;padding:0 8px 0 0}
+.mRow.folded .mUnit{text-align:left}
+.mRow.folded .mUnit b{text-align:left}
+.mPair:has([aria-expanded=false])~.mCell{display:none}
+.clearLevel,.lowerClear{display:block}
+.lowerClear{color:var(--muted);margin-top:5px;line-height:1.35;white-space:normal}
+.mPair{display:flex;align-items:center;min-width:0;background:var(--soft);padding-right:8px}
+.mPair .mUnit{flex:1;gap:6px;padding:8px;align-self:stretch}
+.mPair b{overflow-wrap:anywhere;min-width:0}
+.hiddenList[data-section=solos] .matrix{margin:8px -7px 0}
+.mPair .skipSolo,.mPair [data-unhide]{padding:9px;font-size:13px}
+@media(max-width:900px){.mPair{grid-column:1/-1}}
+@media(min-width:901px){.mPair{grid-row:span 6;flex-direction:column;padding:0 0 8px}}
+
+@media(max-width:600px){.run:has(.dragTeam){gap:4px}}
+#commander:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px auto 10px;padding:0;border:0;background:transparent;color:var(--text);font-size:15px}
+#commanderSlot{display:grid;place-items:center;width:92px;height:92px;box-sizing:border-box}
+.commanderArt .face{width:100%;height:100%;font-size:22px;line-height:1}
+.commanderEmpty{border:2px dashed var(--muted);border-radius:10px;font-size:34px;background:var(--surface);color:var(--link)}
+/* Keep the long Commander list scrollable without a visible track. */
+dialog:has(#commanderChoices){scrollbar-width:none}
+dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
+#commanderSearch{width:100%;margin:12px 0;font-size:16px}
+#commanderChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:6px}
+#commanderChoices button{display:grid;justify-items:center;align-content:start;gap:6px;padding:9px 4px;white-space:normal;font-size:13px}
+#commanderChoices button[aria-pressed=true]{outline:2px solid var(--link);outline-offset:-2px}
+#commanderMore{width:100%;margin-top:10px}
+#moreClears,#moreAutos,.duoEmpty{grid-column:1/-1}
+.duoDetails{display:flex;flex-direction:column;gap:8px;flex:1}
+.duoMembers,.duoDetails>.clearLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:center}
+.duoUnit{display:flex;flex-direction:column;align-items:center;gap:5px;overflow-wrap:anywhere}
+.duoUnit .slotBox{width:80px;max-width:100%;height:110px}
+.duoUnit .slot{border:1px solid var(--line);border-radius:9px}
+.duoUnit .face{width:100%}
+.duoDetails>.clearLinks a{padding:6px 0}
+.duoDetails>.clearActions{margin-top:auto;padding-bottom:5px}
+.duoDetails>.clearActions button{padding:8px 4px;overflow-wrap:anywhere}
+.duoOptions summary{cursor:pointer;color:var(--link);font-weight:650;font-size:14px;padding:8px 0}
+.duoOptions button{width:100%;text-align:left;background:var(--soft);margin:3px 0;overflow-wrap:anywhere}
+.duoOptions small{display:block;margin-top:4px}
+.duo .line:last-child{margin-top:auto}
+.team .line{flex-wrap:wrap;gap:6px}
+.duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
+#communityFilters:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
+#duoOptions{display:flex;align-items:center;gap:14px;flex-basis:100%;flex-wrap:wrap}
+#duoOptions label{min-height:34px;font-size:14px}
+#duoOptions input{margin:0;width:19px;height:19px;accent-color:#257346}
+@media(max-width:700px){#duoOptions{flex-direction:column;align-items:flex-start;gap:2px}}
+#communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
+@media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}:is(.duo,.savedCard){padding:12px}}
+#shareDuo input[name=credit],#shareConsistency{display:block;width:100%;margin:0;padding:10px;border-radius:8px}
+#autoRatingFilter{max-width:100%;min-width:0}
+#shareDuo .shareActions{display:flex;align-items:center;gap:8px}
+#shareDuo .markUsed{margin:0;font-size:14px}
+#shareDuo .markUsed input{flex:none}
+#shareDuo .primary{flex:none;margin-top:0;padding-inline:8px}
+#shareDuo .linkHeading{display:flex;align-items:center;margin-top:10px}
+#shareDuo .linkHeading label{margin:0}
+.unverifiedOption{display:flex;align-items:center}
+:is(#shareDuo,#communityFilters) .linkInfo{display:grid;place-items:center;background:none;border:none;color:var(--link);width:34px;height:34px;padding:0}
+.linkInfo span{border:2px solid currentColor;border-radius:50%;width:18px;height:18px;font:bold 14px/14px Georgia,serif}
+#shareDuo [popover],#unverifiedHelp{position:fixed;inset:0;margin:auto;width:min(310px,85vw);height:fit-content;max-height:80dvh;overflow:auto;background:var(--surface);color:var(--text);padding:14px;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0004;font-size:14px;line-height:1.5}
+.requiredMark{color:var(--danger);font-weight:800}
+#shareDuo [role=status]{color:var(--link);font-weight:600}
+.team.duo{padding:5px 12px}
+/* Keep the collapsed names in layout so wrapped lines set the same header height in both states. */
+.duo>.line>.listToggle>.duoHeading{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-width:0;align-items:center}
+.duoHeading>*{grid-area:1/1;min-width:0}
+/* Let the hidden names keep their original wrapping behind the expanded badge. */
+.duo:not(.folded) .duoNames{visibility:hidden;margin-right:calc(-1 * (36px + var(--duo-gap)))}
+.duo>.line:has(.clearArena)>.hideDuo{width:56px;flex:none}
+.duo>.line{position:relative;--duo-gap:5px;gap:var(--duo-gap)}
+.duoStatus{flex:none}
+.duo>.line>.hideDuo{flex:none}
+.duo>.line>.hideDuo{padding-inline:9px}
+.duo>.line small{flex:1;overflow-wrap:anywhere}
+.clearActions{display:flex;align-items:stretch;gap:6px}
+.clearActions button{flex:1;min-width:0}
+.mCell .clearActions{grid-row:6;align-self:end;width:100%;flex-wrap:wrap;gap:0 4px}
+.mCell .clearActions button{flex:1 1 56px;width:auto;padding-inline:3px;overflow-wrap:anywhere}
+.duoStatus button{display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:transparent;color:#128342}
+[data-theme="dark"] .duoStatus button{color:#71df95}
+.duoStatus button[aria-label="Unverified"]{color:var(--danger)}
+.duoStatus span{position:absolute;right:0;top:100%;z-index:5;width:min(235px,68vw);background:var(--surface);color:var(--text);padding:10px;border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 15px #0003;font-size:14px;line-height:1.4}

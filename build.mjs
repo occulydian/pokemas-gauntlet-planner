@@ -1,0 +1,48 @@
+// Assemble one offline page without a runtime loader or third-party dependencies.
+import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
+import {Script} from 'node:vm'
+import assert from 'node:assert/strict'
+import {generateService} from './community/generate.mjs'
+
+process.chdir(fileURLToPath(new URL('.',import.meta.url)))
+const check=process.argv.includes('--check')
+const read=path=>readFileSync(path,'utf8')
+const data=name=>JSON.parse(read('src/data/'+name+'.json'))
+const catalog={pairs:data('pairs'),eggs:data('eggs'),bosses:data('arenas'),eggSkills:data('egg-skills')}
+const links=read('community/links.js')
+const sources=new Set()
+function collect(dir){
+  for(const item of readdirSync(dir,{withFileTypes:true})){
+    const path=dir+'/'+item.name
+    if(item.isDirectory())collect(path)
+    else if(/\.(js|css)$/.test(path))sources.add(path)
+  }
+}
+collect('src')
+sources.add('src/../community/links.js')
+const page=read('src/index.html')
+  .replace(/^<!-- include (\S+) -->\n/gm,(_,name)=>{
+    const path='src/'+name
+    assert(sources.delete(path),'Missing or repeated include: '+name)
+    const text=read(path)
+    assert(text.endsWith('\n'),path+' needs a final newline')
+    if(name.endsWith('.js')){
+      new Script(text,{filename:path})
+      assert(!/<\/script/i.test(text),'Escape closing script tags in '+path)
+    }
+    return text
+  })
+  .replace('{{catalog}}',()=>JSON.stringify(catalog).replace(/<(?=\/script|!--)/gi,'\\u003c'))
+assert(!sources.size,'Unreferenced files: '+[...sources].join(', '))
+assert(page.includes('<script>const catalog={')&&!page.includes('<!-- include '),'Incomplete template')
+for(const [,code] of page.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(code,{filename:'index.html'})
+const service=generateService(catalog,read('community/service.js'),links)
+new Script(service,{filename:'community/Code.txt'})
+new Script(read('sw.js'),{filename:'sw.js'})
+for(const [path,text] of [['index.html',page],['planner.html',page],['community/Code.txt',service]]){
+  if(existsSync(path)&&read(path)===text)continue
+  assert(!check,'Stale output: '+path+'. Run node build.mjs')
+  writeFileSync(path,text)
+}
+console.log('Verified standalone pages and community script ('+Buffer.byteLength(page)+' bytes per page).')

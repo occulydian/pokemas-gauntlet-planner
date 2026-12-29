@@ -1,0 +1,40 @@
+.face.initials{position:relative;overflow:visible}
+.face>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+.face.loaded{color:transparent;background:transparent}
+.face.loaded>img{visibility:visible}
+/* Tracker's 75 x 50 star strip sits on a 128 x 128 portrait. */
+.eggStars{position:absolute;top:0;left:0;width:58.59375%;pointer-events:none}
+.eggStars img{display:block;width:100%;height:auto}
+.face:not(.loaded)>.eggStars{visibility:hidden}
+
+.moveBadge{position:absolute;bottom:4%;left:0;width:31%;min-width:17px;pointer-events:none;filter:drop-shadow(0 1px 1px #102b3c66)}
+.moveBadge>span{position:relative;display:grid;place-items:center;aspect-ratio:1;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.moveBadge.awakened img{transform:translateY(5%)}
+.levelNumber{width:100%;font:bold 12px/1 system-ui;color:white}
+.levelNumber span{background:#163c47;border-radius:50%;padding:2px}
+.moveBadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.moveBadge .loaded span{visibility:hidden}
+article>.face{width:64px;height:64px}
+.levelPicker{margin:16px 0;max-width:310px}
+.levelRow{display:flex;align-items:center;gap:8px}
+#level{display:flex;align-items:center;justify-content:center;gap:10px;min-width:76px;min-height:46px;padding:6px 10px}
+#level::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+#level[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+.levelPicker .moveBadge{position:relative;bottom:auto;width:30px}
+#levelOptions:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:10px}
+#levelOptions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:4px}
+#levelOptions button:last-child{grid-column:1/-1}
+#levelOptions [aria-pressed=true]{background:var(--soft);border-color:var(--link);box-shadow:inset 0 0 0 1px var(--link)}
+
+#trackerIntro{margin-top:14px;padding:10px 14px;background:var(--soft);border-radius:10px;font-size:14px}
+#trackerIntro a{font-weight:700}
+@media(max-width:540px){
+.top{height:auto;flex-wrap:wrap;gap:8px;padding-block:10px}
+#importBtn{width:100%;font-size:14px}
+}
+
+.pairFilters{display:flex;gap:8px;margin-bottom:10px}
+.pairFilters select{flex:1;min-width:0;margin:0;padding-inline:8px}
+@media(max-width:650px){
+  #tools select{flex:1;min-width:0;padding-inline:8px}
+}
