@@ -11,7 +11,7 @@ function render(){
   if(tab===4)$('#tools').style.display=shared?'none':'flex'
   $('#trackerIntro').hidden=shared||tab===5||tab===7||tab===8||tab===10||(Boolean(roster)&&tab!==0)
   $('#teamOrder').hidden=streakName.hidden=tab!==3
-  $('#runStats').hidden=shared||(tab!==3&&tab!==4)
+  $('#runStats').hidden=tab!==3
   $('#list').classList.toggle('board',tab===3||tab===6)
   if(tab===5)return renderGauge()
   if(tab===3)return teams()

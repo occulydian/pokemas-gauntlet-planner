@@ -50,6 +50,9 @@ const editIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stro
 const notepadIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="18" rx="2"/><path d="M8 2v4m8-4v4M8 11h8m-8 4h8m-8 4h4"/></svg>'
 // Individual exceptions follow the team through sorting without changing plan data.
 let teamExceptions=new WeakSet()
+function teamNoteButton(t){
+  return '<button class="teamNotes'+(t.note?.trim()?'':' emptyNote')+'" aria-haspopup="dialog" aria-label="'+(t.note?.trim()?'View team notes':'Add team notes')+'">'+notepadIcon+'</button>'
+}
 function battle(t,i){
   const creating=i===undefined
   const populated=t.keys.some(Boolean)
@@ -70,7 +73,7 @@ function battle(t,i){
   if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
   return start+'<div class="run">'+drag+heading+
     (creating?'':'<button class="saveTeam" '+(populated?'':'disabled')+'>Save team</button>')+
-    '<button class="teamNotes'+(t.note?.trim()?'':' emptyNote')+'" aria-haspopup="dialog" aria-label="'+(t.note?.trim()?'View team notes':'Add team notes')+'">'+notepadIcon+'</button>'+
+    teamNoteButton(t)+
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+names)+'">'+
     editIcon+'</button></div>'+
     (library?'<select id="savedArena" aria-label="Saved team arena">'+options([...bosses].sort(),t.boss)+'</select>':'')+

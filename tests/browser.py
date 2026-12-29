@@ -108,6 +108,40 @@ def exercise(browser, route, width, directory):
     page.wait_for_function("state.teamSort === 'added' && !document.querySelector('#confirmation').open")
     page.reload()
     assert page.evaluate(snapshot) == expected, "Imported teams did not replace the saved plan"
+    # Filtering must reach unmounted teams. Expanding one should replace names with portraits.
+    initial = page.evaluate("""() => {
+      state.library = catalog.pairs.slice(0, 120).map((pair,i) => {
+        const t = newTeam(i === 119 ? 'Azelf' : 'Tornadus')
+        t.keys[t.targets.indexOf(1)] = pair.key
+        return {...t, members:{}, status:1, title:'Team '+i, note:i === 0 ? 'Example' : ''}
+      })
+      switchTab(4)
+      return document.querySelectorAll('#list .myTeam').length
+    }""")
+    assert 0 < initial < 120
+    assert not page.is_visible("#runStats")
+    page.select_option("#libraryFilters", "Azelf")
+    cards = page.locator("#list .myTeam")
+    assert cards.count() == 1
+    page.select_option("#libraryFilters", "")
+    first = cards.first
+    first.locator(".clearArena").click()
+    assert first.locator(".pairLine").count() == 0
+    assert first.locator(".slots .slot").count() == 3
+    assert first.locator(".links .applySaved").is_disabled()
+    first.locator(".run .teamNotes").click()
+    assert page.inner_text("article .note") == "Example"
+    page.click("#close")
+    page.locator("#list .moreTeams").scroll_into_view_if_needed()
+    page.wait_for_function("document.querySelectorAll('#list .myTeam').length > 24")
+    later = cards.nth(25)
+    later.locator(".clearArena").click()
+    later.locator(".run .teamNotes").click()
+    page.fill("#savedNote", "Edited later team")
+    page.click("article form .primary")
+    assert page.evaluate("state.library[25].note") == "Edited later team"
+    later.locator(".links .applySaved").click()
+    assert page.evaluate("tab === 3 && state.teams.length === 4")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

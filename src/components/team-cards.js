@@ -80,7 +80,9 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
   toggle.className='teamToggle listToggle'
   const body=document.createElement('div')
   const header=document.createElement('div')
+  const personal=card.classList.contains('myTeam')
   const arenaCard=!scope
+  const separateActions=arenaCard&&!personal
   card.classList.toggle('arenaCard',arenaCard)
   const arena=document.createElement('b')
   arena.className=scope?'':'clearArena'
@@ -89,24 +91,25 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
   body.className='savedBody'
   card.append(header,body)
   bind(card,scope+savedId(t),toggle,folded=>{
-    header.className=folded||arenaCard?'line':'run'
+    const showNames=folded||separateActions
+    header.className=showNames?'line':'run'
     header.replaceChildren(toggle)
-    const detail=folded||arenaCard?compactTeam(t):esc(summary)
+    const detail=showNames?compactTeam(t):personal?'':esc(summary)
     toggle.innerHTML=disclosureArrow+(detail?'<span>'+detail+'</span>':'')
     if(arenaCard)toggle.prepend(arena)
     else if(folded)header.prepend(arena)
     body.replaceChildren()
     if(folded)return
     draw(body)
-    const actions=arenaCard?document.createElement('div'):header
-    if(arenaCard){
+    const actions=separateActions?document.createElement('div'):header
+    if(separateActions){
       actions.className='run'
       body.prepend(actions)
     }
     const status=body.querySelector('.sharedStatus')
     if(status)actions.append(status)
     const apply=body.querySelector('.applySaved')
-    if(apply){apply.className='applySaved saveTeam';actions.append(apply)}
+    if(apply&&!personal){apply.className='applySaved saveTeam';actions.append(apply)}
     const edit=body.querySelector('.editSaved')
     if(edit){
       edit.classList.add('edit')
@@ -115,7 +118,13 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
       actions.append(edit)
     }
     const notes=body.querySelector('.teamNotes')
+    if(personal)header.insertBefore(notes,edit)
     if(notes)notes.onclick=()=>{
+      if(personal&&!t.note?.trim()){
+        saveToLibrary(t,true)
+        $('#savedNote').focus()
+        return
+      }
       if(!card.closest('dialog'))return openEditor('<p class="note">'+esc(t.note)+'</p>')
       const existing=body.querySelector('.note')
       if(existing)existing.remove()
@@ -124,13 +133,18 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     }
   })
 }
-function savedCard(t,into){
-  const blocked=loadBlocker(t,into)
-  const links=into?['Grids','Reference'].filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' '):quickLinks(t)
+function savedCard(t,into,taken){
+  const blocked=loadBlocker(t,into,taken)
+  const warning=blocked?'<small>'+esc(blocked)+'</small>':''
+  const apply='<button class="applySaved" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'
+  if(into){
+    const links=linkNames.filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' ')
+    return savedUnits(t)+savedLinks(t,links)+warning+apply
+  }
   return savedUnits(t)+
-    savedLinks(t,links)+
-    (blocked?'<small>'+esc(blocked)+'</small>':'')+
-    '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'+
-    (!into&&bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
-    (into?'':'<button class="hideSaved">Hide</button><button class="editSaved">Edit</button><button class="deleteSaved">Delete</button>')+'</div>'
+    '<div class="links">'+quickLinks(t)+apply+'</div>'+warning+
+    '<div class="savedActions">'+
+    (bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
+    '<button class="hideSaved">Hide</button><button class="deleteSaved">Delete</button></div>'+
+    teamNoteButton(t)+'<button class="editSaved">Edit</button>'
 }

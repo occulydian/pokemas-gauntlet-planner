@@ -40,11 +40,11 @@ function saveToLibrary(t,existing=false,source="editor"){
     return true
   }
 }
-function loadBlocker(t,except){
+function loadBlocker(t,except,taken=assignments(except)){
   if((except??t).boss==='Unassigned')return 'Choose an arena in Teams first.'
   const reasons=[],planned=[],used=[],missing=[]
   if(!except&&!state.rotation.includes(t.boss))reasons.push('Outside current rotation. Use the arena dropdowns in Teams to add this battle.')
-  const taken=assignments(except)
+  const local=new Set()
   for(const key of t.keys.filter(Boolean)){
     const x=byKey.get(key)
     if(!isOwned(x)){
@@ -53,8 +53,8 @@ function loadBlocker(t,except){
     }
     const id=allocationId(x)
     if(taken.get(id)==='Used')used.push(x.name)
-    else if(taken.has(id))planned.push(x.name)
-    else taken.set(id,'Planned')
+    else if(taken.has(id)||local.has(id))planned.push(x.name)
+    else local.add(id)
   }
   if(planned.length)reasons.push('Already planned · '+planned.join(', '))
   if(used.length)reasons.push('Already used · '+used.join(', '))

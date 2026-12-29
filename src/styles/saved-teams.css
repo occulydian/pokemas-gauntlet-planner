@@ -39,6 +39,12 @@
 .arenaCard .teamToggle{gap:12px}
 .arenaCard .clearArena{flex:none;max-width:40cqi;text-align:center;font-size:16px;line-height:1.5}
 .arenaCard .run{justify-content:flex-end}
+.moreTeams{grid-column:1/-1;min-height:44px}
+.team.savedCard.myTeam{border-radius:10px;margin:0;padding:0 10px}
+.myTeam .run .teamToggle{min-width:0}
+.myTeam .clearArena::before{display:none}
+.myTeam .links .applySaved{min-height:44px;background:transparent}
+.myTeam .applySaved:disabled{opacity:.5;cursor:default}
 .sharedStatus{margin-right:auto}
 .savedCard .savedActions{gap:6px;padding:6px 0;flex-wrap:wrap}
 .savedCard .savedActions button{flex:1;padding:8px 4px;font-size:12px}

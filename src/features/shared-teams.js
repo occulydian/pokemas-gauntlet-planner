@@ -26,9 +26,10 @@ function showShared(){
   $('#sharedImport').textContent=loaded?'Replace streak (.xlsx)':'Import streak (.xlsx)'
   $('#sharedClear').hidden=$('#sharedFilters').hidden=!loaded
   const arena=$('#sharedArena').value,done=$('#sharedDone').checked
-  const terms=communityText($('#sharedSearch').value).trim().split(/\s+/)
+  const terms=communityText($('#sharedSearch').value).trim().split(/\s+/).filter(Boolean)
   const rows=sharedRows.filter(t=>{
     if((arena&&t.boss!==arena)||(done&&t.status!==2))return false
+    if(!terms.length)return true
     const names=communityText(savedSummary(t))
     return terms.every(term=>names.includes(term))
   }).map(source=>{
@@ -39,12 +40,12 @@ function showShared(){
   })
   $('#heading').innerHTML='<h2>Shared Teams</h2><small role="status">'+(loaded?rows.length+' of '+sharedRows.length+' battles':'Read only')+'</small>'
   const list=$('#list')
-  list.innerHTML='<section class="team savedCard"></section>'.repeat(rows.length)||(loaded?'<p>No matching battles.</p>':'')
+  list.innerHTML=rows.length?'':(loaded?'<p>No matching battles.</p>':'')
   const bind=foldControls(list,'shared')
-  list.querySelectorAll('.savedCard').forEach((card,i)=>{
-    const t=rows[i]
+  const taken=assignments()
+  mountSavedRows(list,rows,(card,t)=>{
     foldTeam(bind,card,t,body=>{
-      const blocked=loadBlocker(t)
+      const blocked=loadBlocker(t,null,taken)
       const links=linkNames.filter(k=>t[k]).map(k=>
         '<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' · '+esc(new URL(t[k]).hostname)+' ↗</a>').join(' ')
       body.innerHTML='<small class="sharedStatus">'+statusLabel(t)+'</small>'+savedUnits(t,true)+

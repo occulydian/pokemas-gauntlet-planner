@@ -1,17 +1,66 @@
+// Filter the whole library, then mount cards as their list approaches the viewport.
+function mountSavedRows(container,rows,draw,depth=0){
+  const root=container.closest('.pickerBody')
+  if(root)stopPairPicker()
+  else stopRoster?.()
+  if(!rows.length)return
+  const more=document.createElement('button')
+  more.className='moreTeams'
+  more.textContent='Show more teams'
+  container.append(more)
+  let offset=0
+  const observer=window.IntersectionObserver?new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting))append()
+  },{root,rootMargin:'450px 0px'}):null
+  function stop(){
+    observer?.disconnect()
+    more.remove()
+  }
+  function append(size=24){
+    if(!more.isConnected)return
+    observer?.unobserve(more)
+    const batch=document.createDocumentFragment()
+    for(const team of rows.slice(offset,offset+size)){
+      const card=document.createElement('section')
+      card.className='team savedCard'
+      draw(card,team)
+      batch.append(card)
+      offset++
+    }
+    more.before(batch)
+    if(offset===rows.length)stop()
+    else observer?.observe(more)
+  }
+  if(root)stopPicker=stop
+  else stopRoster=stop
+  more.onclick=()=>append()
+  append(Math.max(24,depth))
+}
 function displaySaved(container,search,into){
   const hidden=hiddenControls(container,'hiddenTeams','teams',()=>displaySaved(container,search,into))
   const arena=$(into?'#loadFilters':'#libraryFilters').value
-  const terms=communityText(search.value.trim()).split(/\s+/)
-  const rows=state.library.filter(t=>!hidden.ids.has(savedId(t))&&(arena==='rotation'?state.rotation.includes(t.boss):!arena||arena===t.boss)&&terms.every(q=>communityText(into?[t.title,t.boss,t.note,savedSummary(t)].join(' '):savedSummary(t)).includes(q)))
+  const terms=communityText(search.value.trim()).split(/\s+/).filter(Boolean)
+  const rows=state.library.filter(t=>{
+    if(arena==='rotation'?!state.rotation.includes(t.boss):arena&&arena!==t.boss)return false
+    if(hidden.ids.size&&hidden.ids.has(savedId(t)))return false
+    if(!terms.length)return true
+    const text=communityText(into?[t.title,t.boss,t.note,savedSummary(t)].join(' '):savedSummary(t))
+    return terms.every(q=>text.includes(q))
+  })
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
-  container.innerHTML='<section class="team savedCard"></section>'.repeat(rows.length)||
-    (state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
+  // Keep the mounted depth on edit, hide or delete, but reset it on a new search.
+  const filter=JSON.stringify([arena,terms])
+  const depth=container.querySelector('.foldControl')?.dataset.filter===filter?
+    container.querySelectorAll('.savedCard').length:0
+  container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
   hidden.mount()
   const bind=foldControls(container,into?'load':'saved')
-  container.querySelectorAll('.savedCard').forEach((card,i)=>{
-    const t=rows[i]
+  container.querySelector('.foldControl').dataset.filter=filter
+  const taken=assignments(into)
+  mountSavedRows(container,rows,(card,t)=>{
+    if(!into)card.classList.add('myTeam','teamCard')
     foldTeam(bind,card,t,el=>{
-      el.innerHTML=savedCard(t,into)
+      el.innerHTML=savedCard(t,into,taken)
       el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
       if(into)return
       attachQuickLinks(el,()=>saveToLibrary(t,true))
@@ -25,5 +74,5 @@ function displaySaved(container,search,into){
         if(commitPlan({library:state.library.filter(row=>row!==t)}))render()
       }
     })
-  })
+  },depth)
 }

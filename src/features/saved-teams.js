@@ -3,7 +3,6 @@ function savedTeams(){
   $('#myTeams').setAttribute('aria-pressed',String(!viewingShared))
   $('#viewShared').setAttribute('aria-pressed',String(viewingShared))
   if(viewingShared)return showShared()
-  recoveryControls()
   $('#heading').innerHTML='<h2>Saved Teams</h2><button id="chooseBattle">Save from plan</button>'
   if(new Set(state.library.map(teamIdentity)).size<state.library.length){
     $('#heading').insertAdjacentHTML('beforeend','<small>Older duplicate teams found. Both versions will be included in the CSV.</small>')
