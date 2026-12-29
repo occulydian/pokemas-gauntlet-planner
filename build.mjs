@@ -7,7 +7,7 @@ import {generateService} from './community/generate.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const check=process.argv.includes('--check')
-const read=path=>readFileSync(path,'utf8')
+const read=path=>readFileSync(path,'utf8').replace(/\r\n/g,'\n')
 const data=name=>JSON.parse(read('src/data/'+name+'.json'))
 const catalog={pairs:data('pairs'),eggs:data('eggs'),bosses:data('arenas'),eggSkills:data('egg-skills')}
 const links=read('community/links.js')
@@ -41,7 +41,7 @@ const service=generateService(catalog,read('community/service.js'),links)
 new Script(service,{filename:'community/Code.txt'})
 new Script(read('sw.js'),{filename:'sw.js'})
 for(const [path,text] of [['index.html',page],['planner.html',page],['community/Code.txt',service]]){
-  if(existsSync(path)&&read(path)===text)continue
+  if(existsSync(path)&&readFileSync(path,'utf8')===text)continue
   assert(!check,'Stale output: '+path+'. Run node build.mjs')
   writeFileSync(path,text)
 }

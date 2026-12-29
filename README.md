@@ -6,7 +6,7 @@ Work on `development`. GitHub Pages serves the generated standalone app from `gh
 
 ## Local development
 
-Use Node.js 20 or newer from the repository root. No npm install is required.
+Use Node.js 20 or newer from the repository root. No npm install is required. The build normalizes CRLF source lines to LF for reproducible output.
 
 - `node build.mjs` generates `index.html`, `planner.html` and `community/Code.txt`.
 - `python -m http.server 8000 --bind 127.0.0.1` serves the build at http://127.0.0.1:8000/.
@@ -20,6 +20,6 @@ The service worker stays at the root for correct scope. The community rules in `
 
 ## Release
 
-After reviewing and committing changes locally on `development`, run `node publish.mjs`. This command runs the full tests, pushes the source branch, prepares a separate Pages worktree from the latest remote revision and pushes only changed public files. It never force pushes. A failure after worktree creation leaves the worktree for inspection with `git worktree list`.
+After reviewing and committing changes locally on `development`, run `node publish.mjs`. This command runs the full tests, pushes the source branch, prepares a separate Pages worktree from the latest remote revision and pushes only changed public files. It checks the staged release against the exact files tested and pushes only the verified commit. It never force pushes. A failure after worktree creation leaves the worktree for inspection with `git worktree list`.
 
 If the Pages tip has no matching source history, inspect and reconcile it before releasing. Each new Pages commit records its source commit in a `Planner-Source` trailer. Confirm the deployment and check both public URLs. Publishing Pages does not deploy the Apps Script.

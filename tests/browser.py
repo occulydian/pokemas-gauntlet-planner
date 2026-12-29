@@ -31,7 +31,9 @@ def exercise(browser, route, width, directory):
         t.status = i ? 2 : 1
         t.keys[t.targets.indexOf(1)] = catalog.pairs[i].key
         t.note = 'Round trip & <notes> ' + i
-        t.members = {}
+        t.members = {[catalog.pairs[i].key]: {level:String(i+1), ex:true, exr:false}}
+        t.Grids = 'https://example.org/#grid-' + i
+        t.Reference = 'https://example.org/video-' + i
         return t
       })
       setup()
@@ -59,6 +61,20 @@ def exercise(browser, route, width, directory):
         page.click("#shareStreak")
     xlsx = Path(directory) / "streak.xlsx"
     workbook.value.save_as(xlsx)
+    # Save a different plan before importing so a no-op cannot pass the round trip.
+    snapshot = """state.teams.map(t => ({
+        boss:t.boss, keys:t.keys, targets:t.targets, members:t.members,
+        status:t.status, note:t.note, grid:t.Grids, video:t.Reference
+    }))"""
+    expected = page.evaluate(snapshot)
+    page.evaluate("""() => {
+        state.teams = [state.teams[0]]
+        state.teams[0].note = 'Replacement sentinel'
+        state.teamSort = 'size'
+        save()
+    }""")
+    page.reload()
+    assert page.evaluate("state.teams.length") == 1
     menus.last.click()
     with page.expect_file_chooser() as chooser:
         page.click("#importStreak")
@@ -66,9 +82,7 @@ def exercise(browser, route, width, directory):
     page.click("#acceptAction")
     page.wait_for_function("state.teamSort === 'added' && !document.querySelector('#confirmation').open")
     page.reload()
-    assert page.evaluate("state.teams.map(t => [t.status,t.note])") == [
-        [1 if i == 0 else 2, f"Round trip & <notes> {i}"] for i in range(3)
-    ]
+    assert page.evaluate(snapshot) == expected, "Imported teams did not replace the saved plan"
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")
