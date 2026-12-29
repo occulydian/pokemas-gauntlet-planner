@@ -5,7 +5,7 @@
 .menuPanel{max-height:calc(100dvh - 80px);overflow:auto;position:absolute;right:0;top:calc(100% + 6px);width:min(300px,90vw);padding:14px;background:var(--surface);color:var(--text);border-radius:14px;border:1px solid var(--line);box-shadow:0 8px 24px #0003;z-index:50}
 .menuPanel>button{width:100%}
 .menuPanel>button+button{margin-top:6px}
-#filesDialog h2{margin:0 40px 12px 0}
+#filesDialog h2{margin:0 40px 12px 0;padding-top:10px}
 #filesDialog h3{margin:16px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
 #filesDialog p{font-size:14px;line-height:1.45;margin:8px 0}
 .fileActions{display:flex;flex-wrap:wrap;gap:8px}

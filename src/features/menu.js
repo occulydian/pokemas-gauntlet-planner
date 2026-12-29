@@ -1,6 +1,7 @@
 function syncImportControls(){
   const kind=$('#importKind').value
   $('#allRoster').hidden=!state[kind]
+  $('#allRoster').textContent=kind==='eggRoster'?'Use all Eggmons':'Use all sync pairs'
   $('#file').accept=kind==='eggRoster'?'.json,.txt':'.txt,.json'
   $('#importBtn').textContent=kind==='eggRoster'?'Import egg JSON':'Import from Tracker'
 }
