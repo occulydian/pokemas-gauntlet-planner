@@ -1004,7 +1004,7 @@ function recoveryControls(){
       '<details><summary>Restore</summary><div><button id="importStreak">Import streak (.xlsx)</button><input type="file" id="streakFile" hidden accept=".xlsx">'+restoreControls+'</div></details><button id="resetGauntlet">Reset streak</button>':
     '<div class="recovery">'+backup+restoreControls
   panel.insertAdjacentHTML('beforeend',actions+
-    '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>Select Add team before leaving the page to keep a new team. The backup CSV includes both rosters, battles, Saved Teams, notes and rotation. Keep it private. To share just your battles and their notes, use Share streak (.xlsx) in Teams. To edit a streak, keep the sheet tabs and headers. Use green fill on the first pair for cleared or no fill for planned.</small>')
+    '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>Select Add team before leaving the page to keep a new team. The backup CSV includes both rosters, battles, Saved Teams, notes and rotation. Keep it private. To share just your battles and their notes, use Share streak (.xlsx) in Teams. To edit a streak, keep the sheet tabs and headers. Copy formatting from a cleared or planned team to change status and text color together. The first occupied pair controls status. Keep the pair name and investment on separate lines.</small>')
   if($('#restorePoint'))$('#restorePoint').onclick=()=>recover('backup')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
   if(tab===3){
@@ -5114,7 +5114,39 @@ async function streakArchive(file){
 const streakNodes=(node,name)=>node?Array.from(node.getElementsByTagNameNS('*',name)):[]
 const streakText=node=>streakNodes(node,'t').map(t=>t.textContent).join('').replace(/_x000D_\n/gi,'\n')
 const streakAttr=(node,key)=>node?.getAttribute(key)||''
-const streakPairName=x=>x.species||x.name||x.key
+function streakPairName(x){
+  if(x.name==='Victor (Academy) & Urshifu')return x.name+' ('+x.type+')'
+  return x.species||x.name||x.key
+}
+// Excel may encode the same solid fill as RGB, a theme accent or an indexed color.
+async function streakFillColors(styles,book,part){
+  const attr=streakAttr,all=streakNodes
+  const palette=all(all(styles,'indexedColors')[0],'rgbColor').map(c=>attr(c,'rgb'))
+  const defaults='000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 800000 008000 000080 808000 800080 008080 C0C0C0 808080 9999FF 993366 FFFFCC CCFFFF 660066 FF8080 0066CC CCCCFF 000080 FF00FF FFFF00 00FFFF 800080 800000 008080 0000FF 00CCFF CCFFFF CCFFCC FFFF99 99CCFF FF99CC CC99FF FFCC99 3366FF 33CCCC 99CC00 FFCC00 FF9900 FF6600 666699 969696 003366 339966 003300 333300 993300 993366 333399 333333'.split(' ')
+  const theme=[...book.values()].find(r=>attr(r,'Type').endsWith('/theme'))
+  const path=theme?new URL(attr(theme,'Target'),'https://local/xl/').pathname.slice(1):'xl/theme/theme1.xml'
+  const scheme=all(await part(path,true),'clrScheme')[0]
+  const themeColors=['lt1','dk1','lt2','dk2','accent1','accent2','accent3','accent4','accent5','accent6','hlink','folHlink'].map(name=>{
+    const color=all(scheme,name)[0]?.firstElementChild
+    return attr(color,'lastClr')||attr(color,'val')
+  })
+  return all(styles,'fill').map(fill=>{
+    const pattern=all(fill,'patternFill')[0],kind=attr(pattern,'patternType')
+    if(kind==='none'||(pattern&&!kind))return ''
+    if(kind!=='solid')return 'unsupported'
+    const fg=all(pattern,'fgColor')[0]
+    let rgb=attr(fg,'rgb')
+    if(attr(fg,'theme'))rgb=themeColors[Number(attr(fg,'theme'))]
+    if(attr(fg,'indexed')){
+      const i=Number(attr(fg,'indexed'))
+      rgb=palette[i]||defaults[i]
+    }
+    // Tint preserves hue except at the endpoints.
+    if(Number(attr(fg,'tint'))===1)return 'FFFFFF'
+    if(Number(attr(fg,'tint'))===-1)return '000000'
+    return /^[a-f0-9]{6}([a-f0-9]{2})?$/i.test(rgb||'')?rgb.slice(-6).toUpperCase():'unsupported'
+  })
+}
 const streakGreen='146044'
 async function readStreak(file){
   await catalogReady
@@ -5133,7 +5165,7 @@ async function readStreak(file){
   const rels=await relations(path.replace(/([^/]+)$/,'_rels/$1.rels'))
   const strings=all(await part('xl/sharedStrings.xml',true),'si').map(streakText)
   const styles=await part('xl/styles.xml')
-  const fills=all(styles,'fill').map(f=>attr(all(f,'fgColor')[0],'rgb').slice(-6).toUpperCase())
+  const fills=await streakFillColors(styles,book,part)
   const colors=all(all(styles,'cellXfs')[0],'xf').map(x=>fills[Number(attr(x,'fillId'))])
   function rows(doc){
     return all(doc,'row').map(row=>{
@@ -5143,15 +5175,14 @@ async function readStreak(file){
         const type=attr(c,'t'),v=all(c,'v')[0]?.textContent||''
         const value=type==='s'?strings[Number(v)]:type==='inlineStr'?streakText(c):v
         streakCheck(typeof value==='string')
-        cells[col]={address,value:value.trim(),color:colors[Number(attr(c,'s'))],formula:all(c,'f')[0]?.textContent}
+        cells[col]={address,value:value.trim(),color:colors[Number(attr(c,'s'))]??'unsupported',formula:all(c,'f')[0]?.textContent}
       }
       return cells
     })
   }
-  const hints=new Map(),meta=rows(await part(sheetPath('Pair IDs')))
+  const meta=rows(await part(sheetPath('Pair IDs')))
   streakCheck(meta[0]?.A?.value==='Companion streak 1')
-  for(const row of meta.slice(1))if(row.A&&row.B)hints.set(row.A.value,row.B.value)
-  const exportedKeys=new Set(hints.values())
+  const legacyIds=new Set(meta.slice(1).map(row=>row.B?.value))
   const links=new Map(),notes=new Map()
   for(const link of all(sheet,'hyperlink')){
     // Calc and Excel can store the URL fragment separately from the external link.
@@ -5173,8 +5204,12 @@ async function readStreak(file){
   function member(cell,t){
     const [name,...rest]=cell.value.split(/\r?\n/),investment=rest.join(' ').trim()
     const choices=(names.get(normalize(name))||[]).filter(x=>!x.species||normalize(x.role)===normalize(investment))
-    const matches=choices.filter(x=>exportedKeys.has(x.key))
-    const x=choices.length===1?choices[0]:matches.length===1?matches[0]:matches.find(x=>x.key===hints.get(cell.address))
+    let x=choices.length===1?choices[0]:null
+    if(normalize(name)==='victor (academy) & urshifu'){
+      const variants=[...byKey.values()].filter(v=>normalize(v.name||'')===normalize(name)&&legacyIds.has(v.key))
+      streakCheck(variants.length===1,cell.address+' needs (Dark) or (Water) after Urshifu.')
+      x=variants[0]
+    }
     streakCheck(x,cell.address+' needs a known pair name. Include the role below an Eggmon.')
     streakCheck(!taken.has(allocationId(x)),cell.address+' repeats a sync pair or Eggmon family.')
     taken.add(allocationId(x))
@@ -5200,7 +5235,7 @@ async function readStreak(file){
     const row=data[i]
     if(data[i+2]?.A?.value==='Target 1'){
       current=columns.map(cols=>{
-        const boss=row[cols[0]]?.value.replace(/\s+\d+\s*\/\s*\d+$/,'')||''
+        const boss=row[cols[0]]?.value.replace(/\s+(?:\d+\s*\/\s*\d+|·\s*\d+ cleared at export)$/,'')||''
         if(!boss)return ''
         streakCheck((bosses.includes(boss)||boss==='Unassigned')&&!arenas.includes(boss),'Check the arena name at '+row[cols[0]].address+'.')
         arenas.push(boss)
@@ -5219,7 +5254,7 @@ async function readStreak(file){
       streakCheck(boss,'Missing arena above '+pairs[0].address+'.')
       const color=pairs[0].color||''
       const [r,g,b]=color.match(/../g)?.map(v=>parseInt(v,16))||[]
-      const green=g>r&&g>b
+      const green=color!=='unsupported'&&g>r&&g>b
       streakCheck(green||!color||color==='FFFFFF',pairs[0].address+' needs a green fill for cleared or no fill for planned.')
       const t={boss,targets:[1,2,3],members:{},status:green?2:1,Grids:readLink(cells[3]),Reference:readLink(cells[4]),
         note:[...cols].map(col=>notes.get(col+row.number)).filter(Boolean).join('\n')}
@@ -5286,11 +5321,12 @@ function streakWorkbook(entry,player){
   function row(height,cells){
     const n=rows.length+1
     let column=0
-    const body=cells.map(([value,fmt,span=1,investment])=>{
+    const body=cells.map(([value,fmt,span=1,investment,formula])=>{
       const addr=ref(column,n)
       column+=span
       if(span>1)merges.push(addr+':'+ref(column-1,n))
       const start='<c r="'+addr+'" s="'+fmt+'"'
+      if(formula)return start+' t="str"><f>'+xml(formula)+'</f><v>'+xml(value)+'</v></c>'
       if(!value)return start+'/>'
       // Rich text keeps the pair and its investment together when a sheet is shared.
       const text=investment?
@@ -5305,25 +5341,45 @@ function streakWorkbook(entry,player){
   const groups=arenas.map(boss=>{
     const teams=entry.teams.filter(t=>t.boss===boss)
     const cleared=teams.filter(t=>t.status===2)
-    const sizes=targets.map(size=>cleared.filter(t=>t.keys.filter(Boolean).length===size).length)
+    const sizes=targets.map(size=>teams.filter(t=>t.keys.filter(Boolean).length===size).length)
     return {boss,teams:cleared.concat(teams.filter(t=>t.status!==2)),done:cleared.length,sizes}
   })
   const done=groups.reduce((n,g)=>n+g.done,0)
+  // Count occupied target cells, including rows with gaps. Standard formulas cannot read fills.
+  const bands=[]
+  let first=6
+  for(let start=0;start<groups.length;start+=3){
+    const blocks=groups.slice(start,start+3)
+    const depth=Math.max(...blocks.map(g=>g.teams.length))
+    const end=start+3<groups.length?first+depth-1:Math.max(first+depth+500,2000)
+    const counts=blocks.map((_,i)=>{
+      const occupied=[0,1,2].map(offset=>{
+        const col=5*i+offset
+        return '('+ref(col,first)+':'+ref(col,end)+'<>"")'
+      }).join('+')
+      return test=>'SUMPRODUCT(--(('+occupied+')'+test+'))'
+    })
+    bands.push({blocks,counts})
+    first+=depth+3
+  }
+  const total=bands.flatMap(b=>b.counts.map(count=>count('>0'))).join('+')
+  const snapshot='   ·   At export: '+done+' cleared, '+(entry.teams.length-done)+' planned'
   row(34,[[entry.gauntletTitle,heading,5],
-    [done+' cleared   ·   '+(entry.teams.length-done)+' planned   ·   '+entry.teams.length+' total',style(navy,white,'center',true,12),5],
+    [entry.teams.length+' total'+snapshot,style(navy,white,'center',true,12),5,null,'('+total+')&" total'+snapshot+'"'],
     [player?'Trainer   ·   '+player:'Legendary Gauntlet',byline,5]])
   const legend=style('EDF5F4',navy)
   row(21,[['Green = cleared     ·     No fill = planned     ·     Notes on Video or Grids',legend,5],
     ['5+2 = move level 5 with Superawakening 2     ·     EX R = EX Role unlocked',legend,5],
-    ['Solo, duo and trio counts include cleared battles only.',legend,5]])
+    ['Counts by size include all teams. Copy formatting to change status.',legend,5]])
 
-  // Preserve the rotation order and retain battles from previous rotations in subsequent blocks.
-  for(let start=0;start<groups.length;start+=3){
-    const blocks=groups.slice(start,start+3)
-    row(27,blocks.map(({boss,done,teams},i)=>[boss+'     '+done+' / '+teams.length,style(colors[i],white,'center',true,13),5]))
-    row(22,blocks.map(({teams,done,sizes},i)=>[
-      sizes[0]+' solo   ·   '+sizes[1]+' duo   ·   '+sizes[2]+' trio   ·   '+(teams.length-done)+' planned',
-      style(tints[i],navy,'center',true),5]))
+  for(const {blocks,counts} of bands){
+    row(27,blocks.map(({boss,done},i)=>[boss+'     ·     '+done+' cleared at export',style(colors[i],white,'center',true,13),5]))
+    row(22,blocks.map(({teams,sizes},i)=>{
+      const labels=[' total   ·   ',' solo   ·   ',' duo   ·   ',' trio']
+      const values=[teams.length,...sizes]
+      const formula=labels.map((label,j)=>counts[i](j?'='+j:'>0')+'&"'+label+'"').join('&')
+      return [labels.map((label,j)=>values[j]+label).join(''),style(tints[i],navy,'center',true),5,null,formula]
+    }))
     row(22,blocks.flatMap(()=>['Target 1','Target 2','Target 3','Grids','Video'].map(v=>[v,header])))
     const depth=Math.max(...blocks.map(g=>g.teams.length))
     for(let index=0;index<depth;index++){
@@ -5344,7 +5400,6 @@ function streakWorkbook(entry,player){
           const move=level>5?'5+'+(level-5):level||'?'
           const investment=x?.species?x.role:[move,m.ex?'EX':'',m.exr?'R':''].filter(Boolean).join(' ')
           const name=x?streakPairName(x):key
-          ids.push([ref(cells.length,n),key])
           lines=Math.max(lines,1+Math.ceil(name.length/17))
           cells.push([name,center,1,investment])
         }
@@ -5419,11 +5474,11 @@ function shareStreak(entry=currentSnapshot()){
 
 function exportStreak(){
   const entries=state.teams.map((t,i)=>({t,i,size:t.keys.filter(Boolean).length})).filter(e=>e.size).sort(compareTeams)
-  const arenas=[...new Set(state.rotation)].filter(b=>b!=='Unassigned')
-  if(!entries.some(e=>arenas.includes(e.t.boss)))return openEditor('<h2>Export streak PNG</h2><p>Add a team to the current rotation first.</p>')
+  const arenas=[...new Set([...state.rotation.filter(b=>b!=='Unassigned'),...entries.map(e=>e.t.boss)])]
+  if(!entries.length)return openEditor('<h2>Export streak PNG</h2><p>Add a team first.</p>')
   openEditor('<h2>Export streak PNG</h2>'+
     '<p><label><input type="checkbox" id="pngDone"> Completed teams only</label></p>'+
-    '<div hidden><label>Number of images <select id="pngCount"></select></label></div>'+
+    '<div hidden><label>Images per arena group <select id="pngCount"></select></label></div>'+
     '<div id="pngPages" class="recovery"></div><div id="pngResult" aria-live="polite"></div>')
   const count=$('#pngCount'),done=$('#pngDone'),nav=$('#pngPages'),result=$('#pngResult')
   let generation=0,url
@@ -5448,17 +5503,24 @@ function exportStreak(){
       count.replaceChildren(...Array.from({length:maximum},(_,i)=>new Option(i+1,i+1)))
       count.value=selected
     }
-    const pages=Number(count.value)
+    // Keep portraits readable by paging extra arenas in groups of three.
+    nav.replaceChildren()
+    if(!busiest){result.textContent='No completed teams.';return}
+    const pageList=[]
+    for(let i=0;i<groups.length;i+=3){
+      const band=groups.slice(i,i+3)
+      const splits=Math.min(Number(count.value),Math.max(...band.map(c=>c.teams.length)))
+      for(let segment=0;segment<splits;segment++)pageList.push({band,splits,segment})
+    }
+    const pages=pageList.length,{band,splits,segment}=pageList[part]
     // Give earlier pages one extra team when an arena doesn't divide evenly.
-    const columns=groups.map(c=>{
-      const size=Math.floor(c.teams.length/pages),extra=c.teams.length%pages
-      const start=part*size+Math.min(part,extra)
-      const slice=c.teams.slice(start,start+size+(part<extra?1:0))
-      const across=Math.max(1,Math.min(4,Math.ceil(c.teams.length/(pages*25))))
+    const columns=band.map(c=>{
+      const size=Math.floor(c.teams.length/splits),extra=c.teams.length%splits
+      const start=segment*size+Math.min(segment,extra)
+      const slice=c.teams.slice(start,start+size+(segment<extra?1:0))
+      const across=Math.max(1,Math.min(4,Math.ceil(c.teams.length/(splits*25))))
       return {...c,slice,across}
     })
-    nav.replaceChildren()
-    if(!busiest){result.textContent='No completed teams in this rotation.';return}
     if(pages>1){
       nav.innerHTML='<button>Previous</button> '+(part+1)+' / '+pages+' <button>Next</button>'
       nav.firstChild.disabled=part===0
