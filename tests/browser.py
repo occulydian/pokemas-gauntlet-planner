@@ -47,6 +47,12 @@ def exercise(browser, route, width, directory):
     page.click("#mainMenu summary")
     page.click("#openFiles")
     assert page.evaluate("filesDialog.scrollWidth <= filesDialog.clientWidth")
+    for roster in ["eggRoster", "roster"]:
+        page.select_option("#importKind", roster)
+        dropdown = page.locator("#importKind").bounding_box()
+        button = page.locator("#importBtn").bounding_box()
+        for dimension in ("width", "height"):
+            assert abs(dropdown[dimension] - button[dimension]) < 1
     with page.expect_download() as backup:
         page.click("#backup")
     csv = Path(directory) / "backup.csv"

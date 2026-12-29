@@ -8,9 +8,8 @@ dialog,textarea{background:var(--surface)}
 #pickSource{margin:0;width:100%}
 @media(max-width:680px){#rosterSort{width:100%}}
 
-.imports{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.imports>*{min-height:42px;padding:8px;font-size:14px}
-.imports #importBtn{width:auto;flex:1}
+.imports{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));grid-auto-rows:1fr;gap:8px}
+.imports>*{width:100%;min-width:0;min-height:44px;margin:0;padding:8px;font-size:14px;align-self:stretch}
 .roles button:disabled,#choices button.notOwned{color:var(--muted);background:var(--soft);filter:grayscale(1);opacity:.52;cursor:default;-webkit-text-fill-color:currentColor}
 @media(max-width:680px){.imports{width:100%}.imports select{font-size:16px}}
 .imports select,.imports #allRoster{color:var(--text);background:var(--surface)}

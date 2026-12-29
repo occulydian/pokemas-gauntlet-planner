@@ -9,7 +9,7 @@
 #filesDialog h3{margin:16px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
 #filesDialog p{font-size:14px;line-height:1.45;margin:8px 0}
 .fileActions{display:flex;flex-wrap:wrap;gap:8px}
-.fileActions button,#filesDialog .imports>*{flex:1 1 145px;min-height:44px;margin:0}
+.fileActions button{flex:1 1 145px;min-height:44px;margin:0}
 @media(max-width:420px){#filesDialog{padding:16px}}
 #sourceFilter{width:100%;margin-left:0}
 .saveSource{margin-top:0;min-height:44px}
