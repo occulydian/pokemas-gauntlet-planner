@@ -1,18 +1,51 @@
+// A roster refresh copies current values once. Missing pairs keep their recorded investment.
+function savedRosterInvestment(key){
+  const v=state.roster?.[key]
+  if(!v||!byKey.get(key)?.data)return null
+  return {level:String(v.level),ex:v.stars===6,exr:Boolean(v.role)}
+}
+function replaceSavedTeam(original,copy){
+  const index=state.library.indexOf(original)
+  if(index<0||!checkpoint('saved team replacement'))return false
+  const library=state.library.slice()
+  library[index]=copy
+  if(!commitPlan({library}))return false
+  modal.close()
+  render()
+  return true
+}
 function saveToLibrary(t,existing=false,source="editor"){
   if(!t.keys.some(Boolean))return
   const title=existing?t.title:t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')
   if(source!=="editor")return commit(structuredClone(t))
+  const rosterKeys=existing?t.keys.filter(key=>key&&byKey.get(key)?.data):[]
+  const available=new Map(rosterKeys.map(key=>[key,savedRosterInvestment(key)]).filter(([,m])=>m))
+  let refresh=false
   openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2><p>'+esc(savedSummary(t))+'</p>'+
     '<form>'+
+    (rosterKeys.length?'<button type="button" id="refreshSaved" '+(available.size?'':'disabled')+'>Update from roster</button>'+
+      '<p id="refreshSummary" role="status">'+(available.size?'Only pairs in your roster will be updated when you save.':'No matching roster investments available.')+'</p>':'')+
     linkFields(t,'saved')+
     '<label>Notes<textarea maxlength="500" id="savedNote">'+esc(t.note||'')+'</textarea></label>'+
     '<button class="primary">Save team</button></form>')
   attachFields()
+  const update=$('#refreshSaved')
+  if(update)update.onclick=()=>{
+    refresh=true
+    update.disabled=true
+    $('#refreshSummary').textContent=rosterKeys.map(key=>{
+      const m=available.get(key)
+      const value=m?[levelLabel(m.level),m.ex?'EX':'',m.exr?'EX Role':''].filter(Boolean).join(' · '):'Unchanged'
+      return byKey.get(key).name+' — '+value
+    }).join('\n')
+  }
   $('article form').onsubmit=async e=>{
     e.preventDefault()
     const copy=structuredClone(t)
+    if(refresh)Object.assign(copy.members,Object.fromEntries(available))
     copy.note=$('#savedNote').value
     for(const k of ['Grids','Reference'])copy[k]=normalizeTeamLink($('#saved'+k).value)
+    if(existing)return replaceSavedTeam(t,copy)
     await commit(copy)
   }
   async function commit(copy){
@@ -21,11 +54,10 @@ function saveToLibrary(t,existing=false,source="editor"){
     copy.status=1
     compactTargets(copy)
     const index=state.library.findIndex(row=>teamIdentity(row)===teamIdentity(copy))
-    if(!existing&&index>=0&&!await ask('This team is already saved for '+copy.boss+'. Replace “'+state.library[index].title+'” including its links and notes?','Replace'))return
-    if((existing||index>=0)&&!checkpoint('saved team replacement'))return
+    if(index>=0&&!await ask('This team is already saved for '+copy.boss+'. Replace “'+state.library[index].title+'” including its links and notes?','Replace'))return
+    if(index>=0&&!checkpoint('saved team replacement'))return
     const library=state.library.slice()
-    const replace=existing?library.indexOf(t):index
-    if(replace>=0)library[replace]=copy
+    if(index>=0)library[index]=copy
     else library.push(copy)
     const id=savedId(copy)
     const hiddenTeams=(state.hiddenTeams||[]).filter(key=>key!==id)

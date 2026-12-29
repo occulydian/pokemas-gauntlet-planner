@@ -5,12 +5,14 @@ function portraitSlots(t){
       (x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'<span class="vacant"></span>')+'</span>'
   }).join('')
 }
-function portraitBox(rank,label,content){
+function portraitBox(rank,label,content,slot){
   const text=esc(label)
+  if(slot!==undefined)return '<span class="slotBox"><button class="slot" data-saved-slot="'+slot+'" aria-haspopup="dialog" aria-label="Edit '+text+'" title="'+text+'">'+
+    '<span class="badge">'+rank+'</span>'+content+'</button></span>'
   return '<span class="slotBox"><span class="slot" role="img" title="'+text+'" aria-label="'+text+'">'+
     '<span class="badge">'+rank+'</span>'+content+'</span></span>'
 }
-function savedUnits(t,shared=false){
+function savedUnits(t,shared=false,editable=false){
   return '<div class="slots">'+t.targets.map((rank,j)=>{
     const key=t.keys[j],x=byKey.get(key),m=t.members[key]||{}
     if(!x)return '<span class="slot vacant">'+(key?'Unavailable pair':'Target '+rank)+'</span>'
@@ -18,7 +20,7 @@ function savedUnits(t,shared=false){
     const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role
     const investment=x.species?'Eggmon · '+x.role:
       [level?levelLabel(level):'Investment unavailable',(m.ex??(rating?.stars===6))?'EX':'',role&&x.data.syncPairRoleEX?'EX Role':''].filter(Boolean).join(' · ')
-    return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating))
+    return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating),editable?j:undefined)
   }).join('')+'</div>'
 }
 function savedLinks(t,links){
@@ -141,7 +143,7 @@ function savedCard(t,into,taken){
     const links=linkNames.filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' ')
     return savedUnits(t)+savedLinks(t,links)+warning+apply
   }
-  return savedUnits(t)+
+  return savedUnits(t,false,true)+
     '<div class="links">'+quickLinks(t)+apply+'</div>'+warning+
     '<div class="savedActions">'+
     (bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+

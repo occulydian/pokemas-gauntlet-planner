@@ -63,6 +63,9 @@ function displaySaved(container,search,into){
       el.innerHTML=savedCard(t,into,taken)
       el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
       if(into)return
+      el.querySelectorAll('[data-saved-slot]').forEach(button=>{
+        button.onclick=()=>editMember(t,Number(button.dataset.savedSlot),true)
+      })
       attachQuickLinks(el,()=>saveToLibrary(t,true))
       const share=el.querySelector('.shareSaved')
       if(share)share.onclick=()=>shareDuo(t)

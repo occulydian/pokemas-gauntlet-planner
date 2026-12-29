@@ -1,17 +1,17 @@
-function levelPicker(rosterLevel,planned){
+function levelPicker(rosterLevel,planned,saved=false){
   const choice=n=>'<button type="button" value="'+n+'" aria-pressed="'+(planned===String(n))+'">'+
     moveBadge(n||rosterLevel)+(n?'':'Use roster')+'</button>'
-  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">Planned move level:</span>'+
+  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">'+(saved?'Saved':'Planned')+' move level:</span>'+
     '<button type="button" id="level" aria-expanded="false" aria-controls="levelOptions"></button></div>'+
     '<div id="levelOptions" role="group" aria-labelledby="levelLabel" hidden>'+
-    Array.from({length:10},(_,i)=>choice(i+1)).join('')+choice('')+'</div></div>'
+    Array.from({length:10},(_,i)=>choice(i+1)).join('')+(saved?'':choice(''))+'</div></div>'
 }
 function bindLevelPicker(trigger,rosterLevel,planned,preview){
   const panel=$('#levelOptions'),buttons=[...panel.children]
   function select(value){
     trigger.value=value
     trigger.innerHTML=moveBadge(value||rosterLevel)
-    trigger.setAttribute('aria-label','Planned move level, '+(value?'':'use roster, ')+levelLabel(value||rosterLevel))
+    trigger.setAttribute('aria-label',$('#levelLabel').textContent+' '+(value?'':'use roster, ')+levelLabel(value||rosterLevel))
     for(const button of buttons)button.setAttribute('aria-pressed',String(button.value===value))
   }
   function expand(open){
@@ -32,7 +32,7 @@ function bindLevelPicker(trigger,rosterLevel,planned,preview){
       const step={ArrowDown:5,ArrowUp:-5,ArrowLeft:-1,ArrowRight:1}[e.key]
       if(!step)return
       e.preventDefault()
-      buttons[Math.max(0,Math.min(10,i+step))].focus()
+      buttons[Math.max(0,Math.min(buttons.length-1,i+step))].focus()
     }
   })
   const picker=trigger.closest('.levelPicker')
@@ -44,39 +44,53 @@ function bindLevelPicker(trigger,rosterLevel,planned,preview){
     }
   }
   picker.onfocusout=e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))expand(false)}
+  return select
 }
-function editMember(t,j){
+function editMember(t,j,saved=false){
   const k=t.keys[j],x=byKey.get(k),v=ratingFor(x),m=t.members[k]||{}
   const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))
+  const roster=saved&&savedRosterInvestment(k)
+  const initial=m.level||(saved?String(v?.level||1):'')
   const plannedEX=m.ex??(v?.stars===6)
   openEditor(portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
-    (x.species?'':'<p>Changes apply only to this team unless you update your roster.</p>'+levelPicker(v?.level||1,m.level||''))+
-    (canEX?'<label><input id="ex" type="checkbox" '+(plannedEX?'checked':'')+'> Plan EX</label>':'')+
-    (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> Plan EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
-    (x.data?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
-    '<label>Target <select id="target">'+options([1,2,3],t.targets[j])+'</select></label>'+
-    '<button class="primary">Save</button> <button id="replace">Replace</button> <button id="remove">Remove</button>')
+    (saved?'<p>Changes apply only to this saved team.</p>':x.species?'':'<p>Changes apply only to this team unless you update your roster.</p>')+
+    (x.species?'':levelPicker(v?.level||1,initial,saved))+
+    (saved&&x.data?'<button id="useRoster" '+(roster?'':'disabled')+'>Use roster investment</button>'+
+      (roster?'':'<small> No roster investment available.</small>'):'')+
+    (canEX?'<label><input id="ex" type="checkbox" '+(plannedEX?'checked':'')+'> '+(saved?'EX':'Plan EX')+'</label>':'')+
+    (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> '+(saved?'EX Role':'Plan EX Role')+' · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
+    (x.data&&!saved?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
+    '<label>Target <select id="target">'+options(saved?targets.slice(0,t.keys.filter(Boolean).length):targets,t.targets[j])+'</select></label>'+
+    '<button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button id="remove">Remove</button>'))
   const level=$('#level'),ex=$('#ex'),exr=$('#exr')
   function preview(){
     $('article .face').outerHTML=portrait(x,level?.value||v?.level,exr?.checked??false,ex?.checked)
   }
-  if(level)bindLevelPicker(level,v?.level||1,m.level||'',preview)
+  const selectLevel=level&&bindLevelPicker(level,v?.level||1,initial,preview)
+  if(roster)$('#useRoster').onclick=()=>{
+    selectLevel(roster.level)
+    if(ex)ex.checked=roster.ex
+    if(exr)exr.checked=roster.exr
+    preview()
+  }
   if(ex)ex.onchange=()=>{
-    if($('#updateRoster').checked&&!ex.checked&&exr)exr.checked=false
+    if($('#updateRoster')?.checked&&!ex.checked&&exr)exr.checked=false
     preview()
   }
   if(exr)exr.onchange=()=>{
-    if($('#updateRoster').checked&&exr.checked&&ex)ex.checked=true
+    if($('#updateRoster')?.checked&&exr.checked&&ex)ex.checked=true
     preview()
   }
-  if(ex&&exr)$('#updateRoster').onchange=e=>{
+  if(!saved&&ex&&exr)$('#updateRoster').onchange=e=>{
     if(e.target.checked&&exr.checked){
       ex.checked=true
       preview()
     }
   }
-  $('#remove').onclick=()=>removePair(t,j)
-  $('#replace').onclick=()=>picker(t,j)
+  if(!saved){
+    $('#remove').onclick=()=>removePair(t,j)
+    $('#replace').onclick=()=>picker(t,j)
+  }
   $('article .primary').onclick=async()=>{
     if($('#updateRoster')?.checked){
       if(!state.roster){
@@ -85,9 +99,11 @@ function editMember(t,j){
       }
       setRosterPair(x,changedRating(x,level.value||v?.level||1,!!ex?.checked,!!exr?.checked))
     }
-    if(level)t.members[k]={level:level.value,ex:ex?.checked??false,exr:exr?.checked??false}
+    const team=saved?structuredClone(t):t
+    if(level)team.members[k]={level:level.value,ex:ex?.checked??m.ex??false,exr:exr?.checked??m.exr??false}
     const dest=t.targets.indexOf(Number($('#target').value))
-    ;[t.keys[j],t.keys[dest]]=[t.keys[dest],t.keys[j]]
+    ;[team.keys[j],team.keys[dest]]=[team.keys[dest],team.keys[j]]
+    if(saved)return replaceSavedTeam(t,team)
     if(state.teams.includes(t))compactTargets(t)
     finish()
   }

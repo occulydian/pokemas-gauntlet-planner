@@ -142,6 +142,52 @@ def exercise(browser, route, width, directory):
     assert page.evaluate("state.library[25].note") == "Edited later team"
     later.locator(".links .applySaved").click()
     assert page.evaluate("tab === 3 && state.teams.length === 4")
+    page.evaluate("""() => {
+      const pairs=catalog.pairs.filter(x=>x.data.syncPairRoleEX && x.data.images.some(p=>p.endsWith('_EX.png'))).slice(0,3)
+      const t=newTeam('Tornadus')
+      t.targets=[2,1,3]
+      t.keys=t.targets.map(rank=>pairs[rank-1].key)
+      t.members=Object.fromEntries(t.keys.map(k=>[k,{level:'2',ex:false,exr:false}]))
+      t.title='Investment test'
+      t.note='Keep me'
+      state.roster=Object.fromEntries(pairs.slice(0,2).map((x,i)=>[x.key,{level:4+i,stars:6,role:1,energy:0}]))
+      state.library=[t]
+      state.teams=[structuredClone(t)]
+      save()
+      switchTab(4)
+    }""")
+    protected = "async()=>JSON.stringify([state.teams,state.roster,await archiveStore('getAll')])"
+    before = page.evaluate(protected)
+    members = "()=>state.library[0].keys.map(k=>state.library[0].members[k])"
+    if not first.locator(".slots").count():
+        first.locator(".clearArena").click()
+    first.locator('[data-saved-slot="1"]').click()
+    assert not page.locator("#updateRoster, #replace").count()
+    page.click("#level")
+    page.click('#levelOptions button[value="8"]')
+    page.check("#ex")
+    page.check("#exr")
+    page.select_option("#target", "2")
+    page.click("article .primary")
+    manual = {"level": "8", "ex": True, "exr": True}
+    assert page.evaluate(members)[0] == manual
+    for action in ["#close", "article .primary"]:
+        first.locator('[data-saved-slot="0"]').click()
+        page.click("#useRoster")
+        assert page.eval_on_selector("#level", "el=>el.value") == "4"
+        assert page.evaluate(members)[0] == manual
+        page.click(action)
+    assert page.evaluate(members)[0]["level"] == "4"
+    first.locator(".editSaved").click()
+    page.click("#refreshSaved")
+    assert "Unchanged" in page.inner_text("#refreshSummary")
+    assert page.evaluate(members)[1]["level"] == "2"
+    page.click("article form .primary")
+    assert [m["level"] for m in page.evaluate(members)] == ["4", "5", "2"]
+    assert page.evaluate("state.library[0].note") == "Keep me"
+    assert page.evaluate(protected) == before
+    page.reload()
+    assert sorted(m["level"] for m in page.evaluate(members)) == ["2", "4", "5"]
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")
