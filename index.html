@@ -188,7 +188,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 #savedBuilder .newTeam>.links{grid-template-columns:repeat(2,minmax(0,100px));justify-content:space-evenly}
 #savedArena{width:100%;margin:4px 0 10px;font-size:16px}
 .newTeam{margin-bottom:14px;border-color:var(--link)}
-:is(.teamCard,.savedCard) .slots,.teamCard>.links{display:grid;grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;gap:6px;max-width:408px;margin-inline:auto}
+:is(.teamCard,.savedCard) .slots,.teamCard>.links,.myTeam .savedBody>.links{display:grid;grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;gap:6px;max-width:408px;margin-inline:auto}
 :is(.teamCard,.savedCard) .slots{grid-auto-rows:110px}
 :is(.teamCard,.savedCard) .slotBox .face{width:100%}
 .teamCard .run{gap:2px}
@@ -392,6 +392,12 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .arenaCard .teamToggle{gap:12px}
 .arenaCard .clearArena{flex:none;max-width:40cqi;text-align:center;font-size:16px;line-height:1.5}
 .arenaCard .run{justify-content:flex-end}
+.moreTeams{grid-column:1/-1;min-height:44px}
+.team.savedCard.myTeam{border-radius:10px;margin:0;padding:0 10px}
+.myTeam .run .teamToggle{min-width:0}
+.myTeam .clearArena::before{display:none}
+.myTeam .links .applySaved{min-height:44px;background:transparent}
+.myTeam .applySaved:disabled{opacity:.5;cursor:default}
 .sharedStatus{margin-right:auto}
 .savedCard .savedActions{gap:6px;padding:6px 0;flex-wrap:wrap}
 .savedCard .savedActions button{flex:1;padding:8px 4px;font-size:12px}
@@ -482,8 +488,6 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #gPlay{color:#153533;background:#ffcf62}
 #runStats{background:var(--surface);border:1px solid var(--line);padding:14px;border-radius:14px;margin-bottom:14px;font-size:14px}
 #runStats[hidden]{display:none}
-#savedRecovery{margin:0;padding:0;border:0}
-#savedRecovery summary{line-height:24px}
 .metrics{display:grid;width:100%;min-height:44px;padding:0;border:0;grid-template-columns:repeat(5,1fr) 20px;align-items:center;text-align:center;gap:4px}
 .metrics::after{content:"";justify-self:center;width:8px;height:8px;border:solid var(--link);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
 .metrics[aria-expanded=true]::after{transform:rotate(225deg) translate(-2px,-2px)}
@@ -1012,32 +1016,21 @@ function recoveryControls(){
   try{
     if(localStorage.getItem(recoveryKey('backup')))recoveryAction='<button id="restorePoint">Recovery point</button>'
   }catch{}
-  let panel=$('#runDetails')
-  if(tab===4){
-    if(!$('#savedRecovery')){
-      $('#runStats').innerHTML='<details id="savedRecovery"><summary>Recovery</summary><div></div></details>'
-    }
-    panel=$('#savedRecovery > div')
-    panel.replaceChildren()
-  }
   const reset=undo?.reason==='gauntlet reset'
   const restoreControls='<button id="restoreShortcut">Restore backup CSV</button>'+recoveryAction+
     (undo?'<button id="undo">'+(reset?'Undo reset':'Undo deletion')+'</button>':'')
-  const actions=tab===3?
+  const actions=
     '<div class="recovery teamActions">'+
       '<details><summary>Export</summary><div><button id="shareStreak">Share streak (.xlsx)</button><button id="streakPNG">Streak PNG</button></div></details>'+
-      '<details><summary>Restore</summary><div><button id="importStreak">Import streak (.xlsx)</button>'+restoreControls+'</div></details><button id="resetGauntlet">Reset streak</button>':
-    '<div class="recovery">'+restoreControls
-  panel.insertAdjacentHTML('beforeend',actions+
+      '<details><summary>Restore</summary><div><button id="importStreak">Import streak (.xlsx)</button>'+restoreControls+'</div></details><button id="resetGauntlet">Reset streak</button>'
+  $('#runDetails').insertAdjacentHTML('beforeend',actions+
     '</div><small>Select Add team before leaving the page to keep a new team. Export a backup CSV from Menu → Import / Export. To share just your battles and their notes, use Share streak (.xlsx) in Teams. To edit a streak, keep the sheet tabs and headers. Copy formatting from a cleared or planned team to change status and text color together. The first occupied pair controls status. Keep the pair name and investment on separate lines.</small>')
   if($('#restorePoint'))$('#restorePoint').onclick=()=>recover('backup')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
-  if(tab===3){
-    $('#shareStreak').onclick=()=>shareStreak()
-    $('#importStreak').onclick=()=>$('#streakFile').click()
-    $('#streakPNG').onclick=exportStreak
-  }
-  if(tab===3)$('#resetGauntlet').onclick=resetGauntlet
+  $('#shareStreak').onclick=()=>shareStreak()
+  $('#importStreak').onclick=()=>$('#streakFile').click()
+  $('#streakPNG').onclick=exportStreak
+  $('#resetGauntlet').onclick=resetGauntlet
   $('#restoreShortcut').onclick=()=>$('#planFile').click()
 }
 
@@ -2287,7 +2280,7 @@ function render(){
   if(tab===4)$('#tools').style.display=shared?'none':'flex'
   $('#trackerIntro').hidden=shared||tab===5||tab===7||tab===8||tab===10||(Boolean(roster)&&tab!==0)
   $('#teamOrder').hidden=streakName.hidden=tab!==3
-  $('#runStats').hidden=shared||(tab!==3&&tab!==4)
+  $('#runStats').hidden=tab!==3
   $('#list').classList.toggle('board',tab===3||tab===6)
   if(tab===5)return renderGauge()
   if(tab===3)return teams()
@@ -2555,11 +2548,11 @@ function saveToLibrary(t,existing=false,source="editor"){
     return true
   }
 }
-function loadBlocker(t,except){
+function loadBlocker(t,except,taken=assignments(except)){
   if((except??t).boss==='Unassigned')return 'Choose an arena in Teams first.'
   const reasons=[],planned=[],used=[],missing=[]
   if(!except&&!state.rotation.includes(t.boss))reasons.push('Outside current rotation. Use the arena dropdowns in Teams to add this battle.')
-  const taken=assignments(except)
+  const local=new Set()
   for(const key of t.keys.filter(Boolean)){
     const x=byKey.get(key)
     if(!isOwned(x)){
@@ -2568,8 +2561,8 @@ function loadBlocker(t,except){
     }
     const id=allocationId(x)
     if(taken.get(id)==='Used')used.push(x.name)
-    else if(taken.has(id))planned.push(x.name)
-    else taken.set(id,'Planned')
+    else if(taken.has(id)||local.has(id))planned.push(x.name)
+    else local.add(id)
   }
   if(planned.length)reasons.push('Already planned · '+planned.join(', '))
   if(used.length)reasons.push('Already used · '+used.join(', '))
@@ -2684,7 +2677,9 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
   toggle.className='teamToggle listToggle'
   const body=document.createElement('div')
   const header=document.createElement('div')
+  const personal=card.classList.contains('myTeam')
   const arenaCard=!scope
+  const separateActions=arenaCard&&!personal
   card.classList.toggle('arenaCard',arenaCard)
   const arena=document.createElement('b')
   arena.className=scope?'':'clearArena'
@@ -2693,24 +2688,25 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
   body.className='savedBody'
   card.append(header,body)
   bind(card,scope+savedId(t),toggle,folded=>{
-    header.className=folded||arenaCard?'line':'run'
+    const showNames=folded||separateActions
+    header.className=showNames?'line':'run'
     header.replaceChildren(toggle)
-    const detail=folded||arenaCard?compactTeam(t):esc(summary)
+    const detail=showNames?compactTeam(t):personal?'':esc(summary)
     toggle.innerHTML=disclosureArrow+(detail?'<span>'+detail+'</span>':'')
     if(arenaCard)toggle.prepend(arena)
     else if(folded)header.prepend(arena)
     body.replaceChildren()
     if(folded)return
     draw(body)
-    const actions=arenaCard?document.createElement('div'):header
-    if(arenaCard){
+    const actions=separateActions?document.createElement('div'):header
+    if(separateActions){
       actions.className='run'
       body.prepend(actions)
     }
     const status=body.querySelector('.sharedStatus')
     if(status)actions.append(status)
     const apply=body.querySelector('.applySaved')
-    if(apply){apply.className='applySaved saveTeam';actions.append(apply)}
+    if(apply&&!personal){apply.className='applySaved saveTeam';actions.append(apply)}
     const edit=body.querySelector('.editSaved')
     if(edit){
       edit.classList.add('edit')
@@ -2719,7 +2715,13 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
       actions.append(edit)
     }
     const notes=body.querySelector('.teamNotes')
+    if(personal)header.insertBefore(notes,edit)
     if(notes)notes.onclick=()=>{
+      if(personal&&!t.note?.trim()){
+        saveToLibrary(t,true)
+        $('#savedNote').focus()
+        return
+      }
       if(!card.closest('dialog'))return openEditor('<p class="note">'+esc(t.note)+'</p>')
       const existing=body.querySelector('.note')
       if(existing)existing.remove()
@@ -2728,15 +2730,20 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     }
   })
 }
-function savedCard(t,into){
-  const blocked=loadBlocker(t,into)
-  const links=into?['Grids','Reference'].filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' '):quickLinks(t)
+function savedCard(t,into,taken){
+  const blocked=loadBlocker(t,into,taken)
+  const warning=blocked?'<small>'+esc(blocked)+'</small>':''
+  const apply='<button class="applySaved" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'
+  if(into){
+    const links=linkNames.filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' ')
+    return savedUnits(t)+savedLinks(t,links)+warning+apply
+  }
   return savedUnits(t)+
-    savedLinks(t,links)+
-    (blocked?'<small>'+esc(blocked)+'</small>':'')+
-    '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'+
-    (!into&&bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
-    (into?'':'<button class="hideSaved">Hide</button><button class="editSaved">Edit</button><button class="deleteSaved">Delete</button>')+'</div>'
+    '<div class="links">'+quickLinks(t)+apply+'</div>'+warning+
+    '<div class="savedActions">'+
+    (bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
+    '<button class="hideSaved">Hide</button><button class="deleteSaved">Delete</button></div>'+
+    teamNoteButton(t)+'<button class="editSaved">Edit</button>'
 }
 function arenaFilters(select,refresh){
   select.innerHTML='<option value="">All arenas</option><option value="rotation">Current rotation</option>'+
@@ -2793,20 +2800,69 @@ function hiddenControls(container,field,label,refresh){
     },open,renderRows)}
   }
 }
+// Filter the whole library, then mount cards as their list approaches the viewport.
+function mountSavedRows(container,rows,draw,depth=0){
+  const root=container.closest('.pickerBody')
+  if(root)stopPairPicker()
+  else stopRoster?.()
+  if(!rows.length)return
+  const more=document.createElement('button')
+  more.className='moreTeams'
+  more.textContent='Show more teams'
+  container.append(more)
+  let offset=0
+  const observer=window.IntersectionObserver?new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting))append()
+  },{root,rootMargin:'450px 0px'}):null
+  function stop(){
+    observer?.disconnect()
+    more.remove()
+  }
+  function append(size=24){
+    if(!more.isConnected)return
+    observer?.unobserve(more)
+    const batch=document.createDocumentFragment()
+    for(const team of rows.slice(offset,offset+size)){
+      const card=document.createElement('section')
+      card.className='team savedCard'
+      draw(card,team)
+      batch.append(card)
+      offset++
+    }
+    more.before(batch)
+    if(offset===rows.length)stop()
+    else observer?.observe(more)
+  }
+  if(root)stopPicker=stop
+  else stopRoster=stop
+  more.onclick=()=>append()
+  append(Math.max(24,depth))
+}
 function displaySaved(container,search,into){
   const hidden=hiddenControls(container,'hiddenTeams','teams',()=>displaySaved(container,search,into))
   const arena=$(into?'#loadFilters':'#libraryFilters').value
-  const terms=communityText(search.value.trim()).split(/\s+/)
-  const rows=state.library.filter(t=>!hidden.ids.has(savedId(t))&&(arena==='rotation'?state.rotation.includes(t.boss):!arena||arena===t.boss)&&terms.every(q=>communityText(into?[t.title,t.boss,t.note,savedSummary(t)].join(' '):savedSummary(t)).includes(q)))
+  const terms=communityText(search.value.trim()).split(/\s+/).filter(Boolean)
+  const rows=state.library.filter(t=>{
+    if(arena==='rotation'?!state.rotation.includes(t.boss):arena&&arena!==t.boss)return false
+    if(hidden.ids.size&&hidden.ids.has(savedId(t)))return false
+    if(!terms.length)return true
+    const text=communityText(into?[t.title,t.boss,t.note,savedSummary(t)].join(' '):savedSummary(t))
+    return terms.every(q=>text.includes(q))
+  })
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
-  container.innerHTML='<section class="team savedCard"></section>'.repeat(rows.length)||
-    (state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
+  // Keep the mounted depth on edit, hide or delete, but reset it on a new search.
+  const filter=JSON.stringify([arena,terms])
+  const depth=container.querySelector('.foldControl')?.dataset.filter===filter?
+    container.querySelectorAll('.savedCard').length:0
+  container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
   hidden.mount()
   const bind=foldControls(container,into?'load':'saved')
-  container.querySelectorAll('.savedCard').forEach((card,i)=>{
-    const t=rows[i]
+  container.querySelector('.foldControl').dataset.filter=filter
+  const taken=assignments(into)
+  mountSavedRows(container,rows,(card,t)=>{
+    if(!into)card.classList.add('myTeam','teamCard')
     foldTeam(bind,card,t,el=>{
-      el.innerHTML=savedCard(t,into)
+      el.innerHTML=savedCard(t,into,taken)
       el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
       if(into)return
       attachQuickLinks(el,()=>saveToLibrary(t,true))
@@ -2820,7 +2876,7 @@ function displaySaved(container,search,into){
         if(commitPlan({library:state.library.filter(row=>row!==t)}))render()
       }
     })
-  })
+  },depth)
 }
 // The viewer stores only battle snapshots. Never restore a visitor's backup into state.
 const sharedKey=storageKey+'.sharedBattles'
@@ -2850,9 +2906,10 @@ function showShared(){
   $('#sharedImport').textContent=loaded?'Replace streak (.xlsx)':'Import streak (.xlsx)'
   $('#sharedClear').hidden=$('#sharedFilters').hidden=!loaded
   const arena=$('#sharedArena').value,done=$('#sharedDone').checked
-  const terms=communityText($('#sharedSearch').value).trim().split(/\s+/)
+  const terms=communityText($('#sharedSearch').value).trim().split(/\s+/).filter(Boolean)
   const rows=sharedRows.filter(t=>{
     if((arena&&t.boss!==arena)||(done&&t.status!==2))return false
+    if(!terms.length)return true
     const names=communityText(savedSummary(t))
     return terms.every(term=>names.includes(term))
   }).map(source=>{
@@ -2863,12 +2920,12 @@ function showShared(){
   })
   $('#heading').innerHTML='<h2>Shared Teams</h2><small role="status">'+(loaded?rows.length+' of '+sharedRows.length+' battles':'Read only')+'</small>'
   const list=$('#list')
-  list.innerHTML='<section class="team savedCard"></section>'.repeat(rows.length)||(loaded?'<p>No matching battles.</p>':'')
+  list.innerHTML=rows.length?'':(loaded?'<p>No matching battles.</p>':'')
   const bind=foldControls(list,'shared')
-  list.querySelectorAll('.savedCard').forEach((card,i)=>{
-    const t=rows[i]
+  const taken=assignments()
+  mountSavedRows(list,rows,(card,t)=>{
     foldTeam(bind,card,t,body=>{
-      const blocked=loadBlocker(t)
+      const blocked=loadBlocker(t,null,taken)
       const links=linkNames.filter(k=>t[k]).map(k=>
         '<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' · '+esc(new URL(t[k]).hostname)+' ↗</a>').join(' ')
       body.innerHTML='<small class="sharedStatus">'+statusLabel(t)+'</small>'+savedUnits(t,true)+
@@ -2922,7 +2979,6 @@ function savedTeams(){
   $('#myTeams').setAttribute('aria-pressed',String(!viewingShared))
   $('#viewShared').setAttribute('aria-pressed',String(viewingShared))
   if(viewingShared)return showShared()
-  recoveryControls()
   $('#heading').innerHTML='<h2>Saved Teams</h2><button id="chooseBattle">Save from plan</button>'
   if(new Set(state.library.map(teamIdentity)).size<state.library.length){
     $('#heading').insertAdjacentHTML('beforeend','<small>Older duplicate teams found. Both versions will be included in the CSV.</small>')
@@ -3128,6 +3184,9 @@ const editIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stro
 const notepadIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="18" rx="2"/><path d="M8 2v4m8-4v4M8 11h8m-8 4h8m-8 4h4"/></svg>'
 // Individual exceptions follow the team through sorting without changing plan data.
 let teamExceptions=new WeakSet()
+function teamNoteButton(t){
+  return '<button class="teamNotes'+(t.note?.trim()?'':' emptyNote')+'" aria-haspopup="dialog" aria-label="'+(t.note?.trim()?'View team notes':'Add team notes')+'">'+notepadIcon+'</button>'
+}
 function battle(t,i){
   const creating=i===undefined
   const populated=t.keys.some(Boolean)
@@ -3148,7 +3207,7 @@ function battle(t,i){
   if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
   return start+'<div class="run">'+drag+heading+
     (creating?'':'<button class="saveTeam" '+(populated?'':'disabled')+'>Save team</button>')+
-    '<button class="teamNotes'+(t.note?.trim()?'':' emptyNote')+'" aria-haspopup="dialog" aria-label="'+(t.note?.trim()?'View team notes':'Add team notes')+'">'+notepadIcon+'</button>'+
+    teamNoteButton(t)+
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+names)+'">'+
     editIcon+'</button></div>'+
     (library?'<select id="savedArena" aria-label="Saved team arena">'+options([...bosses].sort(),t.boss)+'</select>':'')+
