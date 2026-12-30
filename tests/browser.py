@@ -197,6 +197,16 @@ def exercise(browser, route, width, directory):
       save()
       switchTab(4)
     }""")
+    page.evaluate("switchTab(0)")
+    page.locator("#list .card").first.click()
+    info = page.locator("article")
+    assert info.locator("h2").inner_text()
+    assert info.locator(".face").count() == 1
+    assert "Move level " in info.inner_text() and "EX · EX Role" in info.inner_text()
+    assert not info.locator("h3, a").count() and "Tracker key" not in info.inner_text()
+    assert page.is_visible("#editOwned")
+    page.click("#close")
+    page.evaluate("switchTab(4)")
     protected = "async()=>JSON.stringify([state.teams,state.roster,await archiveStore('getAll')])"
     before = page.evaluate(protected)
     members = "()=>state.library[0].keys.map(k=>state.library[0].members[k])"
