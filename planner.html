@@ -2369,10 +2369,10 @@ function details(x){
     }
     html+='<a href="'+esc(x.source)+'" target="_blank" rel="noopener">Source spreadsheet ↗</a>'
   }else{
-    html+=portrait(x)+(investment(x)?' '+tag(investment(x),true):'')
+    html+=portrait(x)
     if(x.data){
-      const p=x.data
-      html+='<h3>Weak to '+esc(p.pokemonWeak)+'</h3><p>EX Role · '+esc(p.syncPairRoleEX||'None')+'</p><p>'+esc(p.syncPairRegion)+' · '+esc(p.syncPairAcquisition)+'</p><p>'+esc((p.themes||[]).join(' · '))+'</p><p>'+(p.tags||[]).map(t=>tag(t)).join(' ')+'</p><p>Tracker key · '+esc(x.key)+'</p><a target="_blank" rel="noopener" href="https://scipocketex.com/en/detail.html?id='+encodeURIComponent(x.id)+'">Moves, passives and grid on PokéMas Lab ↗</a>'
+      const v=ratingFor(x)
+      if(v)html+='<p>'+esc([levelLabel(v.level),investment(x),v.role?'EX Role':''].filter(Boolean).join(' · '))+'</p>'
     }else{
       html+='<p>'+tag(x.role)+' '+(x.type?tag(x.type):'')+' '+(x.weakness?tag('Weak to '+x.weakness):'')+'</p>'
       if(x.moves)html+='<h3>Moves</h3><p>'+esc(x.moves.join(' · '))+'</p><p>Sync move · '+esc(x.sync)+'</p><h3>Passives</h3>'+
