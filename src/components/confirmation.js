@@ -1,3 +1,21 @@
+// The keyboard can shrink and pan the visible area without resizing the layout viewport.
+function fitConfirmation(box){
+  const view=window.visualViewport
+  if(!view)return
+  function fit(){
+    box.style.left=(view.offsetLeft+view.width/2)+'px'
+    box.style.top=(view.offsetTop+view.height/2)+'px'
+    box.style.maxWidth=Math.max(0,view.width-24)+'px'
+    box.style.maxHeight=Math.max(0,view.height-24)+'px'
+  }
+  fit()
+  view.addEventListener('resize',fit)
+  view.addEventListener('scroll',fit)
+  box.addEventListener('close',()=>{
+    view.removeEventListener('resize',fit)
+    view.removeEventListener('scroll',fit)
+  },{once:true})
+}
 function ask(message,label,reset=false){
   const box=$('#confirmation')
   box.classList.toggle('deleting',reset||['Delete','Remove','Clear','Clear data'].includes(label))
@@ -12,7 +30,10 @@ function ask(message,label,reset=false){
     box.oncancel=()=>resolve(false)
     $('#cancelAction').onclick=()=>{box.close();resolve(false)}
     $('#acceptAction').onclick=()=>{box.close();resolve(true)}
+    fitConfirmation(box)
     box.showModal()
+    box.scrollTop=0
+    $('#question').scrollTop=0
   })
 }
 $('#forget').onclick=async()=>{

@@ -98,19 +98,25 @@ function displaySaved(container,search,into){
       el.querySelector('.hideSaved').onclick=()=>hidden.hide(savedId(t))
       el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
       el.querySelector('.deleteSaved').onclick=async()=>{
-        const restorePosition=preserveSavedPosition($('#confirmation'))
-        if(!await ask('Delete “'+t.title+'” from Saved Teams? Active teams will stay unchanged.','Delete'))return
-        const index=state.library.indexOf(t)
-        if(index<0)return
-        const identity=teamIdentity(t)
-        const count=state.library.filter(row=>teamIdentity(row)===identity).length
-        const library=state.library.slice()
-        library.splice(index,1)
-        const savedDeletion={team:t,index,count}
-        if(!restorePlan({...state,library},'saved team deletion','undo',{savedDeletion}))return
-        state.library=library
-        render()
-        restorePosition()
+        const y=scrollY
+        if(document.activeElement===search)search.blur()
+        const confirmed=await ask('Delete “'+t.title+'” from Saved Teams? Active teams will stay unchanged.','Delete')
+        try{
+          if(!confirmed)return
+          const index=state.library.indexOf(t)
+          if(index<0)return
+          const identity=teamIdentity(t)
+          const count=state.library.filter(row=>teamIdentity(row)===identity).length
+          const library=state.library.slice()
+          library.splice(index,1)
+          const savedDeletion={team:t,index,count}
+          if(!restorePlan({...state,library},'saved team deletion','undo',{savedDeletion}))return
+          state.library=library
+          render()
+        }finally{
+          // Restore once after closing, without fighting viewport changes while open.
+          if(tab===4&&!viewingShared&&scrollY!==y)window.scrollTo({top:y,behavior:'instant'})
+        }
       }
     })
   },depth)

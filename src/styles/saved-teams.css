@@ -76,6 +76,8 @@
 #libraryFilters,#loadFilters{max-width:100%;min-height:42px}
 #loadFilters{width:100%;margin-left:0}
 @media(max-width:500px){#tools #libraryFilters,#loadFilters{width:100%;flex-basis:100%;font-size:16px}}
-#confirmation{width:min(420px,92vw);overflow-wrap:anywhere}
+#confirmation{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;width:min(420px,92vw);overflow-wrap:anywhere}
 #confirmation.deleting{border:2px solid var(--danger);box-shadow:0 8px 28px #0005}
-#confirmation p{margin-top:0}
+#confirmation[open]{display:flex;flex-direction:column}
+#confirmation p{margin-top:0;overflow-y:auto;overscroll-behavior:contain}
+#confirmation .orderActions{flex:none}

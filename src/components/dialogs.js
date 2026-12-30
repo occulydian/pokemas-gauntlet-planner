@@ -16,7 +16,6 @@ function preserveSavedPosition(dialog){
     window.removeEventListener('scroll',lockBackground)
     if(!dialog.open)restore()
   },{once:true})
-  return restore
 }
 function openEditor(html){
   if(!modal.open&&tab===4&&!viewingShared)preserveSavedPosition(modal)

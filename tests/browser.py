@@ -323,7 +323,7 @@ def exercise(browser, route, width, directory):
     for action in ["#cancelAction", "#acceptAction"]:
         victim.locator(".deleteSaved").click()
         page.evaluate("window.scrollTo(0,0)")
-        page.wait_for_function("y=>Math.abs(scrollY-y)<2", arg=delete_y)
+        assert page.evaluate("scrollY") == 0
         page.click(action)
         assert abs(page.evaluate("scrollY") - delete_y) < 2
     assert page.evaluate("state.library.length") == 119
@@ -705,6 +705,45 @@ def exercise(browser, route, width, directory):
     assert portraits.nth(0).locator(".face > img").get_attribute("src").endswith("_EX.png")
     assert portraits.nth(1).locator(".face > img").get_attribute("src").endswith("_5.png")
     assert "Move level 3" in portraits.first.get_attribute("aria-label")
+    # Hide, search, unhide, then delete with a panned keyboard-sized visual viewport.
+    page.evaluate("""() => {
+      state.library=catalog.pairs.slice(0,30).map(pair=>({
+        ...newTeam(state.rotation[0]),keys:[pair.key,null,null],members:{},title:pair.name
+      }))
+      state.hiddenTeams=[]
+      state.collapsedLists={...state.collapsedLists,saved:true}
+      switchTab(4)
+    }""")
+    query=page.evaluate("state.library[5].title")
+    cards.nth(5).locator(".clearArena").click()
+    cards.nth(5).locator(".hideSaved").click()
+    page.fill("#search",query)
+    page.wait_for_function("document.querySelectorAll('#list .myTeam').length<10")
+    if not page.locator(".hiddenList[open]").count():
+        page.click(".hiddenList summary")
+    page.click(".hiddenList [data-unhide]")
+    page.evaluate("""() => {
+      const view=window.visualViewport
+      Object.defineProperty(view,'height',{configurable:true,value:240})
+      Object.defineProperty(view,'offsetTop',{configurable:true,value:45})
+    }""")
+    page.locator(".myTeam .deleteSaved").first.click()
+    for action in ["#cancelAction","#acceptAction"]:
+        bounds=page.locator(action).bounding_box()
+        assert 45 <= bounds["y"] and bounds["y"]+bounds["height"] <= 285
+    page.evaluate("""() => {
+      const view=window.visualViewport
+      delete view.height
+      delete view.offsetTop
+      view.dispatchEvent(new Event('resize'))
+    }""")
+    page.click("#acceptAction")
+    assert page.evaluate("state.library.length===29 && !document.querySelector('dialog[open]')")
+    page.fill("#search","")
+    page.wait_for_function("document.querySelectorAll('#list .myTeam').length>=20")
+    page.evaluate("window.scrollTo(0,500)")
+    page.wait_for_timeout(100)
+    assert page.evaluate("scrollY") == 500
     # At the end of the list the new scroll limit is the closest valid position.
     page.evaluate("""() => {
       state.library=catalog.pairs.slice(0,20).map(pair=>({
