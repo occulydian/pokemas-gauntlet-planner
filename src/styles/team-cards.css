@@ -62,8 +62,12 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 #defaultOrder{display:block;margin:6px 0;width:100%}
 #playerName{display:block;width:100%;font-size:16px;margin-top:5px}
 #settingsMessage{color:var(--link)}
-#teamOrder,#soloOptions{margin-bottom:12px}
+#teamOrder:not([hidden]),#soloOptions{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:12px}
+@media(max-width:600px){
+  #teamOrder:not([hidden]),#soloOptions{flex-direction:column;align-items:stretch;gap:0}
+  #teamOrder .markUsed{justify-content:flex-start}
+}
 .newTeam .links .loadSaved{color:var(--link);background:transparent;padding:3px 0}
-.newTeam>.saveTeam{display:block;width:calc(100% + 20px);margin-inline:-10px;min-height:44px;padding:8px;border:0;border-radius:0 0 9px 9px;font-size:14px}
+.newTeam>.saveTeam{display:block;width:calc(100% + 20px);margin-inline:-10px;min-height:44px;padding:8px;border:0;border-radius:0 0 9px 9px;background:#155651;color:white;font-size:14px}
 .links a{display:grid;place-items:center;line-height:1.2}
-.run .saveTeam{padding-block:8px;border:0;font-size:13px}
+.run .saveTeam{padding:8px 3px;border:0;color:var(--link);background:transparent;font-size:13px}

@@ -54,6 +54,14 @@ def exercise(browser, route, width, directory):
         page.evaluate("id => switchTab(id)", tab)
         assert page.evaluate("tab") == tab
     assert page.locator(".markUsed:has(input)").filter(has_text="Completed").count()
+    if not page.locator(".battle .run .saveTeam").count():
+        page.locator(".battle .teamToggle").first.click()
+    save_link = page.locator(".battle .run .saveTeam").first
+    assert save_link.inner_text() == "Save team"
+    assert save_link.evaluate("""el=>{
+      const style=getComputedStyle(el)
+      return style.backgroundColor==='rgba(0, 0, 0, 0)' && style.borderTopWidth==='0px'
+    }""")
     assert page.is_visible(".streakHelp summary")
     assert not page.is_visible(".streakHelp p:first-of-type")
     assert page.evaluate("""() => [...document.querySelectorAll('.metrics span,.battle .markUsed')]
@@ -273,6 +281,7 @@ def exercise(browser, route, width, directory):
     page.click("#close")
     page.evaluate("switchTab(3); editMember(state.teams[0],1)")
     check_destructive("#remove")
+    assert page.inner_text("article .primary") == "Save"
     flags = info.locator(".investmentFlags label").all()
     assert len(flags) == 3 and page.is_visible("#updateRoster")
     previous = info.locator("#level").bounding_box()

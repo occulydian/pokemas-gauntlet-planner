@@ -345,9 +345,9 @@ function showSolos(){
             '<span class="soloTitle">'+esc(boss)+'</span>')
           cards.push({boss,pair,clear})
           const blocked=taken.get(allocationId(pair))
-          return start+clearInfo(clear)+'<div class="clearActions"><button class="addSolo positive" data-card="'+(cards.length-1)+'" '+
-            (blocked?'disabled>'+blocked:'aria-label="Add to plan · '+esc(pair.name)+' · '+esc(boss)+'">Add to plan')+'</button>'+
-            '<button class="saveSolo positive" aria-haspopup="dialog" data-card="'+(cards.length-1)+'" aria-label="Save team · '+esc(pair.name)+' · '+esc(boss)+'">Save team</button></div></div>'
+          return start+clearInfo(clear)+'<div class="clearActions"><button class="addSolo" data-card="'+(cards.length-1)+'" '+
+            (blocked?'disabled>'+blocked:'aria-label="Add to plan · '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button>'+
+            '<button class="saveSolo" aria-haspopup="dialog" data-card="'+(cards.length-1)+'" aria-label="Save '+esc(pair.name)+' · '+esc(boss)+'">Save</button></div></div>'
         }).join('')+'</div>').join('')+'</div>'+missing
   }
   board.innerHTML=soloMatrix(false)+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')

@@ -513,7 +513,7 @@ function showCommunity(keep=0){
             return '<button type="button" data-version="'+i+'">'+label+'<small>By '+esc(v.credit)+
               (v.unverified?' · Unverified':'')+'</small></button>'
           }).join('')+'</details>':'')+
-        '<div class="clearActions"><button class="saveDuo positive" aria-haspopup="dialog">Save team</button>'+
+        '<div class="clearActions"><button class="saveDuo" aria-haspopup="dialog">Save</button>'+
         '<button '+(block?'disabled':'class="primary"')+'>'+esc(block||'Add to plan')+'</button></div>'
       details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
         group.selected=Number(button.dataset.version)
