@@ -1278,7 +1278,7 @@ function manageRoster(egg,adding=false,query='',depth=0){
   }
   openEditor('<h2>'+(egg?'Edit Eggmon roster':'Edit roster')+'</h2>'+
     '<div class="rosterTools"><input id="rosterQuery" type="search" aria-label="Search '+label+'" placeholder="Search '+label+'">'+
-    '<button id="rosterMode">'+(adding?'Owned':egg?'Add role':'Add pair')+'</button></div>'+
+    '<button id="rosterMode">'+(adding?'Owned':egg?'Add Eggmon':'Add pair')+'</button></div>'+
     '<small id="rosterCount" role="status"></small><div class="pickerBody" id="rosterRows"></div>')
   const input=$('#rosterQuery'),list=$('#rosterRows')
   input.value=query
@@ -1548,7 +1548,7 @@ function renderEggs(terms){
   }
   $('#heading').innerHTML='<h2>Eggmons</h2><small>'+cards.length+(cards.length===1?' result':' results')+'</small>'
   rosterButton(true)
-  if(!cards.length)list.innerHTML=terms.some(Boolean)?'<p>No matching Eggmons.</p>':'<p>No owned roles yet. Choose Edit roster to add a role.</p>'
+  if(!cards.length)list.innerHTML=terms.some(Boolean)?'<p>No matching Eggmons.</p>':'<p>No Eggmons yet. Choose Edit roster → Add Eggmon.</p>'
 }
 
 const openGauge=new URLSearchParams(location.search).get('test')==='gauge'
