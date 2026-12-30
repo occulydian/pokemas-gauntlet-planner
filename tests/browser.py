@@ -54,8 +54,21 @@ def exercise(browser, route, width, directory):
         page.evaluate("id => switchTab(id)", tab)
         assert page.evaluate("tab") == tab
     assert page.locator(".markUsed:has(input)").filter(has_text="Completed").count()
-    if not page.locator(".battle .run .saveTeam").count():
-        page.locator(".battle .teamToggle").first.click()
+    toggle = page.locator(".battle .teamToggle").first
+    if toggle.get_attribute("aria-expanded") == "true":
+        toggle.click()
+    def completed_layout():
+        return toggle.evaluate("""button=>{
+          const card=button.closest('.battle')
+          const label=card.querySelector('.markUsed'), style=getComputedStyle(label)
+          const right=card.getBoundingClientRect().right
+          return [style.fontSize,style.fontWeight,style.lineHeight,style.gap,
+            Math.round(right-label.getBoundingClientRect().right),
+            Math.round(right-label.querySelector('input').getBoundingClientRect().left)]
+        }""")
+    collapsed = completed_layout()
+    toggle.click()
+    assert completed_layout() == collapsed, (collapsed, completed_layout())
     save_link = page.locator(".battle .run .saveTeam").first
     assert save_link.inner_text() == "Save team"
     assert save_link.evaluate("""el=>{

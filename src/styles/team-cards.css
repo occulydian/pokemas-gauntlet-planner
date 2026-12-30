@@ -30,7 +30,7 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .teamToggle svg{width:16px;height:16px;flex:none}
 .teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
 .compactRow{display:flex;align-items:center;gap:6px}
-.teamCard .markUsed{font-size:13px;flex:none;min-height:44px}
+.teamCard .markUsed{font-size:13px;line-height:24px;flex:none;min-height:44px}
 .compactRow .dragTeam{padding-inline:5px}
 .links{display:flex;justify-content:space-between;gap:0}
 .battleTools{display:contents}
