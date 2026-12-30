@@ -312,7 +312,7 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .teamToggle svg{width:16px;height:16px;flex:none}
 .teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
 .compactRow{display:flex;align-items:center;gap:6px}
-.teamCard .markUsed{font-size:13px;flex:none;min-height:44px}
+.teamCard .markUsed{font-size:13px;line-height:24px;flex:none;min-height:44px}
 .compactRow .dragTeam{padding-inline:5px}
 .links{display:flex;justify-content:space-between;gap:0}
 .battleTools{display:contents}
@@ -725,8 +725,7 @@ button:is(.primary,.positive):disabled{
 #list>p,.duoEmpty,#savedChoices>p,#choices>p{
   grid-column:1/-1;color:var(--muted);font-size:14px;line-height:1.45;margin:8px 0
 }
-.battle>.links{grid-template-columns:repeat(2,minmax(0,80px)) max-content}
-.battle>.links .markUsed{font-size:12px}
+.battle>.links{grid-template-columns:repeat(2,minmax(0,80px)) max-content;justify-content:space-between;max-width:none;padding:0}
 
 button.planAction{color:var(--link);background:transparent;border:0;min-height:44px;padding-inline:0}
 button.planAction:enabled:hover{text-decoration:underline;background:transparent}
