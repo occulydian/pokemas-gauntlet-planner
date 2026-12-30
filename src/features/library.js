@@ -46,7 +46,8 @@ function saveToLibrary(t,existing=false,source="editor"){
   const rosterKeys=existing?t.keys.filter(key=>key&&byKey.get(key)?.data):[]
   const available=new Map(rosterKeys.map(key=>[key,savedRosterInvestment(key)]).filter(([,m])=>m))
   let refresh=false
-  openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2><p>'+esc(savedSummary(t))+'</p>'+
+  openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2>'+
+    (existing?'<div class="savedCard savedPreview">'+savedUnits(t)+'</div>':'<p>'+esc(savedSummary(t))+'</p>')+
     '<form>'+
     (rosterKeys.length?'<button type="button" id="refreshSaved" '+(available.size?'':'disabled')+'>Update from roster</button>'+
       '<p id="refreshSummary" role="status">'+(available.size?'Only pairs in your roster will be updated when you save.':'No matching roster investments available.')+'</p>':'')+
@@ -58,6 +59,7 @@ function saveToLibrary(t,existing=false,source="editor"){
   if(update)update.onclick=()=>{
     refresh=true
     update.disabled=true
+    $('.savedPreview').innerHTML=savedUnits({...t,members:{...t.members,...Object.fromEntries(available)}})
     $('#refreshSummary').textContent=rosterKeys.map(key=>{
       const m=available.get(key)
       const value=m?[levelLabel(m.level),m.ex?'EX':'',m.exr?'EX Role':''].filter(Boolean).join(' · '):'Unchanged'

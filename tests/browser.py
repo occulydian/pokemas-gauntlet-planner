@@ -273,7 +273,11 @@ def exercise(browser, route, width, directory):
         page.click(action)
     assert page.evaluate(members)[0]["level"] == "4"
     first.locator(".editSaved").click()
+    preview = page.locator("article .savedPreview")
+    assert preview.locator(".face").count() == 3
+    assert preview.locator(".moveBadge").nth(1).get_attribute("aria-label") == "Move level 2"
     page.click("#refreshSaved")
+    assert preview.locator(".moveBadge").nth(1).get_attribute("aria-label") == "Move level 5"
     assert "Unchanged" in page.inner_text("#refreshSummary")
     assert page.evaluate(members)[1]["level"] == "2"
     page.click("article form .primary")
@@ -337,7 +341,8 @@ def exercise(browser, route, width, directory):
     added = page.evaluate("state.library[0].keys[0]")
     assert added and page.evaluate("state.library[0].keys[2]") is None
     first.locator('[data-saved-slot="0"]').click()
-    page.click("#replace")
+    page.click("#useRoster")
+    page.click("#replace .face")
     assert page.locator("#choices button:enabled").count() == 1
     page.click("#choices button:enabled")
     assert page.evaluate(protected) == before
@@ -345,6 +350,13 @@ def exercise(browser, route, width, directory):
     edited = page.evaluate("state.library[0]")
     assert edited["keys"][0] != added and added not in edited["members"]
     assert edited["note"] == "Keep me" and len(edited["members"]) == 2
+    page.evaluate("switchTab(4)")
+    if not first.locator(".editSaved").count():
+        first.locator(".clearArena").click()
+    first.locator(".editSaved").click()
+    assert preview.locator(".face").count() == 2
+    assert preview.locator(".vacant").count() == 1
+    assert preview.evaluate("el=>el.scrollWidth <= el.clientWidth")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")
