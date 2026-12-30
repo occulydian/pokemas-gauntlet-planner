@@ -314,6 +314,20 @@ def exercise(browser, route, width, directory):
     cards.nth(26).locator(".hideSaved").click()
     assert abs(page.evaluate("scrollY") - before_hide) < 2
     assert page.evaluate("state.hiddenTeams.length") == 1
+    # The delete confirmation is separate from the editor dialog.
+    victim = cards.nth(27)
+    victim.locator(".clearArena").click()
+    victim.evaluate("el=>el.scrollIntoView({block:'center'})")
+    delete_y = page.evaluate("scrollY")
+    assert delete_y > 500
+    for action in ["#cancelAction", "#acceptAction"]:
+        victim.locator(".deleteSaved").click()
+        page.evaluate("window.scrollTo(0,0)")
+        page.wait_for_function("y=>Math.abs(scrollY-y)<2", arg=delete_y)
+        page.click(action)
+        assert abs(page.evaluate("scrollY") - delete_y) < 2
+    assert page.evaluate("state.library.length") == 119
+    assert page.evaluate("recovery('undo').data.savedDeletion.team.title") == "Team 28"
     def check_plan_action(button):
         assert button.inner_text() == "Add to plan"
         assert button.evaluate("""el=>{
@@ -691,6 +705,21 @@ def exercise(browser, route, width, directory):
     assert portraits.nth(0).locator(".face > img").get_attribute("src").endswith("_EX.png")
     assert portraits.nth(1).locator(".face > img").get_attribute("src").endswith("_5.png")
     assert "Move level 3" in portraits.first.get_attribute("aria-label")
+    # At the end of the list the new scroll limit is the closest valid position.
+    page.evaluate("""() => {
+      state.library=catalog.pairs.slice(0,20).map(pair=>({
+        ...newTeam(state.rotation[0]),keys:[pair.key,null,null],members:{},title:pair.name
+      }))
+      state.hiddenTeams=[]
+      switchTab(4)
+    }""")
+    if not cards.last.locator(".deleteSaved").count():
+        cards.last.locator(".clearArena").click()
+    page.evaluate("window.scrollTo(0,document.documentElement.scrollHeight)")
+    cards.last.locator(".deleteSaved").click()
+    page.click("#acceptAction")
+    assert page.evaluate("state.library.length") == 19
+    assert page.evaluate("scrollY>0 && Math.abs(scrollY+innerHeight-document.documentElement.scrollHeight)<2")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

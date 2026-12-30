@@ -98,6 +98,7 @@ function displaySaved(container,search,into){
       el.querySelector('.hideSaved').onclick=()=>hidden.hide(savedId(t))
       el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
       el.querySelector('.deleteSaved').onclick=async()=>{
+        const restorePosition=preserveSavedPosition($('#confirmation'))
         if(!await ask('Delete “'+t.title+'” from Saved Teams? Active teams will stay unchanged.','Delete'))return
         const index=state.library.indexOf(t)
         if(index<0)return
@@ -109,6 +110,7 @@ function displaySaved(container,search,into){
         if(!restorePlan({...state,library},'saved team deletion','undo',{savedDeletion}))return
         state.library=library
         render()
+        restorePosition()
       }
     })
   },depth)
