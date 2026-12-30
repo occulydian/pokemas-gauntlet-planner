@@ -121,7 +121,6 @@ article:has(.pickerBody) h2{flex:none;margin:0 0 12px;padding-right:42px}
 .rosterRow{display:flex;align-items:center;width:100%;text-align:left;gap:12px;padding:8px;margin-bottom:6px}
 .rosterRow small{display:block;color:var(--muted);font-weight:500}
 .ownership .primary{margin:0}
-.ownership select{max-width:100%;margin:4px 0;display:block}
 .ownership label:has(input),article label:has(#updateRoster){display:flex;align-items:center;gap:8px;min-height:44px;margin:0;cursor:pointer}
 .ownership input[type=checkbox],#updateRoster{width:19px;height:19px;margin:0;accent-color:var(--link)}
 .storageWarning{color:var(--danger);margin:4px 0;flex:none}
@@ -1285,8 +1284,8 @@ function manageRoster(egg,adding=false,query='',depth=0){
       for(const x of rows.slice(offset,offset+size)){
         const button=document.createElement('button')
         button.className='rosterRow'
-        const v=ratingFor(x)
-        button.innerHTML=portrait(x)+'<span>'+esc(x.name)+(v?'<small>'+esc([levelLabel(v.level),investment(x),v.role?'EX Role':''].filter(Boolean).join(' · '))+'</small>':'')+'</span>'
+        const energy=investment(x,false)
+        button.innerHTML=portrait(x)+'<span>'+esc(x.name)+(energy?'<small>'+esc(energy)+'</small>':'')+'</span>'
         button.onclick=()=>{
           const top=list.scrollTop
           editOwnership(x,()=>manageRoster(egg,adding,input.value,top))
@@ -1329,23 +1328,25 @@ function editOwnership(x,back){
   const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))||v?.stars===6
   openEditor('<h2>'+esc(x.name)+'</h2><div class="ownership">'+portrait(x)+
     (egg?'<p>Ownership applies to this role and its linked evolutions.</p>':
-    '<label>Move level <select id="ownedLevel">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+levelLabel(i+1)+'</option>').join('')+'</select></label>'+
+    levelPicker(v?.level||1,String(v?.level||1),'roster')+
     (canEX?'<label><input type="checkbox" id="ownedEX"> EX</label>':'')+
     (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':''))+
-    '<p>Changes stay in this browser. Use Menu → Import / Export → Export backup CSV to back up your roster.</p>'+
     '<div class="savedActions"><button id="ownedBack">Back</button>'+
     (owned?'<button id="ownedRemove">Remove</button>':'')+
     (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>')
   $('#ownedBack').onclick=back
-  const level=$('#ownedLevel'),ex=$('#ownedEX'),role=$('#ownedRole')
+  const level=$('#level'),ex=$('#ownedEX'),role=$('#ownedRole')
   const value=()=>changedRating(x,level.value,!!ex?.checked,!!role?.checked)
   if(!egg){
-    level.value=v?.level||1
+    bindLevelPicker(level,v?.level||1,String(v?.level||1),preview)
     if(ex)ex.checked=v?.stars===6
     if(role)role.checked=!!v?.role
     $('.ownership').onchange=e=>{
       if(e.target===role&&role.checked)ex.checked=true
       if(e.target===ex&&!ex.checked&&role)role.checked=false
+      preview()
+    }
+    function preview(){
       const r=value()
       $('.ownership .face').outerHTML=portrait(x,r.level,r.role,r.stars===6,r)
     }
@@ -2371,8 +2372,8 @@ function details(x){
   }else{
     html+=portrait(x)
     if(x.data){
-      const v=ratingFor(x)
-      if(v)html+='<p>'+esc([levelLabel(v.level),investment(x),v.role?'EX Role':''].filter(Boolean).join(' · '))+'</p>'
+      const energy=investment(x,false)
+      if(energy)html+='<p>'+esc(energy)+'</p>'
     }else{
       html+='<p>'+tag(x.role)+' '+(x.type?tag(x.type):'')+' '+(x.weakness?tag('Weak to '+x.weakness):'')+'</p>'
       if(x.moves)html+='<h3>Moves</h3><p>'+esc(x.moves.join(' · '))+'</p><p>Sync move · '+esc(x.sync)+'</p><h3>Passives</h3>'+
@@ -5061,13 +5062,14 @@ function picker(t,j,onPick){
   $('#find').oninput=searchHandler(filter)
   filter();$('#find').focus()
 }
-function levelPicker(rosterLevel,planned,saved=false){
+function levelPicker(rosterLevel,planned,mode){
+  const label=mode==='roster'?'Move level':mode==='saved'?'Saved move level':'Planned move level'
   const choice=n=>'<button type="button" value="'+n+'" aria-pressed="'+(planned===String(n))+'">'+
     moveBadge(n||rosterLevel)+(n?'':'Use roster')+'</button>'
-  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">'+(saved?'Saved':'Planned')+' move level:</span>'+
+  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">'+label+':</span>'+
     '<button type="button" id="level" popovertarget="levelOptions" aria-expanded="false" aria-controls="levelOptions"></button></div>'+
     '<div id="levelOptions" role="group" aria-labelledby="levelLabel" popover="auto">'+
-    Array.from({length:10},(_,i)=>choice(i+1)).join('')+(saved?'':choice(''))+'</div></div>'
+    Array.from({length:10},(_,i)=>choice(i+1)).join('')+(mode==='plan'?choice(''):'')+'</div></div>'
 }
 function bindLevelPicker(trigger,rosterLevel,planned,preview){
   const panel=$('#levelOptions'),buttons=[...panel.children]
@@ -5108,7 +5110,7 @@ function editMember(t,j,saved=false){
   const face=portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)
   openEditor(face+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
     (saved?'<p>Changes apply only to this saved team.</p>':x.species?'':'<p>Changes apply only to this team unless you update your roster.</p>')+
-    (x.species?'':levelPicker(v?.level||1,initial,saved))+
+    (x.species?'':levelPicker(v?.level||1,initial,saved?'saved':'plan'))+
     (saved&&x.data?'<button id="useRoster" '+(roster?'':'disabled')+'>Use roster investment</button>'+
       (roster?'':'<small> No roster investment available.</small>'):'')+
     (saved?'<div class="savedFlags">':'')+
