@@ -188,7 +188,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 #savedBuilder .newTeam>.links{grid-template-columns:repeat(2,minmax(0,100px));justify-content:space-evenly}
 #savedArena{width:100%;margin:4px 0 10px;font-size:16px}
 .newTeam{margin-bottom:14px;border-color:var(--link)}
-:is(.teamCard,.savedCard) .slots,.teamCard>.links,.myTeam .savedBody>.links{display:grid;grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;gap:6px;max-width:408px;margin-inline:auto}
+:is(.teamCard,.savedCard) .slots,.teamCard>.links,.battle>.collapsedTeam,.myTeam .savedBody>.links{display:grid;grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;gap:6px;max-width:408px;margin-inline:auto}
 :is(.teamCard,.savedCard) .slots{grid-auto-rows:110px}
 :is(.teamCard,.savedCard) .slotBox .face{width:100%}
 .teamCard .run{gap:2px}
@@ -321,6 +321,9 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .teamToggle svg{width:16px;height:16px;flex:none}
 .teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
 .compactRow{display:flex;align-items:center;gap:6px}
+.collapsedTeam{align-items:center}
+.collapsedTeam .compactRow{grid-column:1/3;min-width:0}
+.battle .markUsed{justify-self:center;width:max-content}
 .teamCard .markUsed{font-size:12px;line-height:24px;flex:none;min-height:44px}
 .compactRow .dragTeam{padding-inline:5px}
 .links{display:flex;justify-content:space-between;gap:0}
@@ -734,7 +737,6 @@ button:is(.primary,.positive):disabled{
 #list>p,.duoEmpty,#savedChoices>p,#choices>p{
   grid-column:1/-1;color:var(--muted);font-size:14px;line-height:1.45;margin:8px 0
 }
-.battle>.links{grid-template-columns:repeat(2,minmax(0,80px)) max-content;justify-content:space-between;max-width:none;padding:0}
 
 button.planAction{color:var(--link);background:transparent;border:0;min-height:44px;padding-inline:0}
 button.planAction:enabled:hover{text-decoration:underline;background:transparent}
@@ -3369,7 +3371,10 @@ function battle(t,i){
     disclosureArrow+
     '<span>'+(compact?compactTeam(t):statusLabel(t))+'</span></button>':
     creating?'<button class="teamToggle" aria-expanded="'+!compact+'">'+disclosureArrow+'<span>'+(library?'New saved team':'New team')+'</span></button>':'<strong>Draft</strong>'
-  if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
+  if(compact){
+    const row='<div class="compactRow">'+drag+heading+'</div>'
+    return start+(creating?row:'<div class="collapsedTeam">'+row+used+'</div>')+'</section>'
+  }
   return start+'<div class="run">'+drag+heading+
     (creating?'':'<button class="saveTeam" '+(populated?'':'disabled')+'>Save team</button>')+
     teamNoteButton(t)+
