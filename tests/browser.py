@@ -357,6 +357,36 @@ def exercise(browser, route, width, directory):
     assert preview.locator(".face").count() == 2
     assert preview.locator(".vacant").count() == 1
     assert preview.evaluate("el=>el.scrollWidth <= el.clientWidth")
+    def edit_slot(index):
+        preview.locator(f'[data-saved-slot="{index}"]').click()
+    edit_slot(0)
+    page.click("#removeSavedPair")
+    assert preview.locator(".face").count() == 1
+    edit_slot(1)
+    page.click("#removeSavedPair")
+    assert page.is_disabled("article form .primary")
+    page.click("#close")
+    assert page.evaluate("state.library[0]") == edited
+    first.locator(".editSaved").click()
+    page.fill("#savedNote", "Draft note")
+    page.click("#refreshSaved")
+    edit_slot(0)
+    page.click("#backToTeam")
+    edit_slot(0)
+    page.click("#choices button:enabled")
+    edit_slot(2)
+    page.click("#choices button:enabled")
+    assert preview.locator(".face").count() == 3
+    edit_slot(1)
+    page.click("#removeSavedPair")
+    assert page.input_value("#savedNote") == "Draft note"
+    assert page.evaluate("state.library[0]") == edited
+    page.click("article form .primary")
+    page.reload()
+    result = page.evaluate("state.library[0]")
+    assert result["keys"] == [edited["keys"][0], added, None]
+    assert result["note"] == "Draft note" and edited["keys"][1] not in result["members"]
+    assert page.evaluate(protected) == before
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

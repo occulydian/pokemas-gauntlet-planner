@@ -5,6 +5,12 @@ function savedRosterInvestment(key){
   return {level:String(v.level),ex:v.stars===6,exr:Boolean(v.role)}
 }
 function replaceSavedTeam(original,copy){
+  const identity=teamIdentity(copy)
+  if(identity!==teamIdentity(original)&&state.library.some(row=>row!==original&&teamIdentity(row)===identity)){
+    storageWarning('This lineup is already saved for '+copy.boss+'. Choose another pair.')
+    return false
+  }
+  if(original.title===defaultSavedTitle(original))copy.title=defaultSavedTitle(copy)
   const index=state.library.indexOf(original)
   if(index<0||!checkpoint('saved team replacement'))return false
   const library=state.library.slice()
@@ -24,52 +30,78 @@ function replaceSavedTeam(original,copy){
 function defaultSavedTitle(t){
   return (t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')).slice(0,120)
 }
+function changeSavedSlot(copy,j,x){
+  delete copy.members[copy.keys[j]]
+  copy.keys[j]=x?.key??null
+  compactTargets(copy)
+  const investment=x&&savedRosterInvestment(x.key)
+  if(investment)copy.members[x.key]=investment
+}
 function setSavedPair(t,j,x){
   const copy=structuredClone(t)
-  delete copy.members[copy.keys[j]]
-  copy.keys[j]=x.key
-  compactTargets(copy)
-  const investment=savedRosterInvestment(x.key)
-  if(investment)copy.members[x.key]=investment
-  if(t.title===defaultSavedTitle(t))copy.title=defaultSavedTitle(copy)
-  const identity=teamIdentity(copy)
-  if(state.library.some(row=>row!==t&&teamIdentity(row)===identity)){
-    storageWarning('This lineup is already saved for '+copy.boss+'. Choose another pair.')
-    return
-  }
+  changeSavedSlot(copy,j,x)
   replaceSavedTeam(t,copy)
+}
+// Keep the form nodes and their unsaved values while the picker uses the dialog.
+function pickSavedSlot(draft,j,redraw){
+  const article=$('article'),nodes=[...article.childNodes],scroll=modal.scrollTop
+  function back(x){
+    stopPairPicker()
+    article.replaceChildren(...nodes)
+    if(x!==undefined)changeSavedSlot(draft,j,x)
+    redraw()
+    modal.scrollTop=scroll
+    $('.savedPreview [data-saved-slot="'+j+'"]').focus({preventScroll:true})
+  }
+  picker(draft,j,back)
+  $('.pickerBody').insertAdjacentHTML('afterbegin','<button id="backToTeam">Back to team</button>'+
+    (draft.keys[j]?' <button id="removeSavedPair">Remove pair</button>':''))
+  $('#backToTeam').onclick=()=>back()
+  if($('#removeSavedPair'))$('#removeSavedPair').onclick=()=>back(null)
 }
 function saveToLibrary(t,existing=false,source="editor"){
   if(!t.keys.some(Boolean))return
   const title=existing?t.title:defaultSavedTitle(t)
   if(source!=="editor")return commit(structuredClone(t))
-  const rosterKeys=existing?t.keys.filter(key=>key&&byKey.get(key)?.data):[]
-  const available=new Map(rosterKeys.map(key=>[key,savedRosterInvestment(key)]).filter(([,m])=>m))
+  const copy=structuredClone(t)
   let refresh=false
   openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2>'+
-    (existing?'<div class="savedCard savedPreview">'+savedUnits(t)+'</div>':'<p>'+esc(savedSummary(t))+'</p>')+
+    (existing?'<div class="savedCard savedPreview"></div>':'<p>'+esc(savedSummary(t))+'</p>')+
     '<form>'+
-    (rosterKeys.length?'<button type="button" id="refreshSaved" '+(available.size?'':'disabled')+'>Update from roster</button>'+
-      '<p id="refreshSummary" role="status">'+(available.size?'Only pairs in your roster will be updated when you save.':'No matching roster investments available.')+'</p>':'')+
+    (existing?'<button type="button" id="refreshSaved">Update from roster</button><p id="refreshSummary" role="status"></p>':'')+
     linkFields(t,'saved')+
     '<label>Notes<textarea maxlength="500" id="savedNote">'+esc(t.note||'')+'</textarea></label>'+
     '<button class="primary">Save team</button></form>')
   attachFields()
-  const update=$('#refreshSaved')
-  if(update)update.onclick=()=>{
-    refresh=true
-    update.disabled=true
-    $('.savedPreview').innerHTML=savedUnits({...t,members:{...t.members,...Object.fromEntries(available)}})
-    $('#refreshSummary').textContent=rosterKeys.map(key=>{
-      const m=available.get(key)
-      const value=m?[levelLabel(m.level),m.ex?'EX':'',m.exr?'EX Role':''].filter(Boolean).join(' · '):'Unchanged'
-      return byKey.get(key).name+' — '+value
-    }).join('\n')
+  if(existing){
+    const preview=$('.savedPreview'),update=$('#refreshSaved'),summary=$('#refreshSummary')
+    function redraw(){
+      const keys=copy.keys.filter(key=>byKey.get(key)?.data)
+      const available=keys.filter(savedRosterInvestment)
+      if(refresh)for(const key of available)copy.members[key]=savedRosterInvestment(key)
+      preview.innerHTML=savedUnits(copy,false,true)
+      $('article form .primary').disabled=!copy.keys.some(Boolean)
+      update.hidden=!keys.length
+      update.disabled=refresh||!available.length
+      summary.textContent=!copy.keys.some(Boolean)?'Add a pair before saving.':
+        !keys.length?'':!available.length?'No matching roster investments available.':
+        !refresh?'Only pairs in your roster will be updated when you save.':
+        keys.map(key=>{
+          const m=savedRosterInvestment(key)
+          const value=m?[levelLabel(m.level),m.ex?'EX':'',m.exr?'EX Role':''].filter(Boolean).join(' · '):'Unchanged'
+          return byKey.get(key).name+' — '+value
+        }).join('\n')
+    }
+    preview.onclick=e=>{
+      const slot=e.target.closest('[data-saved-slot]')
+      if(slot)pickSavedSlot(copy,Number(slot.dataset.savedSlot),redraw)
+    }
+    update.onclick=()=>{refresh=true;redraw()}
+    redraw()
   }
   $('article form').onsubmit=async e=>{
     e.preventDefault()
-    const copy=structuredClone(t)
-    if(refresh)Object.assign(copy.members,Object.fromEntries(available))
+    if(!copy.keys.some(Boolean))return
     copy.note=$('#savedNote').value
     for(const k of ['Grids','Reference'])copy[k]=normalizeTeamLink($('#saved'+k).value)
     if(existing)return replaceSavedTeam(t,copy)
