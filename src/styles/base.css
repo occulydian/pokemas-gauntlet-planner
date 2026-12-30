@@ -71,8 +71,8 @@ article:has(.pickerBody) h2{flex:none;margin:0 0 12px;padding-right:42px}
 .rosterRow{display:flex;align-items:center;width:100%;text-align:left;gap:12px;padding:8px;margin-bottom:6px}
 .rosterRow small{display:block;color:var(--muted);font-weight:500}
 .ownership .primary{margin:0}
-.ownership label:has(input),article label:has(#updateRoster){display:flex;align-items:center;gap:8px;min-height:44px;margin:0;cursor:pointer}
-.ownership input[type=checkbox],#updateRoster{width:19px;height:19px;margin:0;accent-color:var(--link)}
+article label:has(#updateRoster){display:flex;align-items:center;gap:8px;min-height:44px;margin:0;cursor:pointer}
+#updateRoster{width:19px;height:19px;margin:0;accent-color:var(--link)}
 .storageWarning{color:var(--danger);margin:4px 0;flex:none}
 article{font-size:14px;overflow-wrap:anywhere}
 article h2{padding-right:36px}article h3,article .primary{margin-top:20px}

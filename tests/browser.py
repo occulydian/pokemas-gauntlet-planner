@@ -207,6 +207,13 @@ def exercise(browser, route, width, directory):
     assert not info.locator("h3, a").count() and "Tracker key" not in info.inner_text()
     page.click("#editOwned")
     assert "Changes stay" not in info.inner_text()
+    label = info.locator("#levelLabel").bounding_box()
+    picker = info.locator("#level").bounding_box()
+    ex, role = [row.bounding_box() for row in info.locator(".ownership label").all()]
+    assert picker["x"] - label["x"] - label["width"] == 8
+    assert label["x"] == ex["x"] == role["x"]
+    assert ex["y"] - picker["y"] - picker["height"] == 4
+    assert role["y"] - ex["y"] == ex["height"] == 32
     page.click("#level")
     assert info.locator("#levelOptions button").count() == 10
     page.click('#levelOptions button[value="8"]')
