@@ -152,6 +152,29 @@ def exercise(browser, route, width, directory):
     page.click("#close")
     page.locator("#list .moreTeams").scroll_into_view_if_needed()
     page.wait_for_function("document.querySelectorAll('#list .myTeam').length > 24")
+    # Keep a deep card steady as the expanded hidden panel grows above it.
+    page.evaluate("""() => {
+      state.hiddenTeams=state.library.slice(-40).map(savedId)
+      displaySaved($('#list'),$('#search'))
+    }""")
+    page.click("#list .hiddenList summary")
+    page.wait_for_selector("[data-unhide='39']")
+    cards.nth(25).locator(".clearArena").click()
+    anchor = cards.nth(24)
+    anchor.evaluate("el=>el.scrollIntoView({block:'center'})")
+    top = anchor.bounding_box()["y"]
+    cards.nth(25).locator(".hideSaved").click()
+    page.wait_for_selector("[data-unhide='40']")
+    assert abs(anchor.bounding_box()["y"] - top) < 2
+    restore = page.locator("[data-unhide='40']")
+    restore.evaluate("el=>el.scrollIntoView({block:'center'})")
+    offset = page.evaluate("scrollY")
+    restore.click()
+    page.wait_for_selector("[data-unhide='39']")
+    assert abs(page.evaluate("scrollY") - offset) < 2
+    page.click(".unhideAll")
+    page.click("#list .hiddenList summary")
+    cards.nth(25).locator(".clearArena").click()
     later = cards.nth(25)
     later.locator(".clearArena").click()
     later.locator(".run .teamNotes").click()

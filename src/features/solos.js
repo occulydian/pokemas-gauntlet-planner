@@ -353,7 +353,7 @@ function showSolos(){
   board.innerHTML=soloMatrix(false)+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
   function restoreSkipped(key){
     state.skippedSolos=skipped.filter(entry=>!current(entry)||(key!==undefined&&entry.key!==key))
-    save();showSolos()
+    save();refreshVisibility(board,showSolos,false)
   }
   const bind=foldControls($('#soloOptions'),'solos')
   $('#soloOptions').prepend($('#ignoreLabel'))
@@ -371,7 +371,7 @@ function showSolos(){
       for(const boss of arenas){
         if(!skipped.some(entry=>entry.key===key&&entry.boss===boss))skipped.push({boss,key})
       }
-      save();showSolos()
+      save();refreshVisibility(board,showSolos,true)
     })
     root.querySelectorAll('.soloNotes').forEach(button=>button.onclick=()=>showSoloNotes(cards[button.dataset.card]))
     root.querySelectorAll('.saveSolo').forEach(button=>button.onclick=()=>saveToLibrary(soloTeam(cards[button.dataset.card])))

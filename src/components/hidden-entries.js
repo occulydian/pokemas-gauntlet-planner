@@ -34,18 +34,34 @@ function hiddenList(container,label,ids,describe,restore,open,renderRows){
   }
   panel.ontoggle=populate
   panel.open=!!open
+  // Rebuild an already open panel before the browser lays out the shorter list.
+  if(open)populate()
   container.prepend(panel)
+}
+// Adding a hidden row moves the visible cards below the panel. Restoring a
+// row should instead keep the remaining hidden rows at the same scroll offset.
+function refreshVisibility(container,refresh,hiding){
+  const panel=container.querySelector('.hiddenList[open]')
+  if(!panel)return refresh()
+  const before=panel.getBoundingClientRect()
+  const y=scrollY
+  refresh()
+  const next=container.querySelector('.hiddenList[open]')
+  if(!next)return
+  const top=hiding&&before.top<0?
+    scrollY+next.getBoundingClientRect().bottom-before.bottom:y
+  window.scrollTo({top,behavior:'instant'})
 }
 function hiddenControls(container,field,label,refresh){
   const open=container.querySelector('.hiddenList[data-section='+label+']')?.open
   const ids=new Set(state[field]||[])
-  function update(){
+  function update(hiding=false){
     commitPlan({[field]:[...ids]})
-    refresh()
+    refreshVisibility(container,refresh,hiding)
   }
   return {
     ids,
-    hide(id){ids.add(id);update()},
+    hide(id){ids.add(id);update(true)},
     mount(renderRows){hiddenList(container,label,[...ids],hiddenLabel,id=>{
       if(id===undefined)ids.clear()
       else ids.delete(id)
