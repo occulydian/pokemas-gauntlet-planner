@@ -121,8 +121,6 @@ article:has(.pickerBody) h2{flex:none;margin:0 0 12px;padding-right:42px}
 .rosterRow{display:flex;align-items:center;width:100%;text-align:left;gap:12px;padding:8px;margin-bottom:6px}
 .rosterRow small{display:block;color:var(--muted);font-weight:500}
 .ownership .primary{margin:0}
-article label:has(#updateRoster){display:flex;align-items:center;gap:8px;min-height:44px;margin:0;cursor:pointer}
-#updateRoster{width:19px;height:19px;margin:0;accent-color:var(--link)}
 .storageWarning{color:var(--danger);margin:4px 0;flex:none}
 article{font-size:14px;overflow-wrap:anywhere}
 article h2{padding-right:36px}article h3,article .primary{margin-top:20px}
@@ -252,15 +250,14 @@ nav button{font-size:11px}
 .moveBadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .moveBadge .loaded span{visibility:hidden}
 article>.face{width:64px;height:64px}
-.levelPicker{margin:14px 0;max-width:310px}
+.levelPicker{margin:8px 0 4px;max-width:310px}
 .levelRow,article .targetRow{display:grid;grid-template-columns:10em 76px;align-items:center;gap:8px}
-.ownership .levelPicker{margin:8px 0 4px}
 .ownership .levelRow{grid-template-columns:auto 76px;justify-content:start}
-.savedFlags{margin-top:4px}
-.savedFlags:empty{display:none}
-.savedFlags label,.ownership label{display:flex;align-items:center;gap:5px;min-height:32px;margin:0;cursor:pointer}
-.savedFlags input,.ownership input{flex:none;width:19px;height:19px;margin:0;padding:0;accent-color:#257346}
-.savedFlags+.targetRow{grid-template-columns:auto 76px;justify-content:start;margin:4px 0 12px}
+.investmentFlags{margin-top:4px}
+.investmentFlags:empty{display:none}
+.investmentFlags label{display:flex;align-items:center;gap:5px;min-height:32px;margin:0;cursor:pointer}
+.investmentFlags input{flex:none;width:19px;height:19px;margin:0;padding:0;accent-color:#257346}
+.investmentFlags+.targetRow{grid-template-columns:auto 76px;justify-content:start;margin:4px 0 12px}
 .targetRow select{margin:0;min-height:46px;padding:6px 10px;text-align:center}
 #level{display:flex;align-items:center;justify-content:center;gap:10px;min-width:76px;min-height:46px;padding:6px 10px}
 #level::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
@@ -1331,8 +1328,9 @@ function editOwnership(x,back){
   openEditor('<h2>'+esc(x.name)+'</h2><div class="ownership">'+portrait(x)+
     (egg?'<p>Ownership applies to this role and its linked evolutions.</p>':
     levelPicker(v?.level||1,String(v?.level||1),'roster')+
+    '<div class="investmentFlags">'+
     (canEX?'<label><input type="checkbox" id="ownedEX"> EX</label>':'')+
-    (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':''))+
+    (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+'</div>')+
     '<div class="savedActions"><button id="ownedBack">Back</button>'+
     (owned?'<button id="ownedRemove">Remove</button>':'')+
     (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>')
@@ -5115,12 +5113,11 @@ function editMember(t,j,saved=false){
     (x.species?'':levelPicker(v?.level||1,initial,saved?'saved':'plan'))+
     (saved&&x.data?'<button id="useRoster" '+(roster?'':'disabled')+'>Use roster investment</button>'+
       (roster?'':'<small> No roster investment available.</small>'):'')+
-    (saved?'<div class="savedFlags">':'')+
+    '<div class="investmentFlags">'+
     (canEX?'<label><input id="ex" type="checkbox" '+(plannedEX?'checked':'')+'> '+(saved?'EX':'Plan EX')+'</label>':'')+
     (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> '+(saved?'EX Role':'Plan EX Role')+' · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
-    (saved?'</div>':'')+
     (x.data&&!saved?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
-    '<label class="targetRow"><span>Target</span><select id="target">'+options(saved?targets.slice(0,t.keys.filter(Boolean).length):targets,t.targets[j])+'</select></label>'+
+    '</div><label class="targetRow"><span>Target</span><select id="target">'+options(saved?targets.slice(0,t.keys.filter(Boolean).length):targets,t.targets[j])+'</select></label>'+
     '<button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button id="remove">Remove</button>'))
   const level=$('#level'),ex=$('#ex'),exr=$('#exr')
   function preview(){
