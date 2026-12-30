@@ -332,12 +332,16 @@ def exercise(browser, route, width, directory):
     before = page.evaluate(protected)
     if not first.locator(".slots").count():
         first.locator(".clearArena").click()
-    first.locator('[data-saved-slot="2"]').click()
-    page.click("#close")
+    assert first.locator(".dropPair, button.vacant").count() == 0
+    assert first.locator(".slot.vacant").count() == 2
+    first.locator(".editSaved").click()
+    preview.locator('[data-saved-slot="2"]').click()
+    page.click("#backToTeam")
     assert page.evaluate("state.library[0].keys.filter(Boolean).length") == 1
-    first.locator('[data-saved-slot="2"]').click()
+    preview.locator('[data-saved-slot="2"]').click()
     assert page.locator("#choices button:disabled").count() == 1
     page.locator("#choices button:enabled").first.click()
+    page.click("article form .primary")
     added = page.evaluate("state.library[0].keys[0]")
     assert added and page.evaluate("state.library[0].keys[2]") is None
     first.locator('[data-saved-slot="0"]').click()
@@ -354,16 +358,15 @@ def exercise(browser, route, width, directory):
     if not first.locator(".editSaved").count():
         first.locator(".clearArena").click()
     first.locator(".editSaved").click()
+    assert preview.locator(".dropPair").count() == 2
     assert preview.locator(".face").count() == 2
     assert preview.locator(".vacant").count() == 1
     assert preview.evaluate("el=>el.scrollWidth <= el.clientWidth")
     def edit_slot(index):
         preview.locator(f'[data-saved-slot="{index}"]').click()
-    edit_slot(0)
-    page.click("#removeSavedPair")
+    preview.locator('.dropPair[data-slot="0"]').click()
     assert preview.locator(".face").count() == 1
-    edit_slot(1)
-    page.click("#removeSavedPair")
+    preview.locator('.dropPair[data-slot="1"]').click()
     assert page.is_disabled("article form .primary")
     page.click("#close")
     assert page.evaluate("state.library[0]") == edited
@@ -377,8 +380,7 @@ def exercise(browser, route, width, directory):
     edit_slot(2)
     page.click("#choices button:enabled")
     assert preview.locator(".face").count() == 3
-    edit_slot(1)
-    page.click("#removeSavedPair")
+    preview.locator('.dropPair[data-slot="1"]').click()
     assert page.input_value("#savedNote") == "Draft note"
     assert page.evaluate("state.library[0]") == edited
     page.click("article form .primary")

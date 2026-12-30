@@ -54,10 +54,8 @@ function pickSavedSlot(draft,j,redraw){
     $('.savedPreview [data-saved-slot="'+j+'"]').focus({preventScroll:true})
   }
   picker(draft,j,back)
-  $('.pickerBody').insertAdjacentHTML('afterbegin','<button id="backToTeam">Back to team</button>'+
-    (draft.keys[j]?' <button id="removeSavedPair">Remove pair</button>':''))
+  $('.pickerBody').insertAdjacentHTML('afterbegin','<button id="backToTeam">Back to team</button>')
   $('#backToTeam').onclick=()=>back()
-  if($('#removeSavedPair'))$('#removeSavedPair').onclick=()=>back(null)
 }
 function saveToLibrary(t,existing=false,source="editor"){
   if(!t.keys.some(Boolean))return
@@ -79,7 +77,7 @@ function saveToLibrary(t,existing=false,source="editor"){
       const keys=copy.keys.filter(key=>byKey.get(key)?.data)
       const available=keys.filter(savedRosterInvestment)
       if(refresh)for(const key of available)copy.members[key]=savedRosterInvestment(key)
-      preview.innerHTML=savedUnits(copy,false,true)
+      preview.innerHTML=savedUnits(copy,false,'editor')
       $('article form .primary').disabled=!copy.keys.some(Boolean)
       update.hidden=!keys.length
       update.disabled=refresh||!available.length
@@ -93,6 +91,14 @@ function saveToLibrary(t,existing=false,source="editor"){
         }).join('\n')
     }
     preview.onclick=e=>{
+      const remove=e.target.closest('.dropPair')
+      if(remove){
+        const j=Number(remove.dataset.slot)
+        changeSavedSlot(copy,j,null)
+        redraw()
+        preview.querySelector('[data-saved-slot="'+j+'"]').focus({preventScroll:true})
+        return
+      }
       const slot=e.target.closest('[data-saved-slot]')
       if(slot)pickSavedSlot(copy,Number(slot.dataset.savedSlot),redraw)
     }
