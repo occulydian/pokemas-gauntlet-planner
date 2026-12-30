@@ -17,6 +17,11 @@
 article>.face{width:64px;height:64px}
 .levelPicker{margin:14px 0;max-width:310px}
 .levelRow,article .targetRow{display:grid;grid-template-columns:10em 76px;align-items:center;gap:8px}
+.savedFlags{margin-top:4px}
+.savedFlags:empty{display:none}
+.savedFlags label{display:flex;align-items:center;gap:5px;min-height:32px;margin:0;cursor:pointer}
+.savedFlags input{flex:none;width:19px;height:19px;margin:0;padding:0;accent-color:#257346}
+.savedFlags+.targetRow{grid-template-columns:auto 76px;justify-content:start;margin:4px 0 12px}
 .targetRow select{margin:0;min-height:46px;padding:6px 10px;text-align:center}
 #level{display:flex;align-items:center;justify-content:center;gap:10px;min-width:76px;min-height:46px;padding:6px 10px}
 #level::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}

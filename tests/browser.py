@@ -207,7 +207,19 @@ def exercise(browser, route, width, directory):
     assert page.eval_on_selector("#level", "el=>el.value") == "2"
     level = page.locator("#level")
     target = page.locator("#target")
-    assert level.bounding_box()["x"] == target.bounding_box()["x"]
+    label = page.locator(".targetRow span").bounding_box()
+    assert target.bounding_box()["x"] - label["x"] - label["width"] == 8
+    ex, role = page.locator(".savedFlags label").all()
+    a, b = ex.bounding_box(), role.bounding_box()
+    assert a["x"] == b["x"] and b["y"] - a["y"] == a["height"] == 32
+    assert target.bounding_box()["y"] - b["y"] - b["height"] == 4
+    for flag in [ex, role]:
+        assert flag.evaluate("""el=>{
+          const range=document.createRange()
+          range.selectNodeContents(el.lastChild)
+          const text=range.getBoundingClientRect(), box=el.firstElementChild.getBoundingClientRect()
+          return Math.abs(text.top+text.height/2-box.top-box.height/2)<=1
+        }""")
     assert level.bounding_box()["width"] == target.bounding_box()["width"]
     dialog = page.locator("dialog[open]")
     bounds = dialog.bounding_box(), target.bounding_box()
