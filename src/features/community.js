@@ -437,23 +437,22 @@ function showCommunity(keep=0){
   const duoOptions=$('#duoOptions')
   duoOptions.querySelector('.foldControl')?.remove()
   const bind=foldControls(duoOptions,'duos')
-  hidden.mount((body,ids)=>{
+  const hiddenGroups=new Map()
+  hidden.mount((body,ids,start)=>{
     // Hidden IDs are sorted for matching. Only the feed knows actual target order.
-    const groups=new Map()
-    for(const group of communityRows||[]){
+    if(!start)for(const group of communityRows||[]){
       const id=duoId(group)
-      if(hidden.ids.has(id))groups.set(id,group)
+      if(hidden.ids.has(id))hiddenGroups.set(id,group)
     }
     ids.forEach((id,i)=>{
-      const group=groups.get(id)
+      const group=hiddenGroups.get(id)
       const versions=group?.versions.filter(v=>include||!v.unverified)
       if(versions?.length){
-        body.append(duoCard({...group,versions,selected:Math.max(0,versions.indexOf(group.versions[group.selected]))},i))
+        body.append(duoCard({...group,versions,selected:Math.max(0,versions.indexOf(group.versions[group.selected]))},start+i))
       }else{
         const [boss,keys]=JSON.parse(id)
-        const members=keys.map(key=>({name:byKey.get(key)?.name||key}))
-        body.insertAdjacentHTML('beforeend','<div class="team duo folded"><div class="line"><b class="clearArena">'+esc(boss)+
-          '</b><span>'+compactPairs(members,true)+'</span><button data-unhide="'+i+'">Unhide</button></div></div>')
+        body.insertAdjacentHTML('beforeend',hiddenRow(boss,keys.map(key=>
+          key==='Player & Alcremie'?availableAlcremie||copies[0]||'001|0869':key),start+i,taken))
       }
     })
   })
@@ -500,7 +499,7 @@ function showCommunity(keep=0){
       tip.textContent=unverified?$('#unverifiedHelp').textContent:
         'Verified — A moderator has reviewed and approved this clear for the database.'
       const folded=card.classList.contains('folded')
-      toggle.innerHTML=communityHeading(c,folded)
+      toggle.innerHTML=concealed&&folded?disclosureArrow+hiddenPortraits(c.units.map(u=>u.key||u.name),taken):communityHeading(c,folded)
       status.hidden=folded
       if(folded){details.replaceChildren();return}
       details.innerHTML=communityPortraits(c,taken)+clearLinksHTML(c)+

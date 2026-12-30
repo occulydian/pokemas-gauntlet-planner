@@ -247,23 +247,29 @@ def exercise(browser, route, width, directory):
     page.wait_for_function("document.querySelectorAll('#list .myTeam').length > 24")
     # Keep a deep card steady as the expanded hidden panel grows above it.
     page.evaluate("""() => {
-      state.hiddenTeams=state.library.slice(-40).map(savedId)
+      state.hiddenTeams=state.library.slice(-52).map(savedId)
       displaySaved($('#list'),$('#search'))
     }""")
+    assert not page.locator(".hiddenPortraits").count()
     page.click("#list .hiddenList summary")
-    page.wait_for_selector("[data-unhide='39']")
+    page.wait_for_selector(".hiddenList .moreHidden")
+    assert page.locator(".hiddenRow").count() == 48
+    assert page.locator(".hiddenPortraits .face").count() == 48
+    assert not page.locator(".hiddenPortraits :is(.moveBadge,.exBadge)").count()
+    page.click(".hiddenList .moreHidden")
+    page.wait_for_selector("[data-unhide='51']")
     cards.nth(25).locator(".clearArena").click()
     anchor = cards.nth(24)
     anchor.evaluate("el=>el.scrollIntoView({block:'center'})")
     top = anchor.bounding_box()["y"]
     cards.nth(25).locator(".hideSaved").click()
-    page.wait_for_selector("[data-unhide='40']")
+    page.wait_for_selector("[data-unhide='52']")
     assert abs(anchor.bounding_box()["y"] - top) < 2
-    restore = page.locator("[data-unhide='40']")
+    restore = page.locator("[data-unhide='52']")
     restore.evaluate("el=>el.scrollIntoView({block:'center'})")
     offset = page.evaluate("scrollY")
     restore.click()
-    page.wait_for_selector("[data-unhide='39']")
+    page.wait_for_selector("[data-unhide='51']")
     assert abs(page.evaluate("scrollY") - offset) < 2
     page.click(".unhideAll")
     page.click("#list .hiddenList summary")
@@ -597,6 +603,22 @@ def exercise(browser, route, width, directory):
     assert card.locator("b").inner_text() == "Kakuna"
     assert card.locator('[aria-pressed=true]').inner_text() == "Tech"
     assert page.evaluate("!state.teams.length && catalog.eggs.some(x=>x.type)")
+    page.evaluate("""() => {
+      const boss=state.rotation[0], keys=catalog.pairs.slice(0,2).map(x=>x.key)
+      state.teams=keys.map((key,i)=>({...newTeam(boss),keys:[key,null,null],status:i+1}))
+      communityRows=[{boss,selected:0,versions:[{boss,units:keys.map(key=>({key})),review:'',credit:'Example',search:'test'}]}]
+      state.hiddenDuos=communityRows.map(duoId)
+      state.skippedSolos=[{key:keys[0],boss}]
+      switchTab(7)
+    }""")
+    page.click(".hiddenList summary")
+    page.wait_for_selector(".hiddenPortraits .slot")
+    assert page.locator(".hiddenPortraits .slot").evaluate_all("els=>els.map(el=>el.dataset.usage)") == ["Planned","Used"]
+    page.evaluate("switchTab(6)")
+    page.click(".hiddenList summary")
+    page.wait_for_selector(".hiddenPortraits .slot")
+    page.click(".hiddenList [data-unhide]")
+    assert page.evaluate("state.skippedSolos.length") == 0
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

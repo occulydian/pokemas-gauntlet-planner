@@ -57,7 +57,17 @@ function displaySaved(container,search,into){
   const depth=controls.querySelector('.foldControl')?.dataset.filter===filter?
     container.querySelectorAll('.savedCard').length:0
   container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>No saved teams yet. Choose Save from plan or create a team here.</p>')
-  hidden.mount()
+  const hiddenTeams=new Map()
+  hidden.mount((body,ids,start)=>{
+    if(!start)for(const t of state.library){
+      const id=savedId(t)
+      if(hidden.ids.has(id))hiddenTeams.set(id,t)
+    }
+    body.insertAdjacentHTML('beforeend',ids.map((id,i)=>{
+      const [arena,keys]=JSON.parse(id)
+      return hiddenRow(arena,hiddenTeams.get(id)?.keys||keys,start+i,taken)
+    }).join(''))
+  })
   if(!into)controls.querySelector('.foldControl')?.remove()
   const bind=foldControls(controls,into?'load':'saved')
   controls.querySelector('.foldControl').dataset.filter=filter

@@ -11,31 +11,57 @@ function hiddenId(arena,keys){
 const savedId=t=>hiddenId(t.boss,t.keys)
 const duoUnitId=u=>u.anyAlcremie?'Player & Alcremie':u.key
 const duoId=g=>hiddenId(g.boss,g.versions[0].units.map(duoUnitId))
-function hiddenLabel(id){
-  const [arena,keys]=JSON.parse(id)
-  return arena+' · '+keys.map(k=>byKey.get(k)?.name||k).join(' + ')
+function hiddenPortraits(keys,taken){
+  return '<span class="hiddenPortraits">'+keys.filter(Boolean).map(key=>{
+    const x=byKey.get(key)
+    if(!x)return '<span class="missingPortrait">'+esc(key)+'</span>'
+    const usage=taken.get(allocationId(x))
+    const name=esc(x.name+(usage?' · Already '+usage.toLowerCase():''))
+    return '<span class="slot" role="img" title="'+name+'" aria-label="'+name+'"'+
+      (usage?' data-usage="'+usage+'"':'')+'>'+portrait(x,null,false)+'</span>'
+  }).join('')+'</span>'
 }
-function hiddenList(container,label,ids,describe,restore,open,renderRows){
+function hiddenRow(arena,keys,index,taken){
+  return '<div class="hiddenRow"><b>'+esc(arena)+'</b>'+hiddenPortraits(keys,taken)+
+    '<button data-unhide="'+index+'">Unhide</button></div>'
+}
+function hiddenDepth(container,label){
+  const panel=container.querySelector('.hiddenList[data-section='+label+'][open]')
+  return panel?Number(panel.dataset.depth)||1:0
+}
+function hiddenList(container,label,ids,restore,depth,renderRows){
   const panel=document.createElement('details')
   panel.className='hiddenList'
   panel.dataset.section=label
   panel.innerHTML='<summary>Hidden '+label+' ('+ids.length+')</summary><div></div>'
   const body=panel.lastElementChild
   function populate(){
-    if(!panel.open){if(!renderRows)body.replaceChildren();return}
-    if(body.childElementCount)return
+    if(!panel.open||body.childElementCount)return
     if(!ids.length){body.textContent='No hidden '+label+'.';return}
     body.innerHTML='<button class="unhideAll">Unhide all</button>'
-    if(renderRows)renderRows(body,ids)
-    else body.innerHTML+=ids.map((id,i)=>'<div class="line"><span>'+esc(describe(id))+
-        '</span><button data-unhide="'+i+'">Unhide</button></div>').join('')
-    body.querySelectorAll('[data-unhide]').forEach(b=>b.onclick=()=>restore(ids[b.dataset.unhide]))
     body.querySelector('.unhideAll').onclick=()=>restore()
+    body.addEventListener('click',event=>{
+      const button=event.target.closest('[data-unhide]')
+      if(button)restore(ids[button.dataset.unhide])
+    })
+    const more=document.createElement('button')
+    more.textContent='Show more'
+    more.className='moreHidden'
+    let shown=0
+    function append(count){
+      more.remove()
+      const batch=ids.slice(shown,shown+count)
+      renderRows(body,batch,shown)
+      shown+=batch.length
+      panel.dataset.depth=shown
+      if(shown<ids.length)body.append(more)
+    }
+    more.onclick=()=>append(48)
+    append(48*Math.max(1,Math.ceil(depth/48)))
   }
   panel.ontoggle=populate
-  panel.open=!!open
-  // Rebuild an already open panel before the browser lays out the shorter list.
-  if(open)populate()
+  panel.open=!!depth
+  if(depth)populate()
   container.prepend(panel)
 }
 // Adding a hidden row moves the visible cards below the panel. Restoring a
@@ -53,7 +79,7 @@ function refreshVisibility(container,refresh,hiding){
   window.scrollTo({top,behavior:'instant'})
 }
 function hiddenControls(container,field,label,refresh){
-  const open=container.querySelector('.hiddenList[data-section='+label+']')?.open
+  const depth=hiddenDepth(container,label)
   const ids=new Set(state[field]||[])
   function update(hiding=false){
     commitPlan({[field]:[...ids]})
@@ -62,10 +88,10 @@ function hiddenControls(container,field,label,refresh){
   return {
     ids,
     hide(id){ids.add(id);update(true)},
-    mount(renderRows){hiddenList(container,label,[...ids],hiddenLabel,id=>{
+    mount(renderRows){hiddenList(container,label,[...ids],id=>{
       if(id===undefined)ids.clear()
       else ids.delete(id)
       update()
-    },open,renderRows)}
+    },depth,renderRows)}
   }
 }

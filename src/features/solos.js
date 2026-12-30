@@ -283,7 +283,7 @@ function showSolos(){
   const cards=[]
   const skipped=state.skippedSolos??=[]
   const terms=communityText($('#search').value).split(/\s+/).filter(Boolean)
-  const skipOpen=board.querySelector('.hiddenList[data-section=solos]')?.open
+  const skipDepth=hiddenDepth(board,'solos')
   // Keep arena-specific records so earlier skips and plan backups remain compatible.
   const current=entry=>arenas.includes(entry.boss)
   const skipKeys=[...new Set(skipped.filter(current).map(entry=>entry.key))]
@@ -301,8 +301,8 @@ function showSolos(){
   const messages=!arenas.length?'Select arenas in Teams to see solos.':
     !canBrowse?'Import your sync pairs or check Ignore roster investment to browse all pairs.':
     groups.filter(g=>g.status).map(g=>esc(g.boss)+' · '+g.status).join(' · ')
-  function soloMatrix(concealed){
-    if(!groups.length)return ''
+  function soloMatrix(concealed,batch){
+    if(!groups.length&&!concealed)return ''
     const rows=new Map()
     for(const {boss,available} of groups){
       function add(pair,clear){
@@ -317,7 +317,7 @@ function showSolos(){
       const names=soloIndex.get(boss)
       if(!names)continue
       for(const entry of skipped){
-        if(entry.boss!==boss)continue
+        if(entry.boss!==boss||!batch.includes(entry.key))continue
         const pair=byKey.get(entry.key)
         if(!pair?.data||!isOwned(pair))continue
         const clears=names.get(arenaSoloLabel(pair,names))
@@ -325,8 +325,8 @@ function showSolos(){
         if(match)add(pair,match.clear)
       }
     }
-    const missing=concealed?skipKeys.filter(key=>!rows.has(key)).map(key=>
-      '<div class="line"><span>'+esc(byKey.get(key)?.name||key)+'</span><button data-unhide="'+skipIndex.get(key)+'">Unhide</button></div>').join(''):''
+    const missing=concealed?batch.filter(key=>!rows.has(key)).map(key=>
+      hiddenRow(skipped.filter(e=>e.key===key&&current(e)).map(e=>e.boss).join(' · '),[key],skipIndex.get(key),taken)).join(''):''
     if(!rows.size)return missing
     const headers=groups.map(g=>'<div>'+esc(g.boss)+'</div>').join('')
     return '<div class="matrix" style="--n:'+groups.length+'">'+
@@ -362,7 +362,8 @@ function showSolos(){
     root.querySelectorAll('.mUnit').forEach(button=>{
       const pair=byKey.get(button.dataset.pair)
       bind(button.closest('.mRow'),pair.key,button,folded=>{
-        button.innerHTML=disclosureArrow+(folded?'':portrait(pair))+'<b>'+esc(pair.name)+
+        button.innerHTML=folded&&root!==board?disclosureArrow+hiddenPortraits([pair.key],taken)+
+          '<small>'+esc(button.dataset.arenas)+'</small>':disclosureArrow+(folded?'':portrait(pair))+'<b>'+esc(pair.name)+
           (folded?'<small>'+esc(button.dataset.arenas)+'</small>':'')+'</b>'
       })
     })
@@ -385,8 +386,10 @@ function showSolos(){
     })
   }
   bindSolos(board)
-  hiddenList(board,'solos',skipKeys,hiddenLabel,restoreSkipped,skipOpen,body=>{
-    body.insertAdjacentHTML('beforeend',soloMatrix(true))
-    bindSolos(body)
+  hiddenList(board,'solos',skipKeys,restoreSkipped,skipDepth,(body,batch)=>{
+    const section=document.createElement('div')
+    section.innerHTML=soloMatrix(true,batch)
+    body.append(section)
+    bindSolos(section)
   })
 }
