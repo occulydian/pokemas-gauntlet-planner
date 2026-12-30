@@ -105,7 +105,7 @@ function editOwnership(x,back){
   const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))||v?.stars===6
   openEditor('<h2>'+esc(x.name)+'</h2><div class="ownership">'+portrait(x)+
     (egg?'<p>Ownership applies to this role and its linked evolutions.</p>':
-    '<label>Move level <select id="ownedLevel">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+levelLabel(i+1)+'</option>').join('')+'</select></label>'+
+    '<label>Move level <select id="ownedLevel">'+moveLevelOptions()+'</select></label>'+
     (canEX?'<label><input type="checkbox" id="ownedEX"> EX</label>':'')+
     (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':''))+
     '<p>Changes stay in this browser. Use Menu → Import / Export → Export backup CSV to back up your roster.</p>'+

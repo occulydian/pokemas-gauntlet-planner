@@ -202,10 +202,25 @@ def exercise(browser, route, width, directory):
     members = "()=>state.library[0].keys.map(k=>state.library[0].members[k])"
     if not first.locator(".slots").count():
         first.locator(".clearArena").click()
+    slot = first.locator('[data-saved-slot="1"]')
+    slot.click()
+    assert page.input_value("#savedLevel") == "2"
+    page.select_option("#savedLevel", "3")
+    assert page.locator("article .face .moveBadge").get_attribute("aria-label") == "Move level 3"
+    assert page.evaluate(members)[1]["level"] == "2"
+    page.click("article .primary")
+    assert page.evaluate(members)[1]["level"] == "3"
+    assert slot.locator(".moveBadge").get_attribute("aria-label") == "Move level 3"
+    page.reload()
+    page.evaluate("switchTab(4)")
+    if not first.locator(".slots").count():
+        first.locator(".clearArena").click()
+    assert page.evaluate(members)[1]["level"] == "3"
+    assert slot.locator(".moveBadge").get_attribute("aria-label") == "Move level 3"
     first.locator('[data-saved-slot="1"]').click()
     assert not page.locator("#updateRoster, #replace").count()
-    page.click("#level")
-    page.click('#levelOptions button[value="8"]')
+    assert page.input_value("#savedLevel") == "3"
+    page.select_option("#savedLevel", "8")
     page.check("#ex")
     page.check("#exr")
     page.select_option("#target", "2")
@@ -215,7 +230,7 @@ def exercise(browser, route, width, directory):
     for action in ["#close", "article .primary"]:
         first.locator('[data-saved-slot="0"]').click()
         page.click("#useRoster")
-        assert page.eval_on_selector("#level", "el=>el.value") == "4"
+        assert page.input_value("#savedLevel") == "4"
         assert page.evaluate(members)[0] == manual
         page.click(action)
     assert page.evaluate(members)[0]["level"] == "4"

@@ -1,10 +1,13 @@
-function levelPicker(rosterLevel,planned,saved=false){
+function moveLevelOptions(){
+  return Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+levelLabel(i+1)+'</option>').join('')
+}
+function levelPicker(rosterLevel,planned){
   const choice=n=>'<button type="button" value="'+n+'" aria-pressed="'+(planned===String(n))+'">'+
     moveBadge(n||rosterLevel)+(n?'':'Use roster')+'</button>'
-  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">'+(saved?'Saved':'Planned')+' move level:</span>'+
+  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">Planned move level:</span>'+
     '<button type="button" id="level" aria-expanded="false" aria-controls="levelOptions"></button></div>'+
     '<div id="levelOptions" role="group" aria-labelledby="levelLabel" hidden>'+
-    Array.from({length:10},(_,i)=>choice(i+1)).join('')+(saved?'':choice(''))+'</div></div>'
+    Array.from({length:10},(_,i)=>choice(i+1)).join('')+choice('')+'</div></div>'
 }
 function bindLevelPicker(trigger,rosterLevel,planned,preview){
   const panel=$('#levelOptions'),buttons=[...panel.children]
@@ -44,7 +47,6 @@ function bindLevelPicker(trigger,rosterLevel,planned,preview){
     }
   }
   picker.onfocusout=e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))expand(false)}
-  return select
 }
 function editMember(t,j,saved=false){
   const k=t.keys[j],x=byKey.get(k),v=ratingFor(x),m=t.members[k]||{}
@@ -54,7 +56,9 @@ function editMember(t,j,saved=false){
   const plannedEX=m.ex??(v?.stars===6)
   openEditor(portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
     (saved?'<p>Changes apply only to this saved team.</p>':x.species?'':'<p>Changes apply only to this team unless you update your roster.</p>')+
-    (x.species?'':levelPicker(v?.level||1,initial,saved))+
+    (x.species?'':saved?
+      '<label>Saved move level <select id="savedLevel">'+moveLevelOptions()+'</select></label>':
+      levelPicker(v?.level||1,initial))+
     (saved&&x.data?'<button id="useRoster" '+(roster?'':'disabled')+'>Use roster investment</button>'+
       (roster?'':'<small> No roster investment available.</small>'):'')+
     (canEX?'<label><input id="ex" type="checkbox" '+(plannedEX?'checked':'')+'> '+(saved?'EX':'Plan EX')+'</label>':'')+
@@ -62,13 +66,16 @@ function editMember(t,j,saved=false){
     (x.data&&!saved?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
     '<label>Target <select id="target">'+options(saved?targets.slice(0,t.keys.filter(Boolean).length):targets,t.targets[j])+'</select></label>'+
     '<button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button id="remove">Remove</button>'))
-  const level=$('#level'),ex=$('#ex'),exr=$('#exr')
+  const level=$(saved?'#savedLevel':'#level'),ex=$('#ex'),exr=$('#exr')
   function preview(){
     $('article .face').outerHTML=portrait(x,level?.value||v?.level,exr?.checked??false,ex?.checked)
   }
-  const selectLevel=level&&bindLevelPicker(level,v?.level||1,initial,preview)
+  if(level&&saved){
+    level.value=initial
+    level.onchange=preview
+  }else if(level)bindLevelPicker(level,v?.level||1,initial,preview)
   if(roster)$('#useRoster').onclick=()=>{
-    selectLevel(roster.level)
+    level.value=roster.level
     if(ex)ex.checked=roster.ex
     if(exr)exr.checked=roster.exr
     preview()
