@@ -13,6 +13,9 @@ function portraitBox(rank,label,content,slot,remove='',usage){
   return '<span class="slotBox"><span class="slot"'+tint+' role="img" title="'+text+'" aria-label="'+text+'">'+
     '<span class="badge">'+rank+'</span>'+content+'</span></span>'
 }
+function savedInvestmentLabel(x,level,ex,role){
+  return [level?levelLabel(level):'Investment unavailable',ex?'EX':'',role&&x.data.syncPairRoleEX?'EX Role':''].filter(Boolean).join(' · ')
+}
 function savedUnits(t,shared=false,mode='view',taken){
   return '<div class="slots">'+t.targets.map((rank,j)=>{
     const key=t.keys[j],x=byKey.get(key),m=t.members[key]||{}
@@ -23,7 +26,7 @@ function savedUnits(t,shared=false,mode='view',taken){
     const rating=shared?{stars:m.ex?6:Number(x.data?.syncPairRarity)}:ratingFor(x)
     const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role
     const investment=x.species?'Eggmon · '+x.role:
-      [level?levelLabel(level):'Investment unavailable',(m.ex??(rating?.stars===6))?'EX':'',role&&x.data.syncPairRoleEX?'EX Role':''].filter(Boolean).join(' · ')
+      savedInvestmentLabel(x,level,m.ex??(rating?.stars===6),role)
     return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating),mode==='view'?undefined:j,remove,taken?.get(allocationId(x)))
   }).join('')+'</div>'
 }

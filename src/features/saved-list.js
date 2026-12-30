@@ -75,7 +75,8 @@ function displaySaved(container,search,into){
   hidden.mount(matchingIds,(body,ids,start)=>{
     body.insertAdjacentHTML('beforeend',ids.map((id,i)=>{
       const [arena,keys]=JSON.parse(id)
-      return hiddenRow(arena,hiddenTeams.get(id)?.keys||keys,start+i,taken)
+      const team=hiddenTeams.get(id)
+      return hiddenRow(arena,team?.keys||keys,start+i,taken,team?.members)
     }).join(''))
   })
   if(!into)controls.querySelector('.foldControl')?.remove()

@@ -650,6 +650,25 @@ def exercise(browser, route, width, directory):
     page.wait_for_selector(".hiddenPortraits .slot")
     page.click(".hiddenList [data-unhide]")
     assert page.evaluate("state.skippedSolos.length") == 0
+    # Hidden portraits should follow saved EX in either direction, even after roster changes.
+    page.evaluate("""() => {
+      const pairs=catalog.pairs.filter(x=>x.data.images.some(path=>path.endsWith('_EX.png')&&
+        x.data.images.includes(path.replace('_EX.png','_5.png')))).slice(0,2)
+      const team={...newTeam(state.rotation[0]),keys:[...pairs.map(x=>x.key),null],members:{}}
+      state.roster={}
+      pairs.forEach((x,i)=>{
+        state.roster[x.key]={stars:i?6:5,level:1,role:false}
+        team.members[x.key]={level:'3',ex:i===0,exr:false}
+      })
+      state.library=[team]
+      state.hiddenTeams=[savedId(team)]
+      switchTab(4)
+    }""")
+    page.click(".hiddenList summary")
+    portraits=page.locator(".hiddenPortraits .slot")
+    assert portraits.nth(0).locator(".face > img").get_attribute("src").endswith("_EX.png")
+    assert portraits.nth(1).locator(".face > img").get_attribute("src").endswith("_5.png")
+    assert "Move level 3" in portraits.first.get_attribute("aria-label")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

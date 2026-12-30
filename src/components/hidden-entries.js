@@ -11,18 +11,20 @@ function hiddenId(arena,keys){
 const savedId=t=>hiddenId(t.boss,t.keys)
 const duoUnitId=u=>u.anyAlcremie?'Player & Alcremie':u.key
 const duoId=g=>hiddenId(g.boss,g.versions[0].units.map(duoUnitId))
-function hiddenPortraits(keys,taken){
+function hiddenPortraits(keys,taken,members){
   return '<span class="hiddenPortraits">'+keys.filter(Boolean).map(key=>{
     const x=byKey.get(key)
     if(!x)return '<span class="missingPortrait">'+esc(key)+'</span>'
     const usage=taken.get(allocationId(x))
-    const name=esc(x.name+(usage?' · Already '+usage.toLowerCase():''))
+    const member=members?.[key]
+    const investment=member&&!x.species?savedInvestmentLabel(x,member.level,member.ex,member.exr):''
+    const name=esc(x.name+(investment?' · '+investment:'')+(usage?' · Already '+usage.toLowerCase():''))
     return '<span class="slot" role="img" title="'+name+'" aria-label="'+name+'"'+
-      (usage?' data-usage="'+usage+'"':'')+'>'+portrait(x,null,false)+'</span>'
+      (usage?' data-usage="'+usage+'"':'')+'>'+portrait(x,null,false,member?.ex)+'</span>'
   }).join('')+'</span>'
 }
-function hiddenRow(arena,keys,index,taken){
-  return '<div class="hiddenRow"><b>'+esc(arena)+'</b>'+hiddenPortraits(keys,taken)+
+function hiddenRow(arena,keys,index,taken,members){
+  return '<div class="hiddenRow"><b>'+esc(arena)+'</b>'+hiddenPortraits(keys,taken,members)+
     '<button data-unhide="'+index+'">Unhide</button></div>'
 }
 function hiddenDepth(container,label){
