@@ -131,7 +131,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     if(notes)notes.onclick=()=>{
       if(personal&&!t.note?.trim()){
         saveToLibrary(t,true)
-        $('#savedNote').focus()
+        $('#savedNote').focus({preventScroll:true})
         return
       }
       if(!card.closest('dialog'))return openEditor('<p class="note">'+esc(t.note)+'</p>')

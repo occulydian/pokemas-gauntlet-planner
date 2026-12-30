@@ -128,7 +128,7 @@ function attachQuickLinks(el,edit){
     if(button)button.onclick=()=>{
       edit()
       const input=$('article .linkField input[id$="'+linkNames[i]+'"]')
-      input.focus();input.select()
+      input.focus({preventScroll:true});input.select()
     }
   })
 }

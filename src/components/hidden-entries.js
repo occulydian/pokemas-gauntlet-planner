@@ -69,16 +69,18 @@ function hiddenList(container,label,ids,restore,depth,renderRows){
 // Adding a hidden row moves the visible cards below the panel. Restoring a
 // row should instead keep the remaining hidden rows at the same scroll offset.
 function refreshVisibility(container,refresh,hiding){
-  const panel=container.querySelector('.hiddenList[open]')
-  if(!panel)return refresh()
-  const before=panel.getBoundingClientRect()
-  const y=scrollY
+  // Replacing a long list can temporarily clamp its scroll offset to zero,
+  // even when the hidden section is collapsed. The load picker scrolls separately.
+  const scroller=container.closest('.pickerBody')||window
+  const offset=()=>scroller===window?scrollY:scroller.scrollTop
+  const y=offset()
+  const before=container.querySelector('.hiddenList')?.getBoundingClientRect()
+  const edge=scroller===window?0:scroller.getBoundingClientRect().top
   refresh()
-  const next=container.querySelector('.hiddenList[open]')
-  if(!next)return
-  const top=hiding&&before.top<0?
-    scrollY+next.getBoundingClientRect().bottom-before.bottom:y
-  window.scrollTo({top,behavior:'instant'})
+  const next=container.querySelector('.hiddenList')
+  const top=hiding&&next&&before?.top<edge?
+    offset()+next.getBoundingClientRect().bottom-before.bottom:y
+  scroller.scrollTo({top,behavior:'instant'})
 }
 function hiddenControls(container,field,label,refresh){
   const depth=hiddenDepth(container,label)

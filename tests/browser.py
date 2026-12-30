@@ -288,10 +288,32 @@ def exercise(browser, route, width, directory):
     cards.nth(25).locator(".clearArena").click()
     later = cards.nth(25)
     later.locator(".clearArena").click()
+    later.evaluate("el=>el.scrollIntoView({block:'center'})")
+    saved_y = page.evaluate("scrollY")
+    assert saved_y > 500
+    for selector in [".editSaved", "[data-saved-slot]", ".editLink", ".run .teamNotes"]:
+        later.locator(selector).first.click()
+        page.wait_for_selector("dialog[open] article")
+        if selector == ".editSaved":
+            # Simulate delayed document scrolling from native dialog focus.
+            page.evaluate("window.scrollTo(0, 0)")
+            page.wait_for_function("y=>Math.abs(scrollY-y)<2", arg=saved_y)
+        assert abs(page.evaluate("scrollY") - saved_y) < 2
+        page.click("#close")
+        page.wait_for_function("!modal.open")
+        assert abs(page.evaluate("scrollY") - saved_y) < 2
     later.locator(".run .teamNotes").click()
     page.fill("#savedNote", "Edited later team")
     page.click("article form .primary")
     assert page.evaluate("state.library[25].note") == "Edited later team"
+    assert abs(page.evaluate("scrollY") - saved_y) < 2
+    # Hiding with a closed panel must also keep the loaded part of the list in place.
+    cards.nth(26).locator(".clearArena").click()
+    cards.nth(26).evaluate("el=>el.scrollIntoView({block:'center'})")
+    before_hide = page.evaluate("scrollY")
+    cards.nth(26).locator(".hideSaved").click()
+    assert abs(page.evaluate("scrollY") - before_hide) < 2
+    assert page.evaluate("state.hiddenTeams.length") == 1
     def check_plan_action(button):
         assert button.inner_text() == "Add to plan"
         assert button.evaluate("""el=>{
