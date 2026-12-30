@@ -18,17 +18,17 @@ function persistPlan(next,message){
   return true
 }
 // A failed restore must not consume the recovery point the user was trying to load.
-function restorePlan(next,reason){
-  const key=recoveryKey('backup')
+function restorePlan(next,reason,kind='backup',data=state){
+  const key=recoveryKey(kind)
   let prior
   try{prior=localStorage.getItem(key)}
   catch{storageWarning('Could not read browser storage. Your current data was kept.');return false}
-  if(!checkpoint(reason))return false
-  if(persistPlan(next,'Could not restore. Check browser storage. Your current data was kept.'))return true
+  if(!checkpoint(reason,kind,data))return false
+  if(persistPlan(next,'Could not save changes. Check browser storage. Your current data was kept.'))return true
   try{
     if(prior===null)localStorage.removeItem(key)
     else localStorage.setItem(key,prior)
-  }catch{storageWarning('Restore failed. Your current plan was kept, but the previous recovery point could not be reinstated.')}
+  }catch{storageWarning('Save failed. Your current plan was kept, but the previous recovery point could not be reinstated.')}
   return false
 }
 function save(){

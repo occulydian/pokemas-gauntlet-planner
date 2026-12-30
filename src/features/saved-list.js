@@ -77,8 +77,16 @@ function displaySaved(container,search,into){
       el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
       el.querySelector('.deleteSaved').onclick=async()=>{
         if(!await ask('Delete “'+t.title+'” from Saved Teams? Active battles will stay unchanged.','Delete'))return
-        if(!checkpoint('saved team deletion','undo'))return
-        if(commitPlan({library:state.library.filter(row=>row!==t)}))render()
+        const index=state.library.indexOf(t)
+        if(index<0)return
+        const identity=teamIdentity(t)
+        const count=state.library.filter(row=>teamIdentity(row)===identity).length
+        const library=state.library.slice()
+        library.splice(index,1)
+        const savedDeletion={team:t,index,count}
+        if(!restorePlan({...state,library},'saved team deletion','undo',{savedDeletion}))return
+        state.library=library
+        render()
       }
     })
   },depth)

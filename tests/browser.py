@@ -229,6 +229,39 @@ def exercise(browser, route, width, directory):
     assert page.evaluate(protected) == before
     page.reload()
     assert sorted(m["level"] for m in page.evaluate(members)) == ["2", "4", "5"]
+    # Leave room for one team, but reject a full recovery snapshot.
+    page.evaluate("""() => {
+      const write=Storage.prototype.setItem
+      window.limitWrites=true
+      Storage.prototype.setItem=function(key,value){
+        if(key===recoveryKey('undo') && value.length>JSON.stringify(state.library[0]).length+200 ||
+           key===storageKey && window.limitWrites) throw new DOMException('Full','QuotaExceededError')
+        write.call(this,key,value)
+      }
+      switchTab(4)
+    }""")
+    if not first.locator(".deleteSaved").count():
+        first.locator(".clearArena").click()
+    original = page.evaluate("state.library")
+    prior = page.evaluate("recovery('undo')")
+    first.locator(".deleteSaved").click()
+    page.click("#acceptAction")
+    assert page.evaluate("state.library") == original
+    assert page.evaluate("recovery('undo')") == prior
+    page.evaluate("window.limitWrites=false")
+    first.locator(".deleteSaved").click()
+    page.click("#acceptAction")
+    assert page.evaluate("state.library.length") == 0
+    page.reload()
+    assert page.evaluate("state.library.length") == 0
+    page.evaluate("state.teams[0].note='Later edit'; save(); switchTab(3)")
+    page.click("#runDetails .recovery details:nth-of-type(2) summary")
+    page.click("#undo")
+    page.click("#acceptAction")
+    page.reload()
+    assert page.evaluate("state.library") == original
+    assert page.evaluate("state.teams[0].note") == "Later edit"
+    assert page.evaluate("recovery('undo')") is None
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")
