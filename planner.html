@@ -2543,13 +2543,38 @@ function replaceSavedTeam(original,copy){
   const library=state.library.slice()
   library[index]=copy
   if(!commitPlan({library}))return false
+  // A lineup edit changes the key used to remember expanded cards.
+  const overrides=listOverrides.get('saved')
+  if(overrides&&savedId(original)!==savedId(copy)){
+    overrides.delete(savedId(original))
+    if(state.collapsedLists?.saved===false)overrides.delete(savedId(copy))
+    else overrides.add(savedId(copy))
+  }
   modal.close()
   render()
   return true
 }
+function defaultSavedTitle(t){
+  return (t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')).slice(0,120)
+}
+function setSavedPair(t,j,x){
+  const copy=structuredClone(t)
+  delete copy.members[copy.keys[j]]
+  copy.keys[j]=x.key
+  compactTargets(copy)
+  const investment=savedRosterInvestment(x.key)
+  if(investment)copy.members[x.key]=investment
+  if(t.title===defaultSavedTitle(t))copy.title=defaultSavedTitle(copy)
+  const identity=teamIdentity(copy)
+  if(state.library.some(row=>row!==t&&teamIdentity(row)===identity)){
+    storageWarning('This lineup is already saved for '+copy.boss+'. Choose another pair.')
+    return
+  }
+  replaceSavedTeam(t,copy)
+}
 function saveToLibrary(t,existing=false,source="editor"){
   if(!t.keys.some(Boolean))return
-  const title=existing?t.title:t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')
+  const title=existing?t.title:defaultSavedTitle(t)
   if(source!=="editor")return commit(structuredClone(t))
   const rosterKeys=existing?t.keys.filter(key=>key&&byKey.get(key)?.data):[]
   const available=new Map(rosterKeys.map(key=>[key,savedRosterInvestment(key)]).filter(([,m])=>m))
@@ -2669,6 +2694,8 @@ function portraitBox(rank,label,content,slot){
 function savedUnits(t,shared=false,editable=false){
   return '<div class="slots">'+t.targets.map((rank,j)=>{
     const key=t.keys[j],x=byKey.get(key),m=t.members[key]||{}
+    if(!x&&editable)return '<button class="slot vacant" data-saved-slot="'+j+'" aria-haspopup="dialog">'+
+      (key?'Unavailable pair<br>Replace':'<span>＋</span>Target '+rank)+'</button>'
     if(!x)return '<span class="slot vacant">'+(key?'Unavailable pair':'Target '+rank)+'</span>'
     const rating=shared?{stars:m.ex?6:Number(x.data?.syncPairRarity)}:ratingFor(x)
     const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role
@@ -2945,7 +2972,8 @@ function displaySaved(container,search,into){
       el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
       if(into)return
       el.querySelectorAll('[data-saved-slot]').forEach(button=>{
-        button.onclick=()=>editMember(t,Number(button.dataset.savedSlot),true)
+        const j=Number(button.dataset.savedSlot)
+        button.onclick=()=>byKey.has(t.keys[j])?editMember(t,j,true):picker(t,j)
       })
       attachQuickLinks(el,()=>saveToLibrary(t,true))
       const share=el.querySelector('.shareSaved')
@@ -4941,16 +4969,17 @@ function openEditor(html){
 }
 function finish(){save();modal.close();render()}
 function picker(t,j){
-  if(t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
+  const saved=state.library.includes(t),libraryPicker=saved||t===savedDraft
+  if(!saved&&t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
   openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2><div class="pickerBody"><input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div></div>')
-  if(t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
+  if(!saved&&t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
     $('.pickerBody').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
   }
   // A replacement releases only this slot's family, never another slot's allocation.
   const current=byKey.get(t.keys[j])
   const allocations=assignments(t)
-  const taken=t===savedDraft?new Map():allocations
+  const taken=libraryPicker?new Map():allocations
   const teamStatus=t.status===2?'Used':'Planned'
   t.keys.forEach((key,index)=>{
     if(index===j&&current?.species)return
@@ -4977,7 +5006,7 @@ function picker(t,j){
     const usage=$('#pickUsage').value
     const source=$('#pickSource').value
     const matches=available.filter(x=>(!source||Boolean(x.species)===(source==='egg'))&&
-      matchesUsage(t===savedDraft?allocations.get(allocationId(x)):statusFor(x),usage)&&matchesPair(x,role,type,terms))
+      matchesUsage(libraryPicker?allocations.get(allocationId(x)):statusFor(x),usage)&&matchesPair(x,role,type,terms))
     matches.sort(pickOrder)
     function choice(x){
       const status=statusFor(x)
@@ -4987,6 +5016,7 @@ function picker(t,j){
     stopPairPicker()
     stopPicker=pairList($('#choices'),matches,choice,(b,x)=>b.onclick=()=>{
       if(!isOwned(x)||statusFor(x))return
+      if(saved)return setSavedPair(t,j,x)
       while(t.keys.length<=j)t.keys.push(null)
       if(t.keys[j]&&state.teams.includes(t)&&!checkpoint('pair replacement'))return
       if(t.keys[j])delete t.members[t.keys[j]]
@@ -5053,7 +5083,7 @@ function editMember(t,j,saved=false){
     (saved?'</div>':'')+
     (x.data&&!saved?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
     '<label class="targetRow"><span>Target</span><select id="target">'+options(saved?targets.slice(0,t.keys.filter(Boolean).length):targets,t.targets[j])+'</select></label>'+
-    '<button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button id="remove">Remove</button>'))
+    '<button class="primary">Save</button> <button id="replace">Replace</button>'+(saved?'':' <button id="remove">Remove</button>'))
   const level=$('#level'),ex=$('#ex'),exr=$('#exr')
   function preview(){
     $('article .face').outerHTML=portrait(x,level?.value||v?.level,exr?.checked??false,ex?.checked)
@@ -5079,10 +5109,8 @@ function editMember(t,j,saved=false){
       preview()
     }
   }
-  if(!saved){
-    $('#remove').onclick=()=>removePair(t,j)
-    $('#replace').onclick=()=>picker(t,j)
-  }
+  if(!saved)$('#remove').onclick=()=>removePair(t,j)
+  $('#replace').onclick=()=>picker(t,j)
   $('article .primary').onclick=async()=>{
     if($('#updateRoster')?.checked){
       if(!state.roster){
