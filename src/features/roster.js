@@ -154,13 +154,4 @@ function bindOwnership(x,back){
     if(await ask('Remove '+x.name+' from your roster? Active and saved teams will keep this selection, marked outside your roster.','Remove'))commit(true)
   }
   if($('#ownedSave'))$('#ownedSave').onclick=()=>commit(false)
-  // Only an owned sync pair can have pending investments when leaving for Teams.
-  if(!egg&&owned)return async()=>{
-    const next=value()
-    if(level.value===String(v.level)&&!!ex?.checked===(v.stars===6)&&!!role?.checked===!!v.role)return true
-    if(!await ask('Save your roster changes before choosing a team?','Save and continue'))return false
-    if(!commitPlan({roster:{...state.roster,[x.key]:next}}))return false
-    render()
-    return true
-  }
 }

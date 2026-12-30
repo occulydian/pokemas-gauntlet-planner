@@ -52,7 +52,7 @@ $('#file').onchange=async e=>{
     if((state[kind]||state.teams.length||state.library?.length)&&!checkpoint('tracker import'))return
     if(!egg)state.extraCards=catalog.pairs.filter(x=>!originalKeys.has(x.key)&&roster[x.key]).map(x=>x.data)
     state[kind]=roster
-    notify('Loaded '+(result.count||Object.keys(roster).length)+(egg?' Eggmons. Gray roles are unavailable.':' sync pairs.')+(skipped.length?' Skipped '+skipped.length+' · '+skipped.slice(0,10).join(', ')+(skipped.length>10?' …':''):''),!skipped.length&&!missing.length)
+    notify('Loaded '+(result.count||Object.keys(roster).length)+(egg?' Eggmon roles.':' sync pairs.')+(skipped.length?' Skipped '+skipped.length+' · '+skipped.slice(0,10).join(', ')+(skipped.length>10?' …':''):''),!skipped.length&&!missing.length)
     save();switchTab(egg?1:0)
   }catch(err){notify(err.message)}
   finally{e.target.value=''}

@@ -1,44 +1,29 @@
-function eggCard(family,variants,selected,assigned){
-  const card=document.createElement('section')
-  card.className='card egg'
-  function show(x){
-    const roles=variants.filter(v=>v.species===x.species)
-    const alternate=variants.find(v=>v.species!==x.species&&v.role===x.role)
-    const toggle=alternate?'<button class="swap" aria-label="Switch to '+esc(alternate.species)+'">⇄ '+esc(alternate.species)+'</button>':''
-    const controls=
-      '<div class="roles" role="group" aria-label="'+esc(x.species)+' role">'+roles.map(v=>
-      '<button '+(isOwned(v)?'':'disabled ')+'aria-pressed="'+(v===x&&isOwned(v))+'">'+roleName(v)+'</button>').join('')+'</div>'
-    card.innerHTML='<div class="line">'+portrait(x)+'<b>'+esc(x.species)+'</b>'+toggle+'</div>'+controls+
-      '<button class="inspect">'+(assigned.has(allocationId(x))?'In team · ':'')+'View</button>'
-    function choose(next,focus){
-      eggChoice.set(family,next)
-      show(next)
-      card.querySelector(focus).focus({preventScroll:true})
-    }
-    if(alternate)card.querySelector('.swap').onclick=()=>choose(alternate,'.swap')
-    card.querySelectorAll('.roles button').forEach((btn,i)=>{
-      btn.onclick=()=>choose(roles[i],'.roles [aria-pressed=true]')
-    })
-    card.querySelector('.inspect').onclick=()=>details(x)
-  }
-  show(selected)
-  return card
-}
 function renderEggs(terms){
-  const assigned=assignments(), list=$('#list')
+  const list=$('#list')
   list.replaceChildren()
-  for(const [family,variants] of [...eggGroups].sort(([a],[b])=>a.localeCompare(b))){
-    variants.sort((a,b)=>['Support','Tech','Strike'].indexOf(a.role)-['Support','Tech','Strike'].indexOf(b.role))
-    const matches=variants.filter(x=>{
-      const hay=[x.species,...x.forms].join(' ').toLowerCase()
-      return terms.every(t=>hay.includes(t))
-    })
-    if(!matches.length)continue
-    const saved=eggChoice.get(family)
-    const selected=matches.includes(saved)&&isOwned(saved)?saved:matches.find(x=>x.species===family&&isOwned(x))||matches.find(isOwned)||matches[0]
-    list.append(eggCard(family,variants,selected,assigned))
+  const cards=[]
+  for(const variants of eggGroups.values()){
+    // Linked evolutions share an ownership ID. Keep independently owned forms separate.
+    const groups=new Map()
+    for(const x of variants.filter(isOwned)){
+      const names=variants.filter(v=>v.id===x.id).map(v=>v.species)
+      const name=names.join(' / ')
+      if(!groups.has(name))groups.set(name,{name,x,roles:new Set()})
+      groups.get(name).roles.add(x.role)
+    }
+    for(const entry of groups.values()){
+      const hay=[entry.name,...entry.x.forms].join(' ').toLowerCase()
+      if(terms.every(t=>hay.includes(t)))cards.push(entry)
+    }
   }
-  $('#heading').innerHTML='<h2>Eggmons</h2><small>'+list.childElementCount+' results</small>'
+  for(const {name,x,roles} of cards.sort((a,b)=>a.name.localeCompare(b.name))){
+    const card=document.createElement('section')
+    card.className='card egg'
+    const labels=['Support','Tech','Strike'].filter(role=>roles.has(role))
+    card.innerHTML=portrait(x)+'<span><b>'+esc(name)+'</b><br><small>'+labels.join(' · ')+'</small></span>'
+    list.append(card)
+  }
+  $('#heading').innerHTML='<h2>Eggmons</h2><small>'+cards.length+(cards.length===1?' result':' results')+'</small>'
   rosterButton(true)
-  if(!list.childElementCount)list.textContent='No matches. Try a different search.'
+  if(!cards.length)list.innerHTML=terms.some(Boolean)?'<p>No matching Eggmons.</p>':'<p>No owned roles yet. Choose Edit roster to add a role.</p>'
 }

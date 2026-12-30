@@ -1,6 +1,4 @@
 const eggGroups=new Map()
-const eggChoice=new Map()
-const roleName=x=>x.role
 const roleOrder=['Strike','Tech','Support','Sprint','Field','Multi']
 function pairFilters(roleSelect,typeSelect,pairs,roles=roleOrder){
   const types=[...new Set(pairs.map(x=>x.type).filter(Boolean))].sort()

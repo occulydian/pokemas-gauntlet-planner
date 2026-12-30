@@ -2,16 +2,6 @@ function focusBoss(name){
   if(!state.rotation.includes(name))state.rotation[active]=name
   active=state.rotation.indexOf(name)
 }
-function assignPair(i,key){
-  setup()
-  const t=state.teams[i]
-  const slot=targets.map(rank=>t.targets.indexOf(rank)).find(j=>!t.keys[j])
-  if(slot===undefined)return
-  if(t.boss==='Unassigned')return
-  t.keys[slot]=key
-  focusBoss(t.boss)
-  save()
-}
 const options=(items,value)=>items.map(n=>'<option '+(n===value?'selected':'')+'>'+esc(n)+'</option>').join('')
 function slot(t,j){
   const key=t.keys[j],x=byKey.get(key)

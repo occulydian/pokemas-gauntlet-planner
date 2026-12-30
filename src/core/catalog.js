@@ -1,5 +1,4 @@
 const simpleRole=role=>/strike/i.test(role)?'Strike':role
-const eggSkills=catalog.eggSkills||{}
 // These in-game copies can be used independently, even when Tracker shares a trainer ID.
 const copyNumbers=new Map([['001|0869',1],['001|0869|2',2],['039|0585',1],['039|0585|2',2]])
 function simplify(x){
@@ -13,12 +12,7 @@ function simplify(x){
       return state.roster?.[x.key]&&!state.roster[other]?x.trackerName:x.trackerName+' #'+number
     }})
   }
-  if(x.species&&eggSkills[x.key]){
-    const {type,weakness,...skills}=eggSkills[x.key]
-    x.type??=type
-    x.weakness??=weakness
-    Object.assign(x,skills)
-  }
+  if(x.species)x.type??=catalog.eggTypes?.[x.key]
   x.role=simpleRole(x.role)
   if(x.data)x.data.syncPairRoleEX=simpleRole(x.data.syncPairRoleEX)
   else x.name=x.species+' ('+x.role+')'

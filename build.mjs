@@ -9,7 +9,9 @@ process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const check=process.argv.includes('--check')
 const read=path=>readFileSync(path,'utf8').replace(/\r\n/g,'\n')
 const data=name=>JSON.parse(read('src/data/'+name+'.json'))
-const catalog={pairs:data('pairs'),eggs:data('eggs'),bosses:data('arenas'),eggSkills:data('egg-skills')}
+// Only the type filter still needs the Eggmon reference data.
+const eggTypes=Object.fromEntries(Object.entries(data('egg-skills')).map(([key,row])=>[key,row.type]))
+const catalog={pairs:data('pairs'),eggs:data('eggs'),bosses:data('arenas'),eggTypes}
 const links=read('community/links.js')
 const sources=new Set()
 function collect(dir){

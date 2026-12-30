@@ -508,17 +508,30 @@ def exercise(browser, route, width, directory):
     assert page.evaluate(protected) == before
     page.evaluate("state.teams=[];save();switchTab(0)")
     page.locator("#list .card").first.click()
-    check_plan_action(info.locator("#add"))
+    assert not info.locator("#add, [data-team]").count()
     page.click("#level")
     page.click('#levelOptions button[value="9"]')
-    page.click("#add")
-    page.click("#cancelAction")
-    assert info.locator("#level .moveBadge").get_attribute("aria-label") == "Superawakening 4"
-    page.click("#add")
-    page.click("#acceptAction")
-    page.click("article [data-team]")
+    page.click("#ownedSave")
     page.reload()
-    assert page.evaluate("state.roster[state.teams[0].keys.find(Boolean)].level") == 9
+    assert page.evaluate("!state.teams.length && Object.values(state.roster).some(v=>v.level===9)")
+    page.evaluate("""() => {
+      const egg=catalog.eggs.find(x=>x.species==='Alakazam'&&x.role==='Support')
+      state.eggRoster={[egg.id]:true}
+      switchTab(1)
+    }""")
+    eggs = page.locator("#list .egg")
+    assert eggs.count() == 1 and eggs.locator("small").inner_text() == "Support"
+    assert not eggs.locator("button, a").count()
+    page.fill("#search", "Abra")
+    page.wait_for_function("document.querySelector('#list .egg b')?.textContent.includes('Abra')")
+    page.click("#editRoster")
+    assert page.is_visible("#rosterMode")
+    page.click("#close")
+    page.evaluate("state.eggRoster={};switchTab(1)")
+    assert not eggs.count() and page.is_visible("#editRoster")
+    page.evaluate("state.eggRoster=null;switchTab(1)")
+    assert eggs.count()>1 and not eggs.locator("button").count()
+    assert page.evaluate("!state.teams.length && catalog.eggs.some(x=>x.type)")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")
