@@ -52,7 +52,6 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
 body{margin:0;background:var(--page);color:var(--text);font:16px/1.5 system-ui,sans-serif}
 .frame{max-width:1160px;margin:auto;padding:0 24px}
 header{background:#103735;color:white}
-#resetGauntlet{color:var(--danger);border-color:var(--danger)}
 #archiveOption[hidden],#communityTabs[hidden],#resetOptions[hidden]{display:none}
 #archiveSearch{width:100%;margin-top:12px;font-size:16px}
 #tools.sectionSearch #search{font-size:16px}
@@ -129,6 +128,10 @@ summary{font-weight:700;cursor:pointer}
 li{margin:6px 0}ul{padding-left:19px}
 article p{white-space:pre-line}
 .team select{width:100%}
+button.destructive,#forget.destructive{color:var(--danger);border-color:var(--danger)}
+button.destructive:hover{background:color-mix(in srgb,var(--danger) 10%,var(--surface))}
+#confirmation.deleting #acceptAction{background:#bd323b;border-color:#bd323b;color:white}
+#confirmation.deleting #acceptAction:hover{background:#991c2c;border-color:#991c2c}
 @media(max-width:650px){
 .frame{padding:0 14px}.top{font-size:15px}strong{gap:5px}#importBtn{padding:9px;font-size:12px}
 #hero div{padding:18px 16px}
@@ -416,7 +419,6 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .savedCard .note{margin:6px 0}
 .savedLinks,.savedActions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .savedActions button{padding:10px}
-.deleteSaved{color:var(--danger)}
 #savedSearch,.saveSource{width:100%;margin:6px 0}
 #savedChoices{display:grid;gap:12px;margin-top:12px}
 @media(max-width:650px){
@@ -732,7 +734,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <button id="myTeams">My Teams</button><button id="viewShared">View Shared</button>
 </div>
 <section id="sharedPanel" hidden aria-label="Shared Teams controls">
-<div class="savedActions"><button id="sharedImport" class="primary">Import streak (.xlsx)</button><button id="sharedClear" hidden>Clear shared teams</button></div>
+<div class="savedActions"><button id="sharedImport" class="primary">Import streak (.xlsx)</button><button class="destructive" id="sharedClear" hidden>Clear shared teams</button></div>
 <input id="sharedFile" type="file" accept=".xlsx" hidden>
 <small>View battles from a Companion streak workbook on this device. Your teams and roster stay separate.</small>
 <div id="sharedFilters" hidden>
@@ -775,7 +777,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 </ul>
 <p>Legendary Gauntlet Companion was designed and tested by Lydian, with AI-assisted development. If you have any issues to report, questions or suggestions, DM me on Discord @0lydian.</p>
 </template>
-<p>Tracker and team selections stay in this browser <button id="forget">Clear local data</button></p></footer>
+<p>Tracker and team selections stay in this browser <button class="destructive" id="forget">Clear local data</button></p></footer>
 </main>
 <dialog><button id="close" aria-label="Close">×</button><article></article></dialog>
 <dialog id="filesDialog" aria-labelledby="filesTitle">
@@ -1045,7 +1047,7 @@ function recoveryControls(){
   const actions=
     '<div class="recovery teamActions">'+
       '<details><summary>Export</summary><div><button id="shareStreak">Share streak (.xlsx)</button><button id="streakPNG">Streak PNG</button></div></details>'+
-      '<details><summary>Restore</summary><div><button id="importStreak">Import streak (.xlsx)</button>'+restoreControls+'</div></details><button id="resetGauntlet">Reset streak</button>'
+      '<details><summary>Restore</summary><div><button id="importStreak">Import streak (.xlsx)</button>'+restoreControls+'</div></details><button class="destructive" id="resetGauntlet">Reset streak</button>'
   $('#runDetails').insertAdjacentHTML('beforeend',actions+
     '</div><small>Select Add team before leaving the page to keep a new team. Export a backup CSV from Menu → Import / Export. To share just your battles and their notes, use Share streak (.xlsx) in Teams. To edit a streak, keep the sheet tabs and headers. Copy formatting from a cleared or planned team to change status and text color together. The first occupied pair controls status. Keep the pair name and investment on separate lines.</small>')
   if($('#restorePoint'))$('#restorePoint').onclick=()=>recover('backup')
@@ -1332,7 +1334,7 @@ function editOwnership(x,back){
     (canEX?'<label><input type="checkbox" id="ownedEX"> EX</label>':'')+
     (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+'</div>')+
     '<div class="savedActions"><button id="ownedBack">Back</button>'+
-    (owned?'<button id="ownedRemove">Remove</button>':'')+
+    (owned?'<button class="destructive" id="ownedRemove">Remove</button>':'')+
     (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>')
   $('#ownedBack').onclick=back
   const level=$('#level'),ex=$('#ownedEX'),role=$('#ownedRole')
@@ -1429,7 +1431,7 @@ $('#file').onchange=async e=>{
 }
 function ask(message,label,reset=false){
   const box=$('#confirmation')
-  box.classList.toggle('deleting',reset||label==='Delete')
+  box.classList.toggle('deleting',reset||['Delete','Remove','Clear','Clear data'].includes(label))
   $('#resetOptions').hidden=!reset
   $('#archiveOption').hidden=!reset||!state.teams.some(t=>t.keys.some(Boolean))
   $('#archiveOnReset').checked=!$('#archiveOption').hidden
@@ -2862,7 +2864,7 @@ function savedCard(t,into,taken){
     '<div class="links">'+quickLinks(t)+apply+'</div>'+warning+
     '<div class="savedActions">'+
     (bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
-    '<button class="hideSaved">Hide</button><button class="deleteSaved">Delete</button></div>'+
+    '<button class="hideSaved">Hide</button><button class="deleteSaved destructive">Delete</button></div>'+
     teamNoteButton(t)+'<button class="editSaved">Edit</button>'
 }
 function arenaFilters(select,refresh){
@@ -3402,7 +3404,7 @@ function renderCommander(){
 }
 $('#commander').onclick=()=>{
   openEditor('<h2>Gauntlet Commander</h2>'+
-    (state.commanderKey?'<button id="removeCommander">Remove commander</button>':'')+
+    (state.commanderKey?'<button class="destructive" id="removeCommander">Remove commander</button>':'')+
     '<input type="search" maxlength="50" id="commanderSearch" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon">'+
     '<div id="commanderChoices"></div><button id="commanderMore" hidden>Show more</button>')
   const search=$('#commanderSearch'),choices=$('#commanderChoices'),more=$('#commanderMore')
@@ -3558,7 +3560,7 @@ async function showHistory(){
   const arenas=[...new Set([...entry.rotation.filter(b=>b!=='Unassigned'),...rows.map(t=>t.boss)])]
   list.innerHTML='<section id="archivePanel"><select id="historyChoice" aria-label="Gauntlet history"></select>'+
     '<p>'+esc(arenas.join(' · '))+'</p><b>'+done+' cleared · '+(rows.length-done)+' uncleared · '+rows.length+' total</b>'+
-    '<div class="line"><button id="historyExport">Share streak (.xlsx)</button><button id="historyDelete">Delete from history</button></div>'+
+    '<div class="line"><button id="historyExport">Share streak (.xlsx)</button><button class="destructive" id="historyDelete">Delete from history</button></div>'+
     '<input type="search" id="archiveSearch" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon in this gauntlet"></section>'
   const select=$('#historyChoice')
   for(const item of entries)select.add(new Option(item.gauntletTitle+' · '+new Date(item.updated).toLocaleString(),item.id))
@@ -5007,7 +5009,7 @@ function picker(t,j,onPick){
   if(!onPick&&t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
   openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2><div class="pickerBody"><input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div></div>')
   if(!onPick&&t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
-    $('.pickerBody').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
+    $('.pickerBody').insertAdjacentHTML('afterbegin','<button class="destructive" id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
   }
   // A replacement releases only this slot's family, never another slot's allocation.
@@ -5118,7 +5120,7 @@ function editMember(t,j,saved=false){
     (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> '+(saved?'EX Role':'Plan EX Role')+' · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
     (x.data&&!saved?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
     '</div><label class="targetRow"><span>Target</span><select id="target">'+options(saved?targets.slice(0,t.keys.filter(Boolean).length):targets,t.targets[j])+'</select></label>'+
-    '<button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button id="remove">Remove</button>'))
+    '<button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button class="destructive" id="remove">Remove</button>'))
   const level=$('#level'),ex=$('#ex'),exr=$('#exr')
   function preview(){
     $('article .face').outerHTML=portrait(x,level?.value||v?.level,exr?.checked??false,ex?.checked)
@@ -5169,7 +5171,7 @@ function editRun(t){
     (creating?'':'<label>Opponent<select id="opponent">'+options([...new Set(state.rotation)].filter(b=>b!=='Unassigned'||b===t.boss),t.boss)+'</select></label>')+
     linkFields(t)+
     '<label>Notes<textarea maxlength="500" id="note">'+esc(t.note||'')+'</textarea></label>'+
-    '<button class="primary">Save</button> <button type="button" id="delete">'+(creating?'Clear draft':'Delete team')+'</button></form>')
+    '<button class="primary">Save</button> <button type="button" class="destructive" id="delete">'+(creating?'Clear draft':'Delete team')+'</button></form>')
   attachFields()
   $('#delete').onclick=async()=>{
     if(creating){
