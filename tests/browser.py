@@ -486,7 +486,11 @@ def exercise(browser, route, width, directory):
       t.members={[t.keys[1]]:t.members[t.keys[1]]}
       const y=catalog.pairs.find(p=>!state.roster[p.key]&&!state.teams[0].keys.includes(p.key))
       state.roster[y.key]={level:3,stars:6,role:0,energy:0}
-      state.pickerFilters={pickSource:'trainer'}
+      // Both alternatives are assigned in the streak, one planned and one used.
+      state.teams=Object.keys(state.roster).filter(k=>k!==t.keys[1]).map((key,i)=>({
+        ...newTeam('Tornadus'),keys:[null,key,null],targets:[2,1,3],members:{},status:i+1
+      }))
+      state.pickerFilters={pickSource:'trainer',pickUsage:'available'}
       save()
       switchTab(4)
     }""")
@@ -497,6 +501,11 @@ def exercise(browser, route, width, directory):
     assert first.locator(".slot.vacant").count() == 2
     first.locator(".editSaved").click()
     preview.locator('[data-saved-slot="2"]').click()
+    assert not page.locator("#pickUsage").count()
+    assert page.locator("#choices button:enabled").count() == 2
+    page.select_option("#pickSource", "")
+    page.select_option("#pickSource", "trainer")
+    assert page.evaluate("state.pickerFilters.pickUsage") == "available"
     page.click("#backToTeam")
     assert page.evaluate("state.library[0].keys.filter(Boolean).length") == 1
     preview.locator('[data-saved-slot="2"]').click()
