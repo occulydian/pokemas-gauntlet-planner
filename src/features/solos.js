@@ -286,13 +286,15 @@ function showSolos(){
   const skipDepth=hiddenDepth(board,'solos')
   // Keep arena-specific records so earlier skips and plan backups remain compatible.
   const current=entry=>arenas.includes(entry.boss)
+  const matchesName=name=>terms.every(term=>communityText(name).includes(term))
   const skipKeys=[...new Set(skipped.filter(current).map(entry=>entry.key))]
+    .filter(key=>matchesName(byKey.get(key)?.name||key))
   const skipIndex=new Map(skipKeys.map((key,i)=>[key,i]))
   const groups=!canBrowse?[]:arenas.map(boss=>{
     const names=soloIndex.get(boss)
     const hidden=new Set(skipped.filter(s=>s.boss===boss).map(s=>s.key))
     const available=arenaSolos(names,taken).available.filter(item=>!hidden.has(item.pair.key)&&
-      terms.every(term=>communityText(item.pair.name).includes(term)))
+      matchesName(item.pair.name))
     const status=pendingSolos.has(boss)?(names?'Refreshing saved clears…':'Loading clears…'):soloErrors.has(boss)?
       'Could not retrieve solos. Try again.'+(names?' Showing previous results.':''):
       !names?'Loading clears…':!available.length?(terms.length?'No matching solos.':'No available solos.'):''
@@ -352,7 +354,7 @@ function showSolos(){
   }
   board.innerHTML=soloMatrix(false)+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
   function restoreSkipped(key){
-    state.skippedSolos=skipped.filter(entry=>!current(entry)||(key!==undefined&&entry.key!==key))
+    state.skippedSolos=skipped.filter(entry=>!current(entry)||!skipIndex.has(entry.key)||(key!==undefined&&entry.key!==key))
     save();refreshVisibility(board,showSolos,false)
   }
   const bind=foldControls($('#soloOptions'),'solos')

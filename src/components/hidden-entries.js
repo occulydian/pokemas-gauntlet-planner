@@ -88,8 +88,8 @@ function hiddenControls(container,field,label,refresh){
   return {
     ids,
     hide(id){ids.add(id);update(true)},
-    mount(renderRows){hiddenList(container,label,[...ids],id=>{
-      if(id===undefined)ids.clear()
+    mount(matches,renderRows){hiddenList(container,label,matches,id=>{
+      if(id===undefined)matches.forEach(key=>ids.delete(key))
       else ids.delete(id)
       update()
     },depth,renderRows)}

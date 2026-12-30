@@ -271,8 +271,20 @@ def exercise(browser, route, width, directory):
     restore.click()
     page.wait_for_selector("[data-unhide='51']")
     assert abs(page.evaluate("scrollY") - offset) < 2
+    page.fill("#search", "nonmatchingpair")
+    page.wait_for_selector(".hiddenList summary:has-text('(0)')")
+    assert not page.locator(".unhideAll").count()
+    page.fill("#search", "")
+    page.wait_for_selector(".hiddenList summary:has-text('(52)')")
+    page.select_option("#libraryFilters", "Azelf")
+    assert page.locator(".hiddenRow").count() == 1
+    page.click(".unhideAll")
+    assert page.evaluate("state.hiddenTeams.length") == 51
+    page.select_option("#libraryFilters", "")
     page.click(".unhideAll")
     page.click("#list .hiddenList summary")
+    if cards.count() <= 25:
+        page.locator("#list .moreTeams").scroll_into_view_if_needed()
     cards.nth(25).locator(".clearArena").click()
     later = cards.nth(25)
     later.locator(".clearArena").click()
@@ -616,6 +628,7 @@ def exercise(browser, route, width, directory):
       const boss=state.rotation[0], keys=catalog.pairs.slice(0,2).map(x=>x.key)
       state.teams=keys.map((key,i)=>({...newTeam(boss),keys:[key,null,null],status:i+1}))
       communityRows=[{boss,selected:0,versions:[{boss,units:keys.map(key=>({key})),review:'',credit:'Example',search:'test'}]}]
+      state.showHiddenDuos=true
       state.hiddenDuos=communityRows.map(duoId)
       state.skippedSolos=[{key:keys[0],boss}]
       switchTab(7)
@@ -623,8 +636,17 @@ def exercise(browser, route, width, directory):
     page.click(".hiddenList summary")
     page.wait_for_selector(".hiddenPortraits .slot")
     assert page.locator(".hiddenPortraits .slot").evaluate_all("els=>els.map(el=>el.dataset.usage)") == ["Planned","Used"]
+    page.fill("#search", "test nobody")
+    page.wait_for_selector(".hiddenList summary:has-text('(0)')")
+    page.fill("#search", "test example")
+    page.wait_for_selector(".hiddenList .hiddenPortraits")
+    page.uncheck("#showHiddenDuos")
+    assert not page.locator(".hiddenPortraits").count()
     page.evaluate("switchTab(6)")
     page.click(".hiddenList summary")
+    page.fill("#search", "nonmatchingpair")
+    page.wait_for_selector(".hiddenList summary:has-text('(0)')")
+    page.fill("#search", "")
     page.wait_for_selector(".hiddenPortraits .slot")
     page.click(".hiddenList [data-unhide]")
     assert page.evaluate("state.skippedSolos.length") == 0

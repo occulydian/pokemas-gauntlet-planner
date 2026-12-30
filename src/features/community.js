@@ -378,26 +378,31 @@ function showCommunity(keep=0){
   const taken=assignments()
   let shown=0
   const hidden=hiddenControls(list,'hiddenDuos','duos',()=>showCommunity(shown))
-  const candidates=[]
+  const candidates=[],hiddenGroups=new Map()
   const showHidden=$('#showHiddenDuos').checked
   const include=$('#includeUnverified').checked
   // Resolve again after roster or plan changes. Explicit copy IDs stay fixed.
   const copies=['001|0869','001|0869|2'].filter(key=>isOwned(byKey.get(key)))
   const availableAlcremie=copies.find(key=>!taken.has(key))
   for(const group of communityRows||[]){
+    const id=hidden.ids.size&&duoId(group)
+    const concealed=hidden.ids.has(id)
+    if(concealed)hiddenGroups.set(id,null)
     if(group.flexible){
       if(!availableAlcremie&&!showHidden)continue
       for(const unit of group.flexible)unit.key=availableAlcremie||copies[0]||'001|0869'
     }
     if(!matchesArena(scope,group.boss,rotation))continue
-    if(hidden.ids.size&&hidden.ids.has(duoId(group)))continue
     const versions=include?group.versions:group.versions.filter(v=>!v.unverified)
     const matchesQuery=v=>terms.every(term=>v.search.includes(term)||communityText(v.credit).includes(term))
     if(!versions.some(matchesQuery))continue
     const selected=versions.indexOf(group.versions[group.selected])
     const index=selected>=0&&matchesQuery(versions[selected])?selected:versions.findIndex(matchesQuery)
     group.selected=group.versions.indexOf(versions[index])
-    candidates.push(include?group:{boss:group.boss,versions,selected:index})
+    const result=include?group:{boss:group.boss,versions,selected:index}
+    if(concealed){
+      if(showHidden||!communityPairBlocker(versions[0],taken))hiddenGroups.set(id,result)
+    }else candidates.push(result)
   }
   const matches=showHidden?candidates:candidates.filter(c=>!communityPairBlocker(c.versions[0],taken))
   const multiple=!scope||scope==='rotation'
@@ -437,18 +442,18 @@ function showCommunity(keep=0){
   const duoOptions=$('#duoOptions')
   duoOptions.querySelector('.foldControl')?.remove()
   const bind=foldControls(duoOptions,'duos')
-  const hiddenGroups=new Map()
-  hidden.mount((body,ids,start)=>{
-    // Hidden IDs are sorted for matching. Only the feed knows actual target order.
-    if(!start)for(const group of communityRows||[]){
-      const id=duoId(group)
-      if(hidden.ids.has(id))hiddenGroups.set(id,group)
-    }
+  // Keep offline entries searchable even when the feed cannot supply a contributor.
+  const matchingIds=[...hidden.ids].filter(id=>{
+    if(hiddenGroups.has(id))return !!hiddenGroups.get(id)
+    const [boss,keys]=JSON.parse(id)
+    const names=communityText(keys.map(key=>byKey.get(key)?.name||key).join(' '))
+    return matchesArena(scope,boss,rotation)&&terms.every(term=>names.includes(term))
+  })
+  hidden.mount(matchingIds,(body,ids,start)=>{
     ids.forEach((id,i)=>{
       const group=hiddenGroups.get(id)
-      const versions=group?.versions.filter(v=>include||!v.unverified)
-      if(versions?.length){
-        body.append(duoCard({...group,versions,selected:Math.max(0,versions.indexOf(group.versions[group.selected]))},start+i))
+      if(group){
+        body.append(duoCard(group,start+i))
       }else{
         const [boss,keys]=JSON.parse(id)
         body.insertAdjacentHTML('beforeend',hiddenRow(boss,keys.map(key=>

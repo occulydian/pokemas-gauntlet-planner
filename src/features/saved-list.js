@@ -42,13 +42,23 @@ function displaySaved(container,search,into){
   const terms=communityText(search.value.trim()).split(/\s+/).filter(Boolean)
   const taken=assignments(into)
   const unplanned=!into&&$('#unplannedOnly').checked
-  const rows=state.library.filter(t=>{
+  function matches(t){
     if(unplanned&&t.keys.some(key=>key&&taken.has(allocationId(byKey.get(key)))))return false
     if(arena==='rotation'?!state.rotation.includes(t.boss):arena&&arena!==t.boss)return false
-    if(hidden.ids.size&&hidden.ids.has(savedId(t)))return false
     if(!terms.length)return true
     const text=communityText(into?[t.title,t.boss,t.note,savedSummary(t)].join(' '):savedSummary(t))
     return terms.every(q=>text.includes(q))
+  }
+  const hiddenTeams=new Map()
+  const rows=state.library.filter(t=>{
+    if(hidden.ids.size){
+      const id=savedId(t)
+      if(hidden.ids.has(id)){
+        if(!hiddenTeams.get(id))hiddenTeams.set(id,matches(t)?t:null)
+        return false
+      }
+    }
+    return matches(t)
   })
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
   // Keep the mounted depth on edit, hide or delete, but reset it on a new search.
@@ -57,12 +67,12 @@ function displaySaved(container,search,into){
   const depth=controls.querySelector('.foldControl')?.dataset.filter===filter?
     container.querySelectorAll('.savedCard').length:0
   container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>No saved teams yet. Choose Save from plan or create a team here.</p>')
-  const hiddenTeams=new Map()
-  hidden.mount((body,ids,start)=>{
-    if(!start)for(const t of state.library){
-      const id=savedId(t)
-      if(hidden.ids.has(id))hiddenTeams.set(id,t)
-    }
+  const matchingIds=[...hidden.ids].filter(id=>{
+    if(hiddenTeams.has(id))return !!hiddenTeams.get(id)
+    const [boss,keys]=JSON.parse(id)
+    return matches({boss,keys})
+  })
+  hidden.mount(matchingIds,(body,ids,start)=>{
     body.insertAdjacentHTML('beforeend',ids.map((id,i)=>{
       const [arena,keys]=JSON.parse(id)
       return hiddenRow(arena,hiddenTeams.get(id)?.keys||keys,start+i,taken)
