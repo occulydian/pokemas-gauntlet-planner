@@ -260,7 +260,11 @@ article>.face{width:64px;height:64px}
 #level::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
 #level[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
 .levelPicker .moveBadge{position:relative;bottom:auto;width:30px}
-#levelOptions:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:10px}
+#levelOptions{position:fixed;inset:0;margin:auto;width:min(310px,94vw);max-height:90dvh;overflow:auto;padding:8px;background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 22px #0004}
+#levelOptions:popover-open{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+@supports (position-area:bottom){
+  #levelOptions{inset:auto;position-area:bottom center;position-try-fallbacks:flip-block;margin:6px 0;justify-self:anchor-center}
+}
 #levelOptions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:4px}
 #levelOptions button[value=""]{grid-column:1/-1}
 #levelOptions [aria-pressed=true]{background:var(--soft);border-color:var(--link);box-shadow:inset 0 0 0 1px var(--link)}
@@ -4993,8 +4997,8 @@ function levelPicker(rosterLevel,planned,saved=false){
   const choice=n=>'<button type="button" value="'+n+'" aria-pressed="'+(planned===String(n))+'">'+
     moveBadge(n||rosterLevel)+(n?'':'Use roster')+'</button>'
   return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">'+(saved?'Saved':'Planned')+' move level:</span>'+
-    '<button type="button" id="level" aria-expanded="false" aria-controls="levelOptions"></button></div>'+
-    '<div id="levelOptions" role="group" aria-labelledby="levelLabel" hidden>'+
+    '<button type="button" id="level" popovertarget="levelOptions" aria-expanded="false" aria-controls="levelOptions"></button></div>'+
+    '<div id="levelOptions" role="group" aria-labelledby="levelLabel" popover="auto">'+
     Array.from({length:10},(_,i)=>choice(i+1)).join('')+(saved?'':choice(''))+'</div></div>'
 }
 function bindLevelPicker(trigger,rosterLevel,planned,preview){
@@ -5005,18 +5009,16 @@ function bindLevelPicker(trigger,rosterLevel,planned,preview){
     trigger.setAttribute('aria-label',$('#levelLabel').textContent+' '+(value?'':'use roster, ')+levelLabel(value||rosterLevel))
     for(const button of buttons)button.setAttribute('aria-pressed',String(button.value===value))
   }
-  function expand(open){
-    panel.hidden=!open
-    trigger.setAttribute('aria-expanded',String(open))
-    if(open)buttons.find(b=>b.value===trigger.value)?.focus()
-  }
   select(planned)
-  trigger.onclick=()=>expand(panel.hidden)
+  panel.onbeforetoggle=e=>trigger.setAttribute('aria-expanded',String(e.newState==='open'))
+  panel.ontoggle=()=>{
+    if(panel.matches(':popover-open'))buttons.find(b=>b.value===trigger.value)?.focus({preventScroll:true})
+  }
   buttons.forEach((button,i)=>{
     button.onmousedown=e=>e.preventDefault()
     button.onclick=()=>{
       select(button.value)
-      expand(false)
+      panel.hidePopover()
       trigger.focus()
       preview()
     }
@@ -5026,18 +5028,6 @@ function bindLevelPicker(trigger,rosterLevel,planned,preview){
       e.preventDefault()
       buttons[Math.max(0,Math.min(buttons.length-1,i+step))].focus()
     }
-  })
-  const picker=trigger.closest('.levelPicker')
-  picker.onkeydown=e=>{
-    if(e.key==='Escape'&&!panel.hidden){
-      e.preventDefault()
-      expand(false)
-      trigger.focus()
-    }
-  }
-  // Keep options mounted through the click even when tapping moves focus first.
-  picker.addEventListener('focusout',e=>{
-    if(e.relatedTarget&&!picker.contains(e.relatedTarget)&&e.relatedTarget!==modal)expand(false)
   })
   return select
 }
