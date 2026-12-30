@@ -209,6 +209,20 @@ def exercise(browser, route, width, directory):
     target = page.locator("#target")
     assert level.bounding_box()["x"] == target.bounding_box()["x"]
     assert level.bounding_box()["width"] == target.bounding_box()["width"]
+    dialog = page.locator("dialog[open]")
+    bounds = dialog.bounding_box(), target.bounding_box()
+    level.click()
+    popup = page.locator("#levelOptions")
+    popup.wait_for()
+    assert bounds == (dialog.bounding_box(), target.bounding_box())
+    box = popup.bounding_box()
+    assert 0 <= box["x"] and box["x"] + box["width"] <= width
+    assert 0 <= box["y"] and box["y"] + box["height"] <= 790
+    page.keyboard.press("Escape")
+    assert popup.is_hidden() and dialog.is_visible()
+    level.click()
+    page.click("#levelLabel")
+    assert popup.is_hidden()
     level.click()
     choice = page.locator('#levelOptions button[value="3"]')
     if width < 600:

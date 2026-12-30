@@ -2,8 +2,8 @@ function levelPicker(rosterLevel,planned,saved=false){
   const choice=n=>'<button type="button" value="'+n+'" aria-pressed="'+(planned===String(n))+'">'+
     moveBadge(n||rosterLevel)+(n?'':'Use roster')+'</button>'
   return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">'+(saved?'Saved':'Planned')+' move level:</span>'+
-    '<button type="button" id="level" aria-expanded="false" aria-controls="levelOptions"></button></div>'+
-    '<div id="levelOptions" role="group" aria-labelledby="levelLabel" hidden>'+
+    '<button type="button" id="level" popovertarget="levelOptions" aria-expanded="false" aria-controls="levelOptions"></button></div>'+
+    '<div id="levelOptions" role="group" aria-labelledby="levelLabel" popover="auto">'+
     Array.from({length:10},(_,i)=>choice(i+1)).join('')+(saved?'':choice(''))+'</div></div>'
 }
 function bindLevelPicker(trigger,rosterLevel,planned,preview){
@@ -14,18 +14,16 @@ function bindLevelPicker(trigger,rosterLevel,planned,preview){
     trigger.setAttribute('aria-label',$('#levelLabel').textContent+' '+(value?'':'use roster, ')+levelLabel(value||rosterLevel))
     for(const button of buttons)button.setAttribute('aria-pressed',String(button.value===value))
   }
-  function expand(open){
-    panel.hidden=!open
-    trigger.setAttribute('aria-expanded',String(open))
-    if(open)buttons.find(b=>b.value===trigger.value)?.focus()
-  }
   select(planned)
-  trigger.onclick=()=>expand(panel.hidden)
+  panel.onbeforetoggle=e=>trigger.setAttribute('aria-expanded',String(e.newState==='open'))
+  panel.ontoggle=()=>{
+    if(panel.matches(':popover-open'))buttons.find(b=>b.value===trigger.value)?.focus({preventScroll:true})
+  }
   buttons.forEach((button,i)=>{
     button.onmousedown=e=>e.preventDefault()
     button.onclick=()=>{
       select(button.value)
-      expand(false)
+      panel.hidePopover()
       trigger.focus()
       preview()
     }
@@ -35,18 +33,6 @@ function bindLevelPicker(trigger,rosterLevel,planned,preview){
       e.preventDefault()
       buttons[Math.max(0,Math.min(buttons.length-1,i+step))].focus()
     }
-  })
-  const picker=trigger.closest('.levelPicker')
-  picker.onkeydown=e=>{
-    if(e.key==='Escape'&&!panel.hidden){
-      e.preventDefault()
-      expand(false)
-      trigger.focus()
-    }
-  }
-  // Keep options mounted through the click even when tapping moves focus first.
-  picker.addEventListener('focusout',e=>{
-    if(e.relatedTarget&&!picker.contains(e.relatedTarget)&&e.relatedTarget!==modal)expand(false)
   })
   return select
 }
