@@ -70,6 +70,16 @@ def exercise(browser, route, width, directory):
     assert collapsed[0] == "12px"
     toggle.click()
     assert completed_layout() == collapsed, (collapsed, completed_layout())
+    assert toggle.evaluate("""button=>{
+      const card=button.closest('.battle')
+      const slots=card.querySelectorAll('.slots > *')
+      const controls=[...card.querySelectorAll('.links .quickLink, .links .markUsed')]
+      function center(el){
+        const rect=el.getBoundingClientRect()
+        return rect.left+rect.width/2
+      }
+      return slots.length===3 && controls.length===3 && controls.every((el,i)=>Math.abs(center(el)-center(slots[i]))<1)
+    }""")
     save_link = page.locator(".battle .run .saveTeam").first
     assert save_link.inner_text() == "Save team"
     assert save_link.evaluate("""el=>{

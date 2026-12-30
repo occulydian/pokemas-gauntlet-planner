@@ -60,7 +60,10 @@ function battle(t,i){
     disclosureArrow+
     '<span>'+(compact?compactTeam(t):statusLabel(t))+'</span></button>':
     creating?'<button class="teamToggle" aria-expanded="'+!compact+'">'+disclosureArrow+'<span>'+(library?'New saved team':'New team')+'</span></button>':'<strong>Draft</strong>'
-  if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
+  if(compact){
+    const row='<div class="compactRow">'+drag+heading+'</div>'
+    return start+(creating?row:'<div class="collapsedTeam">'+row+used+'</div>')+'</section>'
+  }
   return start+'<div class="run">'+drag+heading+
     (creating?'':'<button class="saveTeam" '+(populated?'':'disabled')+'>Save team</button>')+
     teamNoteButton(t)+
