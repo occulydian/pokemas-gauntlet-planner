@@ -22,8 +22,8 @@ function manageRoster(egg,adding=false,query='',depth=0){
   const kind=egg?'eggRoster':'roster',label=egg?'Eggmon roles':'sync pairs'
   const catalogRows=egg?catalog.eggs:catalog.pairs
   if(!state[kind]){
-    openEditor('<h2>Start a roster</h2><p>All '+label+' are currently available. Keep them all or start empty and add only what you own. Teams stay in place, including pairs outside your roster.</p>'+
-      '<p>You can also import a collection from Sync Pairs Tracker. Local edits stay in this browser. Use Menu → Import / Export → Export backup CSV to back them up.</p>'+
+    openEditor('<h2>Start a roster</h2><p>All '+label+' are currently available. Keep all or start empty. Existing teams stay intact.</p>'+
+      '<p>Import from Sync Pairs Tracker in Menu → Import / Export.</p>'+
       '<div class="savedActions"><button id="keepRoster">Keep all</button><button id="emptyRoster">Start empty</button></div>')
     function start(empty){
       if(!checkpoint('starting a roster'))return
@@ -52,7 +52,7 @@ function manageRoster(egg,adding=false,query='',depth=0){
     }).sort((a,b)=>a.name.localeCompare(b.name))
     $('#rosterCount').textContent=(adding?'Available to add':'Owned')+' · '+rows.length
     list.replaceChildren()
-    if(!rows.length)list.textContent=input.value?'No matches.':adding?'All '+label+' are in your roster.':'No '+label+' yet.'
+    if(!rows.length)list.textContent=input.value?'No matching pairs.':adding?'All '+label+' are in your roster.':'No '+label+' yet.'
     const more=document.createElement('button')
     more.textContent='Show more'
     let offset=0

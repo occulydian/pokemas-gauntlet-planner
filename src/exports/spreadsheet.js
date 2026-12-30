@@ -71,17 +71,17 @@ function streakWorkbook(entry,player){
     first+=depth+3
   }
   const total=bands.flatMap(b=>b.counts.map(count=>count('>0'))).join('+')
-  const snapshot='   ·   At export: '+done+' cleared, '+(entry.teams.length-done)+' planned'
+  const snapshot='   ·   At export: '+done+' completed, '+(entry.teams.length-done)+' planned'
   row(34,[[entry.gauntletTitle,heading,5],
     [entry.teams.length+' total'+snapshot,style(navy,white,'center',true,12),5,null,'('+total+')&" total'+snapshot+'"'],
     [player?'Trainer   ·   '+player:'Legendary Gauntlet',byline,5]])
   const legend=style('EDF5F4',navy)
-  row(21,[['Green = cleared     ·     No fill = planned     ·     Notes on Video or Grids',legend,5],
+  row(21,[['Green = completed     ·     No fill = planned     ·     Notes on Video or Grids',legend,5],
     ['5+2 = move level 5 with Superawakening 2     ·     EX R = EX Role unlocked',legend,5],
     ['Counts by size include all teams. Copy formatting to change status.',legend,5]])
 
   for(const {blocks,counts} of bands){
-    row(27,blocks.map(({boss,done},i)=>[boss+'     ·     '+done+' cleared at export',style(colors[i],white,'center',true,13),5]))
+    row(27,blocks.map(({boss,done},i)=>[boss+'     ·     '+done+' completed at export',style(colors[i],white,'center',true,13),5]))
     row(22,blocks.map(({teams,sizes},i)=>{
       const labels=[' total   ·   ',' solo   ·   ',' duo   ·   ',' trio']
       const values=[teams.length,...sizes]

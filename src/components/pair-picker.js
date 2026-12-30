@@ -1,7 +1,7 @@
 function picker(t,j,onPick){
   const libraryPicker=!!onPick||t===savedDraft
-  if(!onPick&&t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
-  openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2><div class="pickerBody"><input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div></div>')
+  if(!onPick&&t.boss==='Unassigned')return notify('Assign an arena in Edit team first.')
+  openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2><div class="pickerBody"><input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokémon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All sources</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div></div>')
   if(!onPick&&t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
     $('.pickerBody').insertAdjacentHTML('afterbegin','<button class="destructive" id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
@@ -23,7 +23,8 @@ function picker(t,j,onPick){
   const selects=[$('#pickRole'),$('#pickType'),$('#pickUsage'),$('#pickSource')]
   for(const select of selects){
     const previous=state.pickerFilters?.[select.id]
-    if(previous&&Array.from(select.options).some(option=>option.value===previous))select.value=previous
+    if(previous==='unallocated')select.value='available'
+    else if(previous&&Array.from(select.options).some(option=>option.value===previous))select.value=previous
     select.onchange=()=>{
       state.pickerFilters=Object.fromEntries(selects.map(item=>[item.id,item.value]))
       save()
@@ -36,7 +37,7 @@ function picker(t,j,onPick){
     const usage=$('#pickUsage').value
     const source=$('#pickSource').value
     const matches=available.filter(x=>(!source||Boolean(x.species)===(source==='egg'))&&
-      matchesUsage(libraryPicker?allocations.get(allocationId(x)):statusFor(x),usage)&&matchesPair(x,role,type,terms))
+      (usage!=='available'||isOwned(x))&&matchesUsage(libraryPicker?allocations.get(allocationId(x)):statusFor(x),usage)&&matchesPair(x,role,type,terms))
     matches.sort(pickOrder)
     function choice(x){
       const status=statusFor(x)

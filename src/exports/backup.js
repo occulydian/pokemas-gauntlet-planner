@@ -205,9 +205,9 @@ async function restore(event){
       for(const [boss,draft] of Object.entries(plan.drafts))drafts[boss]=readTeam(draft,new Set())
     }
     const message=migration?
-      'Replace both rosters, battles, Saved Teams, rotation and target order'+(plan.preferences?', including team sorting and hidden entries':'')+'? This CSV contains '+teams.length+' battles and '+library.length+' saved teams.':
+      'Replace both rosters, active teams, Saved Teams, rotation and target order'+(plan.preferences?', including team sorting and hidden entries':'')+'? This CSV contains '+teams.length+' active teams and '+library.length+' saved teams.':
       full?
-      'Replace both rosters, battles and Saved Teams? Settings will stay unchanged. This CSV contains '+teams.length+' battles and '+library.length+' saved teams.':
+      'Replace both rosters, active teams and Saved Teams? Settings will stay unchanged. This CSV contains '+teams.length+' active teams and '+library.length+' saved teams.':
       'Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
     const warning=[...teams,...library,...Object.values(drafts)].some(exceedsTeamLimits)?
       ' Some fields exceed current limits. Restore their full contents?':''
@@ -234,6 +234,6 @@ async function restore(event){
     localStorage.removeItem(recoveryKey('undo'))
     if(full)addMissing(state.extraCards)
     setup();switchTab(tab)
-    confirmationNotice(migration?'CSV restored, including rotation and target order.':full?'CSV restored. Both rosters, battles and Saved Teams were loaded. Settings were kept.':'Plan restored.')
+    confirmationNotice(migration?'CSV restored, including rotation and target order.':full?'CSV restored. Both rosters, active teams and Saved Teams were loaded. Settings were kept.':'Plan restored.')
   }catch{notify('Could not restore. Choose an original full CSV backup or a legacy plan JSON with its matching roster. Older CSV reports cannot be restored.')}
 }

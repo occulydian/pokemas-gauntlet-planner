@@ -1,0 +1,39 @@
+/* Keep action colors independent of the containing card or dialog. */
+:root{--action:#176249;--action-hover:#104d39;--control-height:44px}
+button:is(.primary,.positive),.teamActions button.positive{
+  background:var(--action);border-color:transparent;color:white
+}
+button:is(.primary,.positive):enabled:hover,.teamActions button.positive:is(:hover,:focus-visible,:active){
+  background:var(--action-hover);color:white
+}
+button:is(.primary,.positive):disabled{
+  color:var(--muted);background:var(--soft);border-color:var(--line);cursor:default
+}
+#confirmation .orderActions{align-items:center;gap:8px}
+#confirmation .orderActions button{min-height:var(--control-height);margin:0}
+dialog article>h2:first-child{margin:0 0 12px;padding-right:44px}
+dialog :is(#close,#closeFiles){width:44px;height:44px;padding:0}
+:is(#tools,.pairFilters,.pairSort,.rosterTools,.teamSort,#sharedFilters,.pickerBody) :is(select,input[type=search]){
+  min-height:var(--control-height);padding-block:8px
+}
+:is(#duoOptions,#savedUsage,#teamOrder,#soloOptions):not([hidden]){
+  display:flex;flex-wrap:wrap;align-items:center;gap:14px;flex-basis:100%
+}
+:is(#duoOptions,#savedUsage,#teamOrder,#soloOptions,#sharedFilters) .markUsed{
+  min-height:34px;font-size:14px;justify-content:flex-start;margin:0
+}
+.markUsed input{margin:0;width:19px;height:19px;accent-color:#257346;flex:none}
+@media(max-width:700px){
+  :is(#duoOptions,#savedUsage,#teamOrder,#soloOptions):not([hidden]){
+    flex-direction:column;align-items:flex-start;gap:2px
+  }
+  #teamOrder .teamSort{width:100%}
+  :is(#tools,.pickerBody,#sharedFilters) :is(select,input[type=search]){font-size:16px}
+}
+.streakHelp{font-size:13px;margin-top:8px}
+.streakHelp summary{cursor:pointer;color:var(--link)}
+#list>p,.duoEmpty,#savedChoices>p,#choices>p{
+  grid-column:1/-1;color:var(--muted);font-size:14px;line-height:1.45;margin:8px 0
+}
+.battle>.links{grid-template-columns:repeat(2,minmax(0,80px)) max-content}
+.battle>.links .markUsed{font-size:12px}

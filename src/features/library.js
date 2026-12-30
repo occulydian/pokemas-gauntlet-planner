@@ -131,7 +131,7 @@ function saveToLibrary(t,existing=false,source="editor"){
 function loadBlocker(t,except,taken=assignments(except)){
   if((except??t).boss==='Unassigned')return 'Choose an arena in Teams first.'
   const reasons=[],planned=[],used=[],missing=[]
-  if(!except&&!state.rotation.includes(t.boss))reasons.push('Outside current rotation. Use the arena dropdowns in Teams to add this battle.')
+  if(!except&&!state.rotation.includes(t.boss))reasons.push('Outside current rotation. Use the arena dropdowns in Teams to add this arena.')
   const local=new Set()
   for(const key of t.keys.filter(Boolean)){
     const x=byKey.get(key)
@@ -152,7 +152,7 @@ function loadBlocker(t,except,taken=assignments(except)){
 async function loadTeam(t,into){
   if(loadBlocker(t,into))return
   if(into&&(into.keys.some(Boolean)||into.note||into.Grids||into.Reference||into.status===2)&&
-    !await ask('Replace this battle, links and notes with the saved team? It will be marked Planned.','Replace'))return
+    !await ask('Replace this team, links and notes with the saved team? It will be marked Planned.','Replace'))return
   const copy=structuredClone(t)
   compactTargets(copy)
   delete copy.title

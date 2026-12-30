@@ -23,7 +23,6 @@ function resetSharedFilters(){
 }
 function showShared(){
   const loaded=sharedRows.length>0
-  $('#sharedImport').textContent=loaded?'Replace streak (.xlsx)':'Import streak (.xlsx)'
   $('#sharedClear').hidden=$('#sharedFilters').hidden=!loaded
   const arena=$('#sharedArena').value,done=$('#sharedDone').checked
   const terms=communityText($('#sharedSearch').value).trim().split(/\s+/).filter(Boolean)
@@ -38,9 +37,9 @@ function showShared(){
     applyTargetOrder(team)
     return team
   })
-  $('#heading').innerHTML='<h2>Shared Teams</h2><small role="status">'+(loaded?rows.length+' of '+sharedRows.length+' battles':'Read only')+'</small>'
+  $('#heading').innerHTML='<h2>Shared Teams</h2><small role="status">'+(loaded?rows.length+' of '+sharedRows.length+' teams':'Read only')+'</small>'
   const list=$('#list')
-  list.innerHTML=rows.length?'':(loaded?'<p>No matching battles.</p>':'')
+  list.innerHTML=rows.length?'':(loaded?'<p>No matching teams.</p>':'')
   const bind=foldControls(list,'shared')
   const taken=assignments()
   mountSavedRows(list,rows,(card,t)=>{
@@ -51,8 +50,8 @@ function showShared(){
       body.innerHTML='<small class="sharedStatus">'+statusLabel(t)+'</small>'+savedUnits(t,true)+
         savedLinks(t,links)+
         (blocked?'<small>'+esc(blocked)+'</small>':'')+
-        '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>Add to teams</button>'+
-        '<button class="keepShared">Save</button></div>'
+        '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>Add to plan</button>'+
+        '<button class="keepShared positive">Save team</button></div>'
       body.querySelector('.applySaved').onclick=()=>loadTeam({...t,title:savedSummary(t)})
       body.querySelector('.keepShared').onclick=()=>saveToLibrary(t)
     })

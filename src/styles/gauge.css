@@ -25,4 +25,3 @@
 #gToggles{display:flex;flex-wrap:wrap;gap:0 20px;margin:10px 0;padding:0 12px;background:var(--soft);color:var(--text);border:1px solid var(--line);border-radius:10px}
 #gToggles label{cursor:pointer}
 #gControls{display:flex;gap:4px 16px;flex-wrap:wrap;justify-content:space-between;margin-top:10px}
-#gPlay{color:#153533;background:#ffcf62}

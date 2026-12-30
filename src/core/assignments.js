@@ -1,4 +1,4 @@
-const usageOptions='<option value="">All pairs</option><option value="used">Used</option><option value="unused">Unused</option><option value="allocated">Allocated</option><option value="unallocated">Unallocated</option>'
+const usageOptions='<option value="">All pairs</option><option value="available">Available</option><option value="planned">Planned</option><option value="used">Used</option>'
 // Keep variant keys for portraits, ownership and exports. A streak spends the whole Eggmon family.
 function allocationId(x){
   return x?.family?'egg-family:'+x.family:x?.id
@@ -15,9 +15,5 @@ function assignments(except){
   return result
 }
 function matchesUsage(status,filter){
-  if(filter==='allocated')return Boolean(status)
-  if(filter==='unallocated')return !status
-  if(filter==='used')return status==='Used'
-  if(filter==='unused')return status!=='Used'
-  return true
+  return !filter||(status||'Available').toLowerCase()===filter
 }

@@ -30,7 +30,7 @@ function switchTab(i){
     else if(next!==tab)switchTab(next)
   })
   $('#search').value=''
-  $('#search').placeholder=['Search trainers or Pokemon','Search Eggmons','','','Search for pairs'][i]||''
+  $('#search').placeholder=['Search trainers or Pokémon','Search Eggmons','','','Search for pairs'][i]||''
   $('#autoArena')?.remove()
   $('#autoRatingFilter')?.remove()
   if(i===10){

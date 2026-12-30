@@ -1,5 +1,5 @@
 async function resetGauntlet(){
-  const warning='Are you sure you want to reset this streak? This removes planned, completed and unfinished teams across every arena. It also unhides all solos, saved teams and duos. Unfinished teams cannot be recovered. Your rosters, saved teams, shared teams and settings will stay intact.'
+  const warning='Reset this streak? This removes all active teams and unhides solos, duos and saved teams. Drafts cannot be recovered. Your rosters, saved teams, shared teams and settings stay intact.'
   if(!await ask(warning,'Reset streak',true))return
   const rotation=$('#resetRotation').checked?Array(3).fill('Unassigned'):state.rotation
   const hasDraft=Object.values(newTeams).some(t=>t.keys.some(Boolean)||hasTeamDetails(t))

@@ -97,7 +97,7 @@ let historyRequest=0
 async function showHistory(){
   const request=++historyRequest
   const list=$('#list')
-  $('#heading').innerHTML='<h2>History</h2><button id="historyImport">Import streak (.xlsx)</button><input id="historyFile" type="file" accept=".xlsx" hidden>'
+  $('#heading').innerHTML='<h2>History</h2><button id="historyImport" class="positive">Import to history (.xlsx)</button><input id="historyFile" type="file" accept=".xlsx" hidden>'
   $('#historyImport').onclick=()=>$('#historyFile').click()
   $('#historyFile').onchange=importHistory
   list.textContent='Loading history…'
@@ -111,7 +111,7 @@ async function showHistory(){
   entries.sort((a,b)=>b.updated-a.updated)
   if(!entries.length){
     rememberStreak(null)
-    list.innerHTML='<p id="archivePanel">Name a gauntlet in Teams and choose Save to history, or save it when resetting your streak. History stays on this device.</p>'
+    list.innerHTML='<p id="archivePanel">No saved streaks yet. Use Save to history in Teams or import a streak here.</p>'
     return
   }
   const entry=entries.find(e=>e.id===selectedStreak)||entries[0]
@@ -119,7 +119,7 @@ async function showHistory(){
   const rows=entry.teams,done=rows.filter(t=>t.status===2).length
   const arenas=[...new Set([...entry.rotation.filter(b=>b!=='Unassigned'),...rows.map(t=>t.boss)])]
   list.innerHTML='<section id="archivePanel"><select id="historyChoice" aria-label="Gauntlet history"></select>'+
-    '<p>'+esc(arenas.join(' · '))+'</p><b>'+done+' cleared · '+(rows.length-done)+' uncleared · '+rows.length+' total</b>'+
+    '<p>'+esc(arenas.join(' · '))+'</p><b>'+done+' completed · '+(rows.length-done)+' planned · '+rows.length+' total</b>'+
     '<div class="line"><button id="historyExport">Share streak (.xlsx)</button><button class="destructive" id="historyDelete">Delete from history</button></div>'+
     '<input type="search" id="archiveSearch" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon in this gauntlet"></section>'
   const select=$('#historyChoice')
@@ -151,7 +151,7 @@ async function showHistory(){
       const cleared=t.status===2
       card.className='team savedCard'+(cleared?' clearedArchive':'')
       list.append(card)
-      const status=cleared?'Cleared':'Uncleared'
+      const status=statusLabel(t)
       foldTeam(bind,card,t,body=>{
         const links=linkNames.filter(k=>t[k]).map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+teamLinkLabel(t,k)+' ↗</a>').join('')
         body.innerHTML=savedUnits(t,true)+savedLinks(t,links)

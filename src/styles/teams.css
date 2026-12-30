@@ -34,8 +34,8 @@
 :is(.teamCard,.savedCard) .slots{grid-auto-rows:110px}
 :is(.teamCard,.savedCard) .slotBox .face{width:100%}
 .teamCard .run{gap:2px}
-.teamCard .run .saveTeam{flex:none;padding-right:7.5px}
-.teamCard .run .edit{margin-right:-7px;padding-inline:3px 6px}
+.teamCard .run .saveTeam{flex:none;padding-inline:7px}
+.teamCard .run .edit{padding-inline:3px}
 .teamCard .run strong{padding-left:3px}
 .links{padding:2px 0}
 .links>*{font-size:12px;min-width:0;text-align:center;min-height:36px;line-height:24px}

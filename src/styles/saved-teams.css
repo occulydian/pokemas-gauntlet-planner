@@ -43,7 +43,7 @@
 .team.savedCard.myTeam{border-radius:10px;margin:0;padding:0 10px}
 .myTeam .run .teamToggle{min-width:0}
 .myTeam .clearArena::before{display:none}
-.myTeam .links .applySaved{min-height:44px;background:transparent}
+.myTeam .links .applySaved{min-height:44px}
 .myTeam .applySaved:disabled{opacity:.5;cursor:default}
 .sharedStatus{margin-right:auto}
 .savedCard .savedActions{gap:6px;padding:6px 0;flex-wrap:wrap}

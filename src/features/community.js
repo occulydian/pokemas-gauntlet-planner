@@ -187,7 +187,7 @@ function communityPairBlocker(clear,taken){
   const [a,b]=clear.units.map(u=>byKey.get(u.key))
   if(!a||!b||allocationId(a)===allocationId(b))return 'Pair match needs review'
   if(!isOwned(a)||!isOwned(b))return 'Outside roster'
-  if(taken.has(allocationId(a))||taken.has(allocationId(b)))return 'Already allocated'
+  if(taken.has(allocationId(a))||taken.has(allocationId(b)))return 'Already assigned'
   return ''
 }
 function communityBlocker(clear,taken){
@@ -431,7 +431,7 @@ function showCommunity(keep=0){
   list.replaceChildren()
   if(!matches.length&&communityRows)list.innerHTML='<p class="duoEmpty">'+
     (!rotation.length&&scope==='rotation'?'Select arenas in Teams or choose All arenas.':
-      candidates.length?'No available duos. Matching pairs are outside your roster, already allocated or need review.':
+      candidates.length?'No available duos. Matching pairs are outside your roster, already assigned or need review.':
       'No matching duos. Try another pair or change the filters.')+'</p>'
   if(matches.length&&!rotation.length)list.innerHTML='<small class="duoEmpty">Select arenas in Teams to add clears to your plan.</small>'
   const duoOptions=$('#duoOptions')
@@ -513,7 +513,7 @@ function showCommunity(keep=0){
             return '<button type="button" data-version="'+i+'">'+label+'<small>By '+esc(v.credit)+
               (v.unverified?' · Unverified':'')+'</small></button>'
           }).join('')+'</details>':'')+
-        '<div class="clearActions"><button class="saveDuo" aria-haspopup="dialog">Save</button>'+
+        '<div class="clearActions"><button class="saveDuo positive" aria-haspopup="dialog">Save team</button>'+
         '<button '+(block?'disabled':'class="primary"')+'>'+esc(block||'Add to plan')+'</button></div>'
       details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
         group.selected=Number(button.dataset.version)

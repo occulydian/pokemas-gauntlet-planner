@@ -56,7 +56,7 @@ function displaySaved(container,search,into){
   const controls=into?container:$('#savedUsage')
   const depth=controls.querySelector('.foldControl')?.dataset.filter===filter?
     container.querySelectorAll('.savedCard').length:0
-  container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
+  container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>No saved teams yet. Choose Save from plan or create a team here.</p>')
   hidden.mount()
   if(!into)controls.querySelector('.foldControl')?.remove()
   const bind=foldControls(controls,into?'load':'saved')
@@ -77,7 +77,7 @@ function displaySaved(container,search,into){
       el.querySelector('.hideSaved').onclick=()=>hidden.hide(savedId(t))
       el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
       el.querySelector('.deleteSaved').onclick=async()=>{
-        if(!await ask('Delete “'+t.title+'” from Saved Teams? Active battles will stay unchanged.','Delete'))return
+        if(!await ask('Delete “'+t.title+'” from Saved Teams? Active teams will stay unchanged.','Delete'))return
         const index=state.library.indexOf(t)
         if(index<0)return
         const identity=teamIdentity(t)

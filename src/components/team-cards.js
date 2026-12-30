@@ -141,7 +141,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
 function savedCard(t,into,taken){
   const blocked=loadBlocker(t,into,taken)
   const warning=blocked?'<small>'+esc(blocked)+'</small>':''
-  const apply='<button class="applySaved" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'
+  const apply='<button class="applySaved positive" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'
   if(into){
     const links=linkNames.filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' ')
     return savedUnits(t)+savedLinks(t,links)+warning+apply

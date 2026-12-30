@@ -1,6 +1,6 @@
 #runStats{background:var(--surface);border:1px solid var(--line);padding:14px;border-radius:14px;margin-bottom:14px;font-size:14px}
 #runStats[hidden]{display:none}
-.metrics{display:grid;width:100%;min-height:44px;padding:0;border:0;grid-template-columns:repeat(5,1fr) 20px;align-items:center;text-align:center;gap:4px}
+.metrics{display:grid;width:100%;min-height:44px;padding:0;border:0;grid-template-columns:minmax(max-content,1fr) minmax(max-content,1.25fr) repeat(3,minmax(max-content,1fr)) 16px;align-items:center;text-align:center;gap:4px}
 .metrics::after{content:"";justify-self:center;width:8px;height:8px;border:solid var(--link);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
 .metrics[aria-expanded=true]::after{transform:rotate(225deg) translate(-2px,-2px)}
 .metrics b{display:block;color:var(--link);font-size:21px}
@@ -15,12 +15,12 @@
 .teamActions summary::after{content:'▾';margin-left:4px}
 .teamActions details[open] summary{background:var(--hover);border-color:var(--link)}
 .teamActions summary,.teamActions #resetGauntlet{display:flex;align-items:center;justify-content:center;min-height:44px;height:100%;padding:6px 2px;font-size:13px;text-align:center}
-.teamActions details>div{position:absolute;top:calc(100% + 4px);left:0;z-index:30;display:grid;gap:0;padding:5px;width:max-content;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px #0002}
+.teamActions details>div{position:absolute;top:calc(100% + 4px);left:0;z-index:30;display:grid;gap:0;padding:5px;width:max-content;max-width:58vw;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px #0002}
 .teamActions details button{min-height:44px;text-align:left;border:0;border-radius:0;background:transparent}
 .teamActions details button:is(:hover,:focus-visible,:active){background:var(--hover)}
 .recovery button{font-size:13px;padding:8px}
 .missing{color:var(--danger)}
-@media(max-width:520px){#runStats{padding:10px}.metrics small{font-size:11px}.metrics b{font-size:18px}}
+@media(max-width:520px){#runStats{padding:10px}.metrics small{font-size:11px}.metrics{gap:2px}.metrics b{font-size:18px}}
 .linkField{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:5px;margin:14px 0}
 .linkField label{margin:0}
 .linkField input,.linkField small{grid-column:1/-1;min-width:0;box-sizing:border-box}

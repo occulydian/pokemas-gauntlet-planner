@@ -31,7 +31,7 @@ async function streakImage(columns,part,pages,valid,groups){
     ctx.fillText(text,x,y,width)
   }
   const all=groups.flatMap(c=>c.teams)
-  const counts=list=>list.filter(t=>t.status===2).length+' cleared · '+list.length+' total'
+  const counts=list=>list.filter(t=>t.status===2).length+' completed · '+list.length+' total'
   label('Legendary Gauntlet'+(state.playerName?' — '+state.playerName:''),center,51,41,width-32)
   label(counts(all)+(pages>1?' · Page '+(part+1)+'/'+pages:''),center,94,28,width-24)
   const images=new Map()

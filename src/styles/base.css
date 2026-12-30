@@ -14,8 +14,6 @@ header{background:#103735;color:white}
 button,input,select{font:inherit;font-size:14px;color:inherit;padding:11px 15px;background:var(--surface);border:1px solid var(--line);border-radius:9px;min-width:0}
 button,select{cursor:pointer}button{font-weight:650}
 button:hover,.card:hover{border-color:#168471;background:var(--hover)}
-#importBtn,.primary{background:#ffcf62;color:#153533;border-color:transparent}
-#importBtn:hover,.primary:hover{background:#ffdb86}
 #hero{margin:25px 0 10px;border-radius:18px;background:#155651;color:white;position:relative;overflow:hidden}
 
 #hero div{padding:20px 22px}

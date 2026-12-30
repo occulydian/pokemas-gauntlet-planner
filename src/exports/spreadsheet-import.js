@@ -174,7 +174,7 @@ async function readStreak(file){
     const row=data[i]
     if(data[i+2]?.A?.value==='Target 1'){
       current=columns.map(cols=>{
-        const boss=row[cols[0]]?.value.replace(/\s+(?:\d+\s*\/\s*\d+|·\s*\d+ cleared at export)$/,'')||''
+        const boss=row[cols[0]]?.value.replace(/\s+(?:\d+\s*\/\s*\d+|·\s*\d+ (?:cleared|completed) at export)$/,'')||''
         if(!boss)return ''
         streakCheck((bosses.includes(boss)||boss==='Unassigned')&&!arenas.includes(boss),'Check the arena name at '+row[cols[0]].address+'.')
         arenas.push(boss)
@@ -194,7 +194,7 @@ async function readStreak(file){
       const color=pairs[0].color||''
       const [r,g,b]=color.match(/../g)?.map(v=>parseInt(v,16))||[]
       const green=color!=='unsupported'&&g>r&&g>b
-      streakCheck(green||!color||color==='FFFFFF',pairs[0].address+' needs a green fill for cleared or no fill for planned.')
+      streakCheck(green||!color||color==='FFFFFF',pairs[0].address+' needs a green fill for completed or no fill for planned.')
       const t={boss,targets:[1,2,3],members:{},status:green?2:1,Grids:readLink(cells[3]),Reference:readLink(cells[4]),
         note:[...cols].map(col=>notes.get(col+row.number)).filter(Boolean).join('\n')}
       t.keys=cells.slice(0,3).map(c=>c?.value?member(c,t):null)
@@ -217,7 +217,7 @@ async function importStreak(event){
   try{
     const {teams,rotation,gauntletTitle}=await readStreak(file)
     const count=teams.filter(t=>t.status===2).length
-    if(!await ask('Replace your active streak and drafts with '+count+' cleared and '+(teams.length-count)+' planned teams? Your roster, Saved Teams and History will stay unchanged.','Import streak'))return
+    if(!await ask('Replace your active streak and drafts with '+count+' completed and '+(teams.length-count)+' planned teams? Your roster, Saved Teams and History will stay unchanged.','Replace active streak'))return
     const next={...state,teams,rotation,gauntletTitle,archiveId:null,teamSort:'added',completedLast:false,reverseTeams:false}
     if(!restorePlan(next,'streak import'))return
     state=next

@@ -1,5 +1,6 @@
 """Exercise generated Pages routes without a live feed or personal data."""
 from pathlib import Path
+from zipfile import ZipFile
 from shutil import which
 from tempfile import TemporaryDirectory
 
@@ -41,9 +42,22 @@ def exercise(browser, route, width, directory):
     }""")
     page.reload()
     assert page.evaluate("state.teams.length") == 3
+    page.evaluate("switchTab(0)")
+    assert page.locator("#usage option").all_text_contents() == ["All pairs", "Available", "Planned", "Used"]
+    for usage, count in [("planned", 1), ("used", 2), ("available", 48)]:
+        page.select_option("#usage", usage)
+        assert page.locator("#list .card").count() == count
+        if usage == "available":
+            assert not page.locator("#list .usedPair, #list .plannedPair").count()
+    page.select_option("#usage", "")
     for tab in [0, 1, 2, 4, 5, 8, 3]:
         page.evaluate("id => switchTab(id)", tab)
         assert page.evaluate("tab") == tab
+    assert page.locator(".markUsed:has(input)").filter(has_text="Completed").count()
+    assert page.is_visible(".streakHelp summary")
+    assert not page.is_visible(".streakHelp p:first-of-type")
+    assert page.evaluate("""() => [...document.querySelectorAll('.metrics span,.battle .markUsed')]
+        .every(el=>el.scrollWidth<=el.clientWidth+1)""")
     page.click("#mainMenu summary")
     page.click("#openFiles")
     assert page.evaluate("filesDialog.scrollWidth <= filesDialog.clientWidth")
@@ -86,6 +100,28 @@ def exercise(browser, route, width, directory):
         page.click("#shareStreak")
     xlsx = Path(directory) / "streak.xlsx"
     workbook.value.save_as(xlsx)
+    legacy = Path(directory) / "previous-streak.xlsx"
+    with ZipFile(xlsx) as source, ZipFile(legacy, "w") as previous:
+        for item in source.infolist():
+            data = source.read(item)
+            if item.filename.endswith(".xml"):
+                data = data.replace(b" completed at export", b" cleared at export")
+            previous.writestr(item, data)
+    active_plan = page.evaluate("JSON.stringify(state.teams)")
+    page.evaluate("switchTab(4)")
+    page.click("#viewShared")
+    assert page.eval_on_selector("#sharedImport", "el=>getComputedStyle(el).backgroundColor") == "rgb(23, 98, 73)"
+    assert page.inner_text("#sharedImport") == "Open shared streak (.xlsx)"
+    page.set_input_files("#sharedFile", legacy)
+    page.wait_for_function("sharedRows.length===3")
+    assert page.evaluate("JSON.stringify(state.teams)") == active_plan
+    page.click("#myTeams")
+    page.evaluate("switchTab(8)")
+    assert page.inner_text("#historyImport") == "Import to history (.xlsx)"
+    page.set_input_files("#historyFile", xlsx)
+    page.wait_for_selector("#historyExport")
+    assert page.evaluate("JSON.stringify(state.teams)") == active_plan
+    page.evaluate("switchTab(3)")
     # Save a different plan before importing so a no-op cannot pass the round trip.
     snapshot = """state.teams.map(t => ({
         boss:t.boss, keys:t.keys, targets:t.targets, members:t.members,
@@ -101,9 +137,13 @@ def exercise(browser, route, width, directory):
     page.reload()
     assert page.evaluate("state.teams.length") == 1
     menus.last.click()
+    assert page.inner_text("#importStreak") == "Replace active streak (.xlsx)"
+    assert page.eval_on_selector("#importStreak", "el=>el.getBoundingClientRect().right<=innerWidth")
     with page.expect_file_chooser() as chooser:
         page.click("#importStreak")
     chooser.value.set_files(xlsx)
+    page.wait_for_selector("#confirmation[open]")
+    assert page.inner_text("#acceptAction") == "Replace active streak"
     page.click("#acceptAction")
     page.wait_for_function("state.teamSort === 'added' && !document.querySelector('#confirmation').open")
     page.reload()

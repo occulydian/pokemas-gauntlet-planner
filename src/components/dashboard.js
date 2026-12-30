@@ -14,7 +14,7 @@ function dashboard(){
     const rows=runs.filter(t=>t.boss===name)
     return tag(name+' · '+rows.filter(t=>t.status===2).length+'/'+rows.length)
   })
-  const metrics=[['Planned',runs.length-cleared],['Cleared',cleared],['Solos',sizes[0]],['Duos',sizes[1]],['Trios',sizes[2]]]
+  const metrics=[['Planned',runs.length-cleared],['Completed',cleared],['Solos',sizes[0]],['Duos',sizes[1]],['Trios',sizes[2]]]
   $('#runStats').innerHTML='<button type="button" class="metrics" aria-controls="runDetails" title="Team details and backups">'+
     metrics.map(([k,n])=>'<span><b>'+n+'</b> <small>'+k+'</small></span>').join('')+'</button>'+
     '<div id="runDetails"></div>'
@@ -30,7 +30,7 @@ function dashboard(){
     save()
   }
   details.innerHTML=
-    '<h3 class="arenaHeading">Cleared / Total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
+    '<h3 class="arenaHeading">Completed / Total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
     '<table class="assignmentCounts" aria-label="Team assignments"><thead><tr><th></th><th scope="col">Available</th><th scope="col">Assigned</th></tr></thead><tbody>'+
     assignmentRow('Sync pairs',catalog.pairs)+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table>'+
     (state.roster?'':'<small>Sync pairs at base investment</small>')+
@@ -61,10 +61,12 @@ function recoveryControls(){
   const actions=
     '<div class="recovery teamActions">'+
       '<details><summary>Export</summary><div><button id="shareStreak">Share streak (.xlsx)</button><button id="streakPNG">Streak PNG</button></div></details>'+
-      '<details><summary>Restore</summary><div><button id="importStreak">Import streak (.xlsx)</button>'+restoreControls+'</div></details><button class="destructive" id="resetGauntlet">Reset streak</button>'
+      '<details><summary>Restore</summary><div><button class="positive" id="importStreak">Replace active streak (.xlsx)</button>'+restoreControls+'</div></details><button class="destructive" id="resetGauntlet">Reset streak</button>'
   $('#runDetails').insertAdjacentHTML('beforeend',actions+
-    '</div><small>Select Add team before leaving the page to keep a new team. Export a backup CSV from Menu → Import / Export. To share just your battles and their notes, use Share streak (.xlsx) in Teams. To edit a streak, keep the sheet tabs and headers. Copy formatting from a cleared or planned team to change status and text color together. The first occupied pair controls status. Keep the pair name and investment on separate lines.</small>')
-  if($('#restorePoint'))$('#restorePoint').onclick=()=>recover('backup')
+    '</div><small>Choose Add team to keep a draft before leaving Teams.</small>'+
+    '<details class="streakHelp"><summary>Spreadsheet and backup tips</summary>'+
+    '<p>Share streak (.xlsx) exports teams, links and notes. For a full backup, use Menu → Import / Export.</p>'+
+    '<p>Keep sheet tabs and headers. Put pair names and investments on separate lines. Copy the formatting of a completed or planned team to change its status. The first filled pair determines the status.</p></details>')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
   $('#shareStreak').onclick=()=>shareStreak()
   $('#importStreak').onclick=()=>$('#streakFile').click()

@@ -6,6 +6,7 @@ function ask(message,label,reset=false){
   $('#archiveOnReset').checked=!$('#archiveOption').hidden
   $('#resetRotation').checked=false
   $('#question').textContent=message
+  $('#acceptAction').classList.toggle('primary',!label.startsWith('Replace'))
   $('#acceptAction').textContent=label
   return new Promise(resolve=>{
     box.oncancel=()=>resolve(false)

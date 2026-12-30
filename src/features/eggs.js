@@ -38,7 +38,7 @@ function renderEggs(terms){
     const selected=matches.includes(saved)&&isOwned(saved)?saved:matches.find(x=>x.species===family&&isOwned(x))||matches.find(isOwned)||matches[0]
     list.append(eggCard(family,variants,selected,assigned))
   }
-  $('#heading').innerHTML='<h2>Egg Pokémon</h2><small>'+list.childElementCount+' results</small>'
+  $('#heading').innerHTML='<h2>Eggmons</h2><small>'+list.childElementCount+' results</small>'
   rosterButton(true)
   if(!list.childElementCount)list.textContent='No matches. Try a different search.'
 }

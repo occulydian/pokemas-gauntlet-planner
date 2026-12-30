@@ -174,7 +174,7 @@ function teams(){
   if(!$('#teamCount'))$('#heading').innerHTML='<h2>Teams</h2><small id="teamCount"></small>'
   titleInput.value=state.gauntletTitle||''
   archiveButton.disabled=writingStreak||!state.teams.some(t=>t.keys.some(Boolean))
-  $('#teamCount').textContent=done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total'
+  $('#teamCount').textContent=done+' completed · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total'
   $('#reverseTeams').setAttribute('aria-pressed',String(!!state.reverseTeams))
   $('#reverseTeams').textContent=state.reverseTeams?'↓':'↑'
   function updateOrder(){

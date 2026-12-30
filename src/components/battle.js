@@ -64,7 +64,7 @@ function battle(t,i){
   const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
   const names=collapsible?esc(savedSummary(t)):''
   const drag=collapsible&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
-  const used=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Used</label>'
+  const used=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Completed</label>'
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
     disclosureArrow+
@@ -72,13 +72,13 @@ function battle(t,i){
     creating?'<button class="teamToggle" aria-expanded="'+!compact+'">'+disclosureArrow+'<span>'+(library?'New saved team':'New team')+'</span></button>':'<strong>Draft</strong>'
   if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
   return start+'<div class="run">'+drag+heading+
-    (creating?'':'<button class="saveTeam" '+(populated?'':'disabled')+'>Save team</button>')+
+    (creating?'':'<button class="saveTeam positive" '+(populated?'':'disabled')+'>Save team</button>')+
     teamNoteButton(t)+
-    '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+names)+'">'+
+    '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit team '+names)+'">'+
     editIcon+'</button></div>'+
     (library?'<select id="savedArena" aria-label="Saved team arena">'+options([...bosses].sort(),t.boss)+'</select>':'')+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
     '<div class="links"><div class="battleTools">'+quickLinks(t)+'</div>'+
     (library?'':creating?'<button class="loadSaved">Load saved</button>':used)+'</div>'+
-    (creating?'<button class="saveTeam" '+(populated?'':'disabled')+'><span aria-hidden="true">＋</span> '+(library?'Save team':'Add team')+'</button>':'')+'</section>'
+    (creating?'<button class="saveTeam positive" '+(populated?'':'disabled')+'><span aria-hidden="true">＋</span> '+(library?'Save team':'Add team')+'</button>':'')+'</section>'
 }

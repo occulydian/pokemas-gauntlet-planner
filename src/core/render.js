@@ -36,7 +36,7 @@ function render(){
     return matchesPair(x,role,type,terms)
   })
   if(tab===0)rows.sort(rosterOrder)
-  $('#heading').innerHTML='<h2>'+[roster?'My roster':'All sync pairs','Egg Pokémon','Legendary Arenas'][tab]+'</h2><small>'+rows.length+(rows.length===1?' result':' results')+'</small>'
+  $('#heading').innerHTML='<h2>'+[roster?'My roster':'All sync pairs','Eggmons','Legendary Arenas'][tab]+'</h2><small>'+rows.length+(rows.length===1?' result':' results')+'</small>'
   if(tab===0)rosterButton()
   function card(x){
     if(x.bars)return '<button class="card"><small>Weakness by bar</small><b>'+esc(x.name)+'</b><span class="line"><span>'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span>↗</span></button>'
@@ -47,7 +47,7 @@ function render(){
   const unfiltered=tab===0&&!$('#search').value&&!role&&!type&&!usage
   const depth=unfiltered?Number(history.state?.rosterDepth||savedView?.depth)||0:0
   stopRoster=pairList(list,rows,card,(b,x)=>b.onclick=()=>details(x),{
-    depth,all:tab!==0,empty:'No matches. Try a different search.',
+    depth,all:tab!==0,empty:'No matching pairs.',
     onAppend:unfiltered?offset=>{
       try{history.replaceState({...history.state,rosterDepth:offset},'')}catch{ /* Optional scroll restoration. */ }
     }:null
