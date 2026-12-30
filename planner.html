@@ -140,6 +140,15 @@ button.destructive:hover{background:color-mix(in srgb,var(--danger) 10%,var(--su
 nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 #tools{gap:6px}#search{flex-basis:100%}#role{flex:1}
 }
+.egg{align-items:flex-start;gap:14px}
+.egg .line{margin:0;min-height:34px;display:grid;grid-template-columns:minmax(46px,1fr) minmax(0,max-content) minmax(46px,1fr);gap:6px}
+.egg .line b{text-align:center}
+.egg .swap{justify-self:end;min-width:0;overflow-wrap:anywhere}
+.egg .swap{color:var(--link);padding:6px 10px;font-size:13px}
+.roles{display:flex;background:var(--inset);border-radius:9px;padding:3px;width:100%}
+.roles button{flex:1;border:0;background:none;color:var(--muted);padding:8px 2px;font-size:13px}
+.roles [aria-pressed=true]{background:#15665c;color:white;border-radius:7px}
+.roles button:hover:not([aria-pressed=true]){background:var(--line)}
 .face{width:46px;height:46px;object-fit:contain;flex:none;border-radius:10px}
 .initials{display:inline-grid;place-items:center;background:var(--soft);color:var(--link)}
 .card:has(>.face){display:grid;grid-template-columns:54px 1fr;gap:4px}
@@ -534,7 +543,7 @@ dialog,textarea{background:var(--surface)}
 .imports #allRoster{grid-column:1/-1}
 @media(max-width:370px){.imports{grid-template-columns:1fr}}
 .imports>*{width:100%;min-width:0;min-height:44px;margin:0;padding:8px;font-size:14px;align-self:stretch}
-#choices button.notOwned{color:var(--muted);background:var(--soft);filter:grayscale(1);opacity:.52;cursor:default;-webkit-text-fill-color:currentColor}
+.roles button:disabled,#choices button.notOwned{color:var(--muted);background:var(--soft);filter:grayscale(1);opacity:.52;cursor:default;-webkit-text-fill-color:currentColor}
 @media(max-width:680px){.imports{width:100%}.imports select{font-size:16px}}
 .imports select,.imports #allRoster{color:var(--text);background:var(--surface)}
 .assignmentCounts{width:100%;max-width:520px;margin:14px 0;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -1527,34 +1536,49 @@ for(const egg of catalog.eggs){
   if(!eggGroups.has(egg.family))eggGroups.set(egg.family,[])
   eggGroups.get(egg.family).push(egg)
 }
+const eggChoice=new Map()
+function eggCard(family,variants,selected){
+  const card=document.createElement('section')
+  card.className='card egg'
+  function show(x){
+    const roles=variants.filter(v=>v.species===x.species)
+    const others=variants.filter(v=>v.species!==x.species&&isOwned(v))
+    const alternate=others.find(v=>v.role===x.role)||others[0]
+    const toggle=alternate?'<button class="swap" aria-label="Switch to '+esc(alternate.species)+'">⇄ '+esc(alternate.species)+'</button>':''
+    const controls=
+      '<div class="roles" role="group" aria-label="'+esc(x.species)+' role">'+roles.map(v=>
+      '<button '+(isOwned(v)?'':'disabled ')+'aria-pressed="'+(v===x&&isOwned(v))+'">'+esc(v.role)+'</button>').join('')+'</div>'
+    card.innerHTML='<div class="line">'+portrait(x)+'<b>'+esc(x.species)+'</b>'+toggle+'</div>'+controls
+    function choose(next,focus){
+      eggChoice.set(family,next)
+      show(next)
+      card.querySelector(focus).focus({preventScroll:true})
+    }
+    if(alternate)card.querySelector('.swap').onclick=()=>choose(alternate,'.swap')
+    card.querySelectorAll('.roles button').forEach((btn,i)=>{
+      btn.onclick=()=>choose(roles[i],'.roles [aria-pressed=true]')
+    })
+  }
+  show(selected)
+  return card
+}
 function renderEggs(terms){
   const list=$('#list')
   list.replaceChildren()
-  const cards=[]
-  for(const variants of eggGroups.values()){
-    // Linked evolutions share an ownership ID. Keep independently owned forms separate.
-    const groups=new Map()
-    for(const x of variants.filter(isOwned)){
-      const names=variants.filter(v=>v.id===x.id).map(v=>v.species)
-      const name=names.join(' / ')
-      if(!groups.has(name))groups.set(name,{name,x,roles:new Set()})
-      groups.get(name).roles.add(x.role)
-    }
-    for(const entry of groups.values()){
-      const hay=[entry.name,...entry.x.forms].join(' ').toLowerCase()
-      if(terms.every(t=>hay.includes(t)))cards.push(entry)
-    }
+  for(const [family,variants] of [...eggGroups].sort(([a],[b])=>a.localeCompare(b))){
+    variants.sort((a,b)=>['Support','Tech','Strike'].indexOf(a.role)-['Support','Tech','Strike'].indexOf(b.role))
+    const matches=variants.filter(x=>{
+      const hay=[x.species,...x.forms].join(' ').toLowerCase()
+      return isOwned(x)&&terms.every(t=>hay.includes(t))
+    })
+    if(!matches.length)continue
+    const saved=eggChoice.get(family)
+    const selected=matches.includes(saved)?saved:matches.find(x=>x.species===family)||matches[0]
+    list.append(eggCard(family,variants,selected))
   }
-  for(const {name,x,roles} of cards.sort((a,b)=>a.name.localeCompare(b.name))){
-    const card=document.createElement('section')
-    card.className='card egg'
-    const labels=['Support','Tech','Strike'].filter(role=>roles.has(role))
-    card.innerHTML=portrait(x)+'<span><b>'+esc(name)+'</b><br><small>'+labels.join(' · ')+'</small></span>'
-    list.append(card)
-  }
-  $('#heading').innerHTML='<h2>Eggmons</h2><small>'+cards.length+(cards.length===1?' result':' results')+'</small>'
+  $('#heading').innerHTML='<h2>Eggmons</h2><small>'+list.childElementCount+(list.childElementCount===1?' result':' results')+'</small>'
   rosterButton(true)
-  if(!cards.length)list.innerHTML=terms.some(Boolean)?'<p>No matching Eggmons.</p>':'<p>No Eggmons yet. Choose Edit roster → Add Eggmon.</p>'
+  if(!list.childElementCount)list.innerHTML=terms.some(Boolean)?'<p>No matching Eggmons.</p>':'<p>No Eggmons yet. Choose Edit roster → Add Eggmon.</p>'
 }
 
 const openGauge=new URLSearchParams(location.search).get('test')==='gauge'
