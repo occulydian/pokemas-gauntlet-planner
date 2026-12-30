@@ -1,29 +1,44 @@
+const eggChoice=new Map()
+function eggCard(family,variants,selected){
+  const card=document.createElement('section')
+  card.className='card egg'
+  function show(x){
+    const roles=variants.filter(v=>v.species===x.species)
+    const others=variants.filter(v=>v.species!==x.species&&isOwned(v))
+    const alternate=others.find(v=>v.role===x.role)||others[0]
+    const toggle=alternate?'<button class="swap" aria-label="Switch to '+esc(alternate.species)+'">⇄ '+esc(alternate.species)+'</button>':''
+    const controls=
+      '<div class="roles" role="group" aria-label="'+esc(x.species)+' role">'+roles.map(v=>
+      '<button '+(isOwned(v)?'':'disabled ')+'aria-pressed="'+(v===x&&isOwned(v))+'">'+esc(v.role)+'</button>').join('')+'</div>'
+    card.innerHTML='<div class="line">'+portrait(x)+'<b>'+esc(x.species)+'</b>'+toggle+'</div>'+controls
+    function choose(next,focus){
+      eggChoice.set(family,next)
+      show(next)
+      card.querySelector(focus).focus({preventScroll:true})
+    }
+    if(alternate)card.querySelector('.swap').onclick=()=>choose(alternate,'.swap')
+    card.querySelectorAll('.roles button').forEach((btn,i)=>{
+      btn.onclick=()=>choose(roles[i],'.roles [aria-pressed=true]')
+    })
+  }
+  show(selected)
+  return card
+}
 function renderEggs(terms){
   const list=$('#list')
   list.replaceChildren()
-  const cards=[]
-  for(const variants of eggGroups.values()){
-    // Linked evolutions share an ownership ID. Keep independently owned forms separate.
-    const groups=new Map()
-    for(const x of variants.filter(isOwned)){
-      const names=variants.filter(v=>v.id===x.id).map(v=>v.species)
-      const name=names.join(' / ')
-      if(!groups.has(name))groups.set(name,{name,x,roles:new Set()})
-      groups.get(name).roles.add(x.role)
-    }
-    for(const entry of groups.values()){
-      const hay=[entry.name,...entry.x.forms].join(' ').toLowerCase()
-      if(terms.every(t=>hay.includes(t)))cards.push(entry)
-    }
+  for(const [family,variants] of [...eggGroups].sort(([a],[b])=>a.localeCompare(b))){
+    variants.sort((a,b)=>['Support','Tech','Strike'].indexOf(a.role)-['Support','Tech','Strike'].indexOf(b.role))
+    const matches=variants.filter(x=>{
+      const hay=[x.species,...x.forms].join(' ').toLowerCase()
+      return isOwned(x)&&terms.every(t=>hay.includes(t))
+    })
+    if(!matches.length)continue
+    const saved=eggChoice.get(family)
+    const selected=matches.includes(saved)?saved:matches.find(x=>x.species===family)||matches[0]
+    list.append(eggCard(family,variants,selected))
   }
-  for(const {name,x,roles} of cards.sort((a,b)=>a.name.localeCompare(b.name))){
-    const card=document.createElement('section')
-    card.className='card egg'
-    const labels=['Support','Tech','Strike'].filter(role=>roles.has(role))
-    card.innerHTML=portrait(x)+'<span><b>'+esc(name)+'</b><br><small>'+labels.join(' · ')+'</small></span>'
-    list.append(card)
-  }
-  $('#heading').innerHTML='<h2>Eggmons</h2><small>'+cards.length+(cards.length===1?' result':' results')+'</small>'
+  $('#heading').innerHTML='<h2>Eggmons</h2><small>'+list.childElementCount+(list.childElementCount===1?' result':' results')+'</small>'
   rosterButton(true)
-  if(!cards.length)list.innerHTML=terms.some(Boolean)?'<p>No matching Eggmons.</p>':'<p>No Eggmons yet. Choose Edit roster → Add Eggmon.</p>'
+  if(!list.childElementCount)list.innerHTML=terms.some(Boolean)?'<p>No matching Eggmons.</p>':'<p>No Eggmons yet. Choose Edit roster → Add Eggmon.</p>'
 }

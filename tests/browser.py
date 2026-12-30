@@ -534,8 +534,13 @@ def exercise(browser, route, width, directory):
       switchTab(1)
     }""")
     eggs = page.locator("#list .egg")
-    assert eggs.count() == 1 and eggs.locator("small").inner_text() == "Support"
-    assert not eggs.locator("button, a").count()
+    assert eggs.count() == 1 and eggs.locator(".roles button:enabled").inner_text() == "Support"
+    assert eggs.locator(".roles button:disabled").count() == 2
+    assert not eggs.locator(".inspect, a").count()
+    eggs.locator(".swap").click()
+    assert eggs.locator("b").inner_text() == "Abra"
+    eggs.locator(".swap").click()
+    assert eggs.locator("b").inner_text() == "Alakazam"
     page.fill("#search", "Abra")
     page.wait_for_function("document.querySelector('#list .egg b')?.textContent.includes('Abra')")
     page.click("#editRoster")
@@ -554,7 +559,12 @@ def exercise(browser, route, width, directory):
     page.evaluate("state.eggRoster={};switchTab(1)")
     assert not eggs.count() and page.is_visible("#editRoster")
     page.evaluate("state.eggRoster=null;switchTab(1)")
-    assert eggs.count()>1 and not eggs.locator("button").count()
+    assert eggs.count()>1 and not eggs.locator(".inspect").count()
+    card = eggs.filter(has_text="Beedrill").first
+    card.get_by_role("button", name="Tech", exact=True).click()
+    card.locator(".swap").click()
+    assert card.locator("b").inner_text() == "Kakuna"
+    assert card.locator('[aria-pressed=true]').inner_text() == "Tech"
     assert page.evaluate("!state.teams.length && catalog.eggs.some(x=>x.type)")
     assert not errors, errors
     context.close()
