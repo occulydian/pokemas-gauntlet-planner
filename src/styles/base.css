@@ -2,7 +2,6 @@
 body{margin:0;background:var(--page);color:var(--text);font:16px/1.5 system-ui,sans-serif}
 .frame{max-width:1160px;margin:auto;padding:0 24px}
 header{background:#103735;color:white}
-#resetGauntlet{color:var(--danger);border-color:var(--danger)}
 #archiveOption[hidden],#communityTabs[hidden],#resetOptions[hidden]{display:none}
 #archiveSearch{width:100%;margin-top:12px;font-size:16px}
 #tools.sectionSearch #search{font-size:16px}
@@ -79,3 +78,7 @@ summary{font-weight:700;cursor:pointer}
 li{margin:6px 0}ul{padding-left:19px}
 article p{white-space:pre-line}
 .team select{width:100%}
+button.destructive,#forget.destructive{color:var(--danger);border-color:var(--danger)}
+button.destructive:hover{background:color-mix(in srgb,var(--danger) 10%,var(--surface))}
+#confirmation.deleting #acceptAction{background:#bd323b;border-color:#bd323b;color:white}
+#confirmation.deleting #acceptAction:hover{background:#991c2c;border-color:#991c2c}

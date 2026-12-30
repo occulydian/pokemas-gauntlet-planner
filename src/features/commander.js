@@ -24,7 +24,7 @@ function renderCommander(){
 }
 $('#commander').onclick=()=>{
   openEditor('<h2>Gauntlet Commander</h2>'+
-    (state.commanderKey?'<button id="removeCommander">Remove commander</button>':'')+
+    (state.commanderKey?'<button class="destructive" id="removeCommander">Remove commander</button>':'')+
     '<input type="search" maxlength="50" id="commanderSearch" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon">'+
     '<div id="commanderChoices"></div><button id="commanderMore" hidden>Show more</button>')
   const search=$('#commanderSearch'),choices=$('#commanderChoices'),more=$('#commanderMore')

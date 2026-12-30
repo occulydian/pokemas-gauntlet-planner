@@ -61,7 +61,7 @@ function recoveryControls(){
   const actions=
     '<div class="recovery teamActions">'+
       '<details><summary>Export</summary><div><button id="shareStreak">Share streak (.xlsx)</button><button id="streakPNG">Streak PNG</button></div></details>'+
-      '<details><summary>Restore</summary><div><button id="importStreak">Import streak (.xlsx)</button>'+restoreControls+'</div></details><button id="resetGauntlet">Reset streak</button>'
+      '<details><summary>Restore</summary><div><button id="importStreak">Import streak (.xlsx)</button>'+restoreControls+'</div></details><button class="destructive" id="resetGauntlet">Reset streak</button>'
   $('#runDetails').insertAdjacentHTML('beforeend',actions+
     '</div><small>Select Add team before leaving the page to keep a new team. Export a backup CSV from Menu → Import / Export. To share just your battles and their notes, use Share streak (.xlsx) in Teams. To edit a streak, keep the sheet tabs and headers. Copy formatting from a cleared or planned team to change status and text color together. The first occupied pair controls status. Keep the pair name and investment on separate lines.</small>')
   if($('#restorePoint'))$('#restorePoint').onclick=()=>recover('backup')

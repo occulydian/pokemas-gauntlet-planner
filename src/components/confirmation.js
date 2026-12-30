@@ -1,6 +1,6 @@
 function ask(message,label,reset=false){
   const box=$('#confirmation')
-  box.classList.toggle('deleting',reset||label==='Delete')
+  box.classList.toggle('deleting',reset||['Delete','Remove','Clear','Clear data'].includes(label))
   $('#resetOptions').hidden=!reset
   $('#archiveOption').hidden=!reset||!state.teams.some(t=>t.keys.some(Boolean))
   $('#archiveOnReset').checked=!$('#archiveOption').hidden

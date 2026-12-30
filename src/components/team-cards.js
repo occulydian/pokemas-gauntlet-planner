@@ -150,6 +150,6 @@ function savedCard(t,into,taken){
     '<div class="links">'+quickLinks(t)+apply+'</div>'+warning+
     '<div class="savedActions">'+
     (bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
-    '<button class="hideSaved">Hide</button><button class="deleteSaved">Delete</button></div>'+
+    '<button class="hideSaved">Hide</button><button class="deleteSaved destructive">Delete</button></div>'+
     teamNoteButton(t)+'<button class="editSaved">Edit</button>'
 }

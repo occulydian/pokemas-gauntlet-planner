@@ -51,7 +51,7 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
 <button id="myTeams">My Teams</button><button id="viewShared">View Shared</button>
 </div>
 <section id="sharedPanel" hidden aria-label="Shared Teams controls">
-<div class="savedActions"><button id="sharedImport" class="primary">Import streak (.xlsx)</button><button id="sharedClear" hidden>Clear shared teams</button></div>
+<div class="savedActions"><button id="sharedImport" class="primary">Import streak (.xlsx)</button><button class="destructive" id="sharedClear" hidden>Clear shared teams</button></div>
 <input id="sharedFile" type="file" accept=".xlsx" hidden>
 <small>View battles from a Companion streak workbook on this device. Your teams and roster stay separate.</small>
 <div id="sharedFilters" hidden>
@@ -94,7 +94,7 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
 </ul>
 <p>Legendary Gauntlet Companion was designed and tested by Lydian, with AI-assisted development. If you have any issues to report, questions or suggestions, DM me on Discord @0lydian.</p>
 </template>
-<p>Tracker and team selections stay in this browser <button id="forget">Clear local data</button></p></footer>
+<p>Tracker and team selections stay in this browser <button class="destructive" id="forget">Clear local data</button></p></footer>
 </main>
 <dialog><button id="close" aria-label="Close">×</button><article></article></dialog>
 <dialog id="filesDialog" aria-labelledby="filesTitle">

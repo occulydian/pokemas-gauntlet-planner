@@ -110,7 +110,7 @@ function editOwnership(x,back){
     (canEX?'<label><input type="checkbox" id="ownedEX"> EX</label>':'')+
     (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+'</div>')+
     '<div class="savedActions"><button id="ownedBack">Back</button>'+
-    (owned?'<button id="ownedRemove">Remove</button>':'')+
+    (owned?'<button class="destructive" id="ownedRemove">Remove</button>':'')+
     (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>')
   $('#ownedBack').onclick=back
   const level=$('#level'),ex=$('#ownedEX'),role=$('#ownedRole')

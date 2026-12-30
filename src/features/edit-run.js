@@ -4,7 +4,7 @@ function editRun(t){
     (creating?'':'<label>Opponent<select id="opponent">'+options([...new Set(state.rotation)].filter(b=>b!=='Unassigned'||b===t.boss),t.boss)+'</select></label>')+
     linkFields(t)+
     '<label>Notes<textarea maxlength="500" id="note">'+esc(t.note||'')+'</textarea></label>'+
-    '<button class="primary">Save</button> <button type="button" id="delete">'+(creating?'Clear draft':'Delete team')+'</button></form>')
+    '<button class="primary">Save</button> <button type="button" class="destructive" id="delete">'+(creating?'Clear draft':'Delete team')+'</button></form>')
   attachFields()
   $('#delete').onclick=async()=>{
     if(creating){

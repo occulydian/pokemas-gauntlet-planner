@@ -205,7 +205,18 @@ def exercise(browser, route, width, directory):
     assert info.locator(".face .moveBadge").get_attribute("aria-label").startswith("Move level ")
     assert "Move level " not in info.inner_text() and "★" not in info.inner_text()
     assert not info.locator("h3, a").count() and "Tracker key" not in info.inner_text()
+    def check_destructive(selector):
+        assert page.eval_on_selector(selector, """button=>{
+          const style=getComputedStyle(button)
+          const danger=style.getPropertyValue('--danger').trim()
+          const rgb=danger.slice(1).match(/../g).map(hex=>parseInt(hex,16)).join(', ')
+          return style.color==='rgb('+rgb+')' && style.borderTopColor===style.color
+        }""")
     page.click("#editOwned")
+    check_destructive("#ownedRemove")
+    page.click("#ownedRemove")
+    assert page.eval_on_selector("#acceptAction", "el=>getComputedStyle(el).backgroundColor") == "rgb(189, 50, 59)"
+    page.click("#cancelAction")
     assert "Changes stay" not in info.inner_text()
     label = info.locator("#levelLabel").bounding_box()
     picker = info.locator("#level").bounding_box()
@@ -221,6 +232,7 @@ def exercise(browser, route, width, directory):
     assert info.locator("#level .moveBadge").get_attribute("aria-label") == "Superawakening 3"
     page.click("#close")
     page.evaluate("switchTab(3); editMember(state.teams[0],1)")
+    check_destructive("#remove")
     flags = info.locator(".investmentFlags label").all()
     assert len(flags) == 3 and page.is_visible("#updateRoster")
     previous = info.locator("#level").bounding_box()
@@ -338,7 +350,10 @@ def exercise(browser, route, width, directory):
         first.locator(".clearArena").click()
     original = page.evaluate("state.library")
     prior = page.evaluate("recovery('undo')")
+    page.evaluate("document.documentElement.dataset.theme='dark'")
+    check_destructive(".deleteSaved")
     first.locator(".deleteSaved").click()
+    assert page.eval_on_selector("#acceptAction", "el=>getComputedStyle(el).backgroundColor") == "rgb(189, 50, 59)"
     page.click("#acceptAction")
     assert page.evaluate("state.library") == original
     assert page.evaluate("recovery('undo')") == prior
