@@ -2567,7 +2567,7 @@ function attachQuickLinks(el,edit){
     if(button)button.onclick=()=>{
       edit()
       const input=$('article .linkField input[id$="'+linkNames[i]+'"]')
-      input.focus();input.select()
+      input.focus({preventScroll:true});input.select()
     }
   })
 }
@@ -2885,7 +2885,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     if(notes)notes.onclick=()=>{
       if(personal&&!t.note?.trim()){
         saveToLibrary(t,true)
-        $('#savedNote').focus()
+        $('#savedNote').focus({preventScroll:true})
         return
       }
       if(!card.closest('dialog'))return openEditor('<p class="note">'+esc(t.note)+'</p>')
@@ -2982,16 +2982,18 @@ function hiddenList(container,label,ids,restore,depth,renderRows){
 // Adding a hidden row moves the visible cards below the panel. Restoring a
 // row should instead keep the remaining hidden rows at the same scroll offset.
 function refreshVisibility(container,refresh,hiding){
-  const panel=container.querySelector('.hiddenList[open]')
-  if(!panel)return refresh()
-  const before=panel.getBoundingClientRect()
-  const y=scrollY
+  // Replacing a long list can temporarily clamp its scroll offset to zero,
+  // even when the hidden section is collapsed. The load picker scrolls separately.
+  const scroller=container.closest('.pickerBody')||window
+  const offset=()=>scroller===window?scrollY:scroller.scrollTop
+  const y=offset()
+  const before=container.querySelector('.hiddenList')?.getBoundingClientRect()
+  const edge=scroller===window?0:scroller.getBoundingClientRect().top
   refresh()
-  const next=container.querySelector('.hiddenList[open]')
-  if(!next)return
-  const top=hiding&&before.top<0?
-    scrollY+next.getBoundingClientRect().bottom-before.bottom:y
-  window.scrollTo({top,behavior:'instant'})
+  const next=container.querySelector('.hiddenList')
+  const top=hiding&&next&&before?.top<edge?
+    offset()+next.getBoundingClientRect().bottom-before.bottom:y
+  scroller.scrollTo({top,behavior:'instant'})
 }
 function hiddenControls(container,field,label,refresh){
   const depth=hiddenDepth(container,label)
@@ -5091,7 +5093,22 @@ function stopPairPicker(){
   stopPicker=null
 }
 modal.addEventListener('close',()=>{if(!modal.open)stopPairPicker()})
+function preserveSavedPosition(){
+  const y=scrollY
+  function restore(){
+    if(tab===4&&!viewingShared&&scrollY!==y)
+      window.scrollTo({top:y,behavior:'instant'})
+  }
+  // Native dialog focus and the mobile keyboard can scroll the document behind it.
+  function lockBackground(){if(modal.open)restore()}
+  window.addEventListener('scroll',lockBackground,{passive:true})
+  modal.addEventListener('close',()=>{
+    window.removeEventListener('scroll',lockBackground)
+    if(!modal.open)restore()
+  },{once:true})
+}
 function openEditor(html){
+  if(!modal.open&&tab===4&&!viewingShared)preserveSavedPosition()
   stopPairPicker()
   $('article').innerHTML=html
   if(!modal.open)modal.showModal()
