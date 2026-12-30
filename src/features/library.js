@@ -75,15 +75,11 @@ function saveToLibrary(t,existing=false,source="editor"){
       preview.innerHTML=savedUnits(copy,false,'editor')
       $('article form .primary').disabled=!copy.keys.some(Boolean)
       update.hidden=!keys.length
-      update.disabled=refresh||!available.length
+      update.disabled=refresh||!state.roster
+      const missing=refresh?keys.filter(key=>!available.includes(key)):[]
       summary.textContent=!copy.keys.some(Boolean)?'Add a pair before saving.':
-        !keys.length?'':!available.length?'No matching roster investments available.':
-        !refresh?'Only pairs in your roster will be updated when you save.':
-        keys.map(key=>{
-          const m=savedRosterInvestment(key)
-          const value=m?[levelLabel(m.level),m.ex?'EX':'',m.exr?'EX Role':''].filter(Boolean).join(' · '):'Unchanged'
-          return byKey.get(key).name+' — '+value
-        }).join('\n')
+        missing.map(key=>byKey.get(key).name+' is outside your roster. Saved investment unchanged.').join('\n')
+      summary.hidden=!summary.textContent
     }
     preview.onclick=e=>{
       const remove=e.target.closest('.dropPair')

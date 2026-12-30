@@ -276,9 +276,11 @@ def exercise(browser, route, width, directory):
     preview = page.locator("article .savedPreview")
     assert preview.locator(".face").count() == 3
     assert preview.locator(".moveBadge").nth(1).get_attribute("aria-label") == "Move level 2"
+    assert page.is_hidden("#refreshSummary")
     page.click("#refreshSaved")
     assert preview.locator(".moveBadge").nth(1).get_attribute("aria-label") == "Move level 5"
-    assert "Unchanged" in page.inner_text("#refreshSummary")
+    missing = page.evaluate("byKey.get(state.library[0].keys[2]).name")
+    assert page.inner_text("#refreshSummary") == f"{missing} is outside your roster. Saved investment unchanged."
     assert page.evaluate(members)[1]["level"] == "2"
     page.click("article form .primary")
     assert [m["level"] for m in page.evaluate(members)] == ["4", "5", "2"]
@@ -377,7 +379,9 @@ def exercise(browser, route, width, directory):
     assert page.evaluate("state.library[0]") == edited
     first.locator(".editSaved").click()
     page.fill("#savedNote", "Draft note")
+    assert page.is_hidden("#refreshSummary")
     page.click("#refreshSaved")
+    assert page.is_hidden("#refreshSummary")
     edit_slot(0)
     page.click("#backToTeam")
     edit_slot(0)
