@@ -220,6 +220,17 @@ def exercise(browser, route, width, directory):
     assert info.locator(".face .moveBadge").get_attribute("aria-label") == "Superawakening 3"
     assert info.locator("#level .moveBadge").get_attribute("aria-label") == "Superawakening 3"
     page.click("#close")
+    page.evaluate("switchTab(3); editMember(state.teams[0],1)")
+    flags = info.locator(".investmentFlags label").all()
+    assert len(flags) == 3 and page.is_visible("#updateRoster")
+    previous = info.locator("#level").bounding_box()
+    for i, flag in enumerate(flags):
+        row = flag.bounding_box()
+        assert row["height"] == ex["height"] and row["x"] == flags[0].bounding_box()["x"]
+        assert row["y"] - previous["y"] - previous["height"] == (4 if i == 0 else 0)
+        previous = row
+    assert info.locator("#target").bounding_box()["y"] - previous["y"] - previous["height"] == 4
+    page.click("#close")
     page.evaluate("switchTab(4)")
     protected = "async()=>JSON.stringify([state.teams,state.roster,await archiveStore('getAll')])"
     before = page.evaluate(protected)
@@ -233,7 +244,7 @@ def exercise(browser, route, width, directory):
     target = page.locator("#target")
     label = page.locator(".targetRow span").bounding_box()
     assert target.bounding_box()["x"] - label["x"] - label["width"] == 8
-    ex, role = page.locator(".savedFlags label").all()
+    ex, role = page.locator(".investmentFlags label").all()
     a, b = ex.bounding_box(), role.bounding_box()
     assert a["x"] == b["x"] and b["y"] - a["y"] == a["height"] == 32
     assert target.bounding_box()["y"] - b["y"] - b["height"] == 4
