@@ -252,7 +252,8 @@ nav button{font-size:11px}
 .levelNumber span{background:#163c47;border-radius:50%;padding:2px}
 .moveBadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .moveBadge .loaded span{visibility:hidden}
-article>.face{width:64px;height:64px}
+article>#replace:has(.face){display:inline-flex;padding:0;border:0;background:transparent}
+article>.face,#replace>.face{width:64px;height:64px}
 .levelPicker{margin:14px 0;max-width:310px}
 .levelRow,article .targetRow{display:grid;grid-template-columns:10em 76px;align-items:center;gap:8px}
 .savedFlags{margin-top:4px}
@@ -287,6 +288,7 @@ article>.face{width:64px;height:64px}
   #tools select{flex:1;min-width:0;padding-inline:8px}
 }
 #refreshSummary{white-space:pre-line}
+.savedPreview{margin:12px 0}
 .slotBox{position:relative;min-width:0}
 .slotBox .slot{width:100%;height:100%;padding:0}
 .slotBox .slot:not(.vacant){justify-content:flex-end}
@@ -2579,7 +2581,8 @@ function saveToLibrary(t,existing=false,source="editor"){
   const rosterKeys=existing?t.keys.filter(key=>key&&byKey.get(key)?.data):[]
   const available=new Map(rosterKeys.map(key=>[key,savedRosterInvestment(key)]).filter(([,m])=>m))
   let refresh=false
-  openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2><p>'+esc(savedSummary(t))+'</p>'+
+  openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2>'+
+    (existing?'<div class="savedCard savedPreview">'+savedUnits(t)+'</div>':'<p>'+esc(savedSummary(t))+'</p>')+
     '<form>'+
     (rosterKeys.length?'<button type="button" id="refreshSaved" '+(available.size?'':'disabled')+'>Update from roster</button>'+
       '<p id="refreshSummary" role="status">'+(available.size?'Only pairs in your roster will be updated when you save.':'No matching roster investments available.')+'</p>':'')+
@@ -2591,6 +2594,7 @@ function saveToLibrary(t,existing=false,source="editor"){
   if(update)update.onclick=()=>{
     refresh=true
     update.disabled=true
+    $('.savedPreview').innerHTML=savedUnits({...t,members:{...t.members,...Object.fromEntries(available)}})
     $('#refreshSummary').textContent=rosterKeys.map(key=>{
       const m=available.get(key)
       const value=m?[levelLabel(m.level),m.ex?'EX':'',m.exr?'EX Role':''].filter(Boolean).join(' · '):'Unchanged'
@@ -5072,7 +5076,9 @@ function editMember(t,j,saved=false){
   const roster=saved&&savedRosterInvestment(k)
   const initial=m.level||(saved?String(v?.level||1):'')
   const plannedEX=m.ex??(v?.stars===6)
-  openEditor(portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
+  const face=portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)
+  const header=saved?'<button id="replace" type="button" aria-label="Replace '+esc(x.name)+'" title="Replace pair">'+face+'</button>':face
+  openEditor(header+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
     (saved?'<p>Changes apply only to this saved team.</p>':x.species?'':'<p>Changes apply only to this team unless you update your roster.</p>')+
     (x.species?'':levelPicker(v?.level||1,initial,saved))+
     (saved&&x.data?'<button id="useRoster" '+(roster?'':'disabled')+'>Use roster investment</button>'+
@@ -5083,7 +5089,7 @@ function editMember(t,j,saved=false){
     (saved?'</div>':'')+
     (x.data&&!saved?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
     '<label class="targetRow"><span>Target</span><select id="target">'+options(saved?targets.slice(0,t.keys.filter(Boolean).length):targets,t.targets[j])+'</select></label>'+
-    '<button class="primary">Save</button> <button id="replace">Replace</button>'+(saved?'':' <button id="remove">Remove</button>'))
+    '<button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button id="remove">Remove</button>'))
   const level=$('#level'),ex=$('#ex'),exr=$('#exr')
   function preview(){
     $('article .face').outerHTML=portrait(x,level?.value||v?.level,exr?.checked??false,ex?.checked)
