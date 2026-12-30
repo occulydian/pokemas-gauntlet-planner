@@ -67,6 +67,7 @@ def exercise(browser, route, width, directory):
             Math.round(right-label.querySelector('input').getBoundingClientRect().left)]
         }""")
     collapsed = completed_layout()
+    assert collapsed[0] == "12px"
     toggle.click()
     assert completed_layout() == collapsed, (collapsed, completed_layout())
     save_link = page.locator(".battle .run .saveTeam").first
