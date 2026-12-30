@@ -204,8 +204,18 @@ def exercise(browser, route, width, directory):
         first.locator(".clearArena").click()
     slot = first.locator('[data-saved-slot="1"]')
     slot.click()
-    assert page.input_value("#savedLevel") == "2"
-    page.select_option("#savedLevel", "3")
+    assert page.eval_on_selector("#level", "el=>el.value") == "2"
+    level = page.locator("#level")
+    target = page.locator("#target")
+    assert level.bounding_box()["x"] == target.bounding_box()["x"]
+    assert level.bounding_box()["width"] == target.bounding_box()["width"]
+    level.click()
+    choice = page.locator('#levelOptions button[value="3"]')
+    if width < 600:
+        choice.tap()
+    else:
+        choice.click()
+    assert level.locator(".moveBadge").get_attribute("aria-label") == "Move level 3"
     assert page.locator("article .face .moveBadge").get_attribute("aria-label") == "Move level 3"
     assert page.evaluate(members)[1]["level"] == "2"
     page.click("article .primary")
@@ -219,8 +229,9 @@ def exercise(browser, route, width, directory):
     assert slot.locator(".moveBadge").get_attribute("aria-label") == "Move level 3"
     first.locator('[data-saved-slot="1"]').click()
     assert not page.locator("#updateRoster, #replace").count()
-    assert page.input_value("#savedLevel") == "3"
-    page.select_option("#savedLevel", "8")
+    assert page.eval_on_selector("#level", "el=>el.value") == "3"
+    level.click()
+    page.click('#levelOptions button[value="8"]')
     page.check("#ex")
     page.check("#exr")
     page.select_option("#target", "2")
@@ -230,7 +241,7 @@ def exercise(browser, route, width, directory):
     for action in ["#close", "article .primary"]:
         first.locator('[data-saved-slot="0"]').click()
         page.click("#useRoster")
-        assert page.input_value("#savedLevel") == "4"
+        assert page.eval_on_selector("#level", "el=>el.value") == "4"
         assert page.evaluate(members)[0] == manual
         page.click(action)
     assert page.evaluate(members)[0]["level"] == "4"
