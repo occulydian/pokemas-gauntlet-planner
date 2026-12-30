@@ -25,5 +25,5 @@ function renderEggs(terms){
   }
   $('#heading').innerHTML='<h2>Eggmons</h2><small>'+cards.length+(cards.length===1?' result':' results')+'</small>'
   rosterButton(true)
-  if(!cards.length)list.innerHTML=terms.some(Boolean)?'<p>No matching Eggmons.</p>':'<p>No owned roles yet. Choose Edit roster to add a role.</p>'
+  if(!cards.length)list.innerHTML=terms.some(Boolean)?'<p>No matching Eggmons.</p>':'<p>No Eggmons yet. Choose Edit roster → Add Eggmon.</p>'
 }

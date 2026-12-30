@@ -525,7 +525,12 @@ def exercise(browser, route, width, directory):
     page.fill("#search", "Abra")
     page.wait_for_function("document.querySelector('#list .egg b')?.textContent.includes('Abra')")
     page.click("#editRoster")
-    assert page.is_visible("#rosterMode")
+    assert page.inner_text("#rosterMode") == "Add Eggmon"
+    page.click("#rosterMode")
+    page.fill("#rosterQuery", "Arbok")
+    page.locator(".rosterRow").filter(has_text="Arbok").first.click()
+    page.click("#ownedSave")
+    assert page.evaluate("Object.keys(state.eggRoster).length") == 2
     page.click("#close")
     page.evaluate("state.eggRoster={};switchTab(1)")
     assert not eggs.count() and page.is_visible("#editRoster")

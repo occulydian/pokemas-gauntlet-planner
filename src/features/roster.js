@@ -38,7 +38,7 @@ function manageRoster(egg,adding=false,query='',depth=0){
   }
   openEditor('<h2>'+(egg?'Edit Eggmon roster':'Edit roster')+'</h2>'+
     '<div class="rosterTools"><input id="rosterQuery" type="search" aria-label="Search '+label+'" placeholder="Search '+label+'">'+
-    '<button id="rosterMode">'+(adding?'Owned':egg?'Add role':'Add pair')+'</button></div>'+
+    '<button id="rosterMode">'+(adding?'Owned':egg?'Add Eggmon':'Add pair')+'</button></div>'+
     '<small id="rosterCount" role="status"></small><div class="pickerBody" id="rosterRows"></div>')
   const input=$('#rosterQuery'),list=$('#rosterRows')
   input.value=query
