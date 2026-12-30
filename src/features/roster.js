@@ -65,6 +65,14 @@ function manageRoster(egg,adding=false,query='',depth=0){
         button.innerHTML=portrait(x)+'<span>'+esc(x.name)+(energy?'<small>'+esc(energy)+'</small>':'')+'</span>'
         button.onclick=()=>{
           const top=list.scrollTop
+          if(egg&&adding){
+            if(!commitPlan({eggRoster:{...state.eggRoster,[x.id]:true}}))return
+            render()
+            draw(top)
+            const count=$('#rosterCount')
+            count.textContent='Added '+x.name+' · '+count.textContent
+            return
+          }
           editOwnership(x,()=>manageRoster(egg,adding,input.value,top))
         }
         list.append(button)
@@ -109,14 +117,14 @@ function ownershipFields(x,profile=false){
   const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))||v?.stars===6
   const energy=profile&&investment(x,false)
   return '<div class="ownership'+(profile?' pairProfile':'')+'">'+portrait(x)+(energy?'<p>'+esc(energy)+'</p>':'')+
-    (egg?'<p>Ownership applies to this role and its linked evolutions.</p>':
+    (egg?'':
     levelPicker(v?.level||1,String(v?.level||1),'roster')+
     '<div class="investmentFlags">'+
     (canEX?'<label><input type="checkbox" id="ownedEX"> EX</label>':'')+
     (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+'</div>')+
     '<div class="savedActions">'+(profile?'':'<button id="ownedBack">Back</button>')+
     (owned?'<button class="destructive" id="ownedRemove">Remove</button>':'')+
-    (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>'
+    (egg?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>'
 }
 function bindOwnership(x,back){
   const egg=!!x.species,kind=egg?'eggRoster':'roster',owned=isOwned(x)
@@ -144,8 +152,7 @@ function bindOwnership(x,back){
       if(!checkpoint('roster removal'))return
       if(egg)for(const variant of catalog.eggs)if(variant.id===x.id)delete roster[variant.key]
       delete roster[egg?x.id:x.key]
-    }else if(egg)roster[x.id]=true
-    else setRosterPair(x,value())
+    }else setRosterPair(x,value())
     save();render();back()
     const count=$('#rosterCount')
     if(count)count.textContent=(remove?'Removed':owned?'Updated':'Added')+' · '+count.textContent
