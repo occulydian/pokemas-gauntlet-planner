@@ -20,8 +20,8 @@ function details(x){
   }else{
     html+=portrait(x)
     if(x.data){
-      const v=ratingFor(x)
-      if(v)html+='<p>'+esc([levelLabel(v.level),investment(x),v.role?'EX Role':''].filter(Boolean).join(' · '))+'</p>'
+      const energy=investment(x,false)
+      if(energy)html+='<p>'+esc(energy)+'</p>'
     }else{
       html+='<p>'+tag(x.role)+' '+(x.type?tag(x.type):'')+' '+(x.weakness?tag('Weak to '+x.weakness):'')+'</p>'
       if(x.moves)html+='<h3>Moves</h3><p>'+esc(x.moves.join(' · '))+'</p><p>Sync move · '+esc(x.sync)+'</p><h3>Passives</h3>'+

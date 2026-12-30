@@ -1,10 +1,11 @@
-function levelPicker(rosterLevel,planned,saved=false){
+function levelPicker(rosterLevel,planned,mode){
+  const label=mode==='roster'?'Move level':mode==='saved'?'Saved move level':'Planned move level'
   const choice=n=>'<button type="button" value="'+n+'" aria-pressed="'+(planned===String(n))+'">'+
     moveBadge(n||rosterLevel)+(n?'':'Use roster')+'</button>'
-  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">'+(saved?'Saved':'Planned')+' move level:</span>'+
+  return '<div class="levelPicker"><div class="levelRow"><span id="levelLabel">'+label+':</span>'+
     '<button type="button" id="level" popovertarget="levelOptions" aria-expanded="false" aria-controls="levelOptions"></button></div>'+
     '<div id="levelOptions" role="group" aria-labelledby="levelLabel" popover="auto">'+
-    Array.from({length:10},(_,i)=>choice(i+1)).join('')+(saved?'':choice(''))+'</div></div>'
+    Array.from({length:10},(_,i)=>choice(i+1)).join('')+(mode==='plan'?choice(''):'')+'</div></div>'
 }
 function bindLevelPicker(trigger,rosterLevel,planned,preview){
   const panel=$('#levelOptions'),buttons=[...panel.children]
@@ -45,7 +46,7 @@ function editMember(t,j,saved=false){
   const face=portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)
   openEditor(face+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
     (saved?'<p>Changes apply only to this saved team.</p>':x.species?'':'<p>Changes apply only to this team unless you update your roster.</p>')+
-    (x.species?'':levelPicker(v?.level||1,initial,saved))+
+    (x.species?'':levelPicker(v?.level||1,initial,saved?'saved':'plan'))+
     (saved&&x.data?'<button id="useRoster" '+(roster?'':'disabled')+'>Use roster investment</button>'+
       (roster?'':'<small> No roster investment available.</small>'):'')+
     (saved?'<div class="savedFlags">':'')+

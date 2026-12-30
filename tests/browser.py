@@ -202,9 +202,16 @@ def exercise(browser, route, width, directory):
     info = page.locator("article")
     assert info.locator("h2").inner_text()
     assert info.locator(".face").count() == 1
-    assert "Move level " in info.inner_text() and "EX · EX Role" in info.inner_text()
+    assert info.locator(".face .moveBadge").get_attribute("aria-label").startswith("Move level ")
+    assert "Move level " not in info.inner_text() and "★" not in info.inner_text()
     assert not info.locator("h3, a").count() and "Tracker key" not in info.inner_text()
-    assert page.is_visible("#editOwned")
+    page.click("#editOwned")
+    assert "Changes stay" not in info.inner_text()
+    page.click("#level")
+    assert info.locator("#levelOptions button").count() == 10
+    page.click('#levelOptions button[value="8"]')
+    assert info.locator(".face .moveBadge").get_attribute("aria-label") == "Superawakening 3"
+    assert info.locator("#level .moveBadge").get_attribute("aria-label") == "Superawakening 3"
     page.click("#close")
     page.evaluate("switchTab(4)")
     protected = "async()=>JSON.stringify([state.teams,state.roster,await archiveStore('getAll')])"

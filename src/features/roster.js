@@ -61,8 +61,8 @@ function manageRoster(egg,adding=false,query='',depth=0){
       for(const x of rows.slice(offset,offset+size)){
         const button=document.createElement('button')
         button.className='rosterRow'
-        const v=ratingFor(x)
-        button.innerHTML=portrait(x)+'<span>'+esc(x.name)+(v?'<small>'+esc([levelLabel(v.level),investment(x),v.role?'EX Role':''].filter(Boolean).join(' · '))+'</small>':'')+'</span>'
+        const energy=investment(x,false)
+        button.innerHTML=portrait(x)+'<span>'+esc(x.name)+(energy?'<small>'+esc(energy)+'</small>':'')+'</span>'
         button.onclick=()=>{
           const top=list.scrollTop
           editOwnership(x,()=>manageRoster(egg,adding,input.value,top))
@@ -105,23 +105,25 @@ function editOwnership(x,back){
   const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))||v?.stars===6
   openEditor('<h2>'+esc(x.name)+'</h2><div class="ownership">'+portrait(x)+
     (egg?'<p>Ownership applies to this role and its linked evolutions.</p>':
-    '<label>Move level <select id="ownedLevel">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+levelLabel(i+1)+'</option>').join('')+'</select></label>'+
+    levelPicker(v?.level||1,String(v?.level||1),'roster')+
     (canEX?'<label><input type="checkbox" id="ownedEX"> EX</label>':'')+
     (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':''))+
-    '<p>Changes stay in this browser. Use Menu → Import / Export → Export backup CSV to back up your roster.</p>'+
     '<div class="savedActions"><button id="ownedBack">Back</button>'+
     (owned?'<button id="ownedRemove">Remove</button>':'')+
     (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>')
   $('#ownedBack').onclick=back
-  const level=$('#ownedLevel'),ex=$('#ownedEX'),role=$('#ownedRole')
+  const level=$('#level'),ex=$('#ownedEX'),role=$('#ownedRole')
   const value=()=>changedRating(x,level.value,!!ex?.checked,!!role?.checked)
   if(!egg){
-    level.value=v?.level||1
+    bindLevelPicker(level,v?.level||1,String(v?.level||1),preview)
     if(ex)ex.checked=v?.stars===6
     if(role)role.checked=!!v?.role
     $('.ownership').onchange=e=>{
       if(e.target===role&&role.checked)ex.checked=true
       if(e.target===ex&&!ex.checked&&role)role.checked=false
+      preview()
+    }
+    function preview(){
       const r=value()
       $('.ownership .face').outerHTML=portrait(x,r.level,r.role,r.stars===6,r)
     }
