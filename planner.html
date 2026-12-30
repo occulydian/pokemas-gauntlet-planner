@@ -254,7 +254,7 @@ nav button{font-size:11px}
 .levelNumber span{background:#163c47;border-radius:50%;padding:2px}
 .moveBadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .moveBadge .loaded span{visibility:hidden}
-article>.face{width:64px;height:64px}
+article>.face,.pairProfile>.face{width:64px;height:64px}
 .levelPicker{margin:8px 0 4px;max-width:310px}
 .levelRow,article .targetRow{display:grid;grid-template-columns:10em 76px;align-items:center;gap:8px}
 .ownership .levelRow{grid-template-columns:auto 76px;justify-content:start}
@@ -738,6 +738,10 @@ button:is(.primary,.positive):disabled{
 }
 .battle>.links{grid-template-columns:repeat(2,minmax(0,80px)) max-content}
 .battle>.links .markUsed{font-size:12px}
+
+button.planAction{color:var(--link);background:transparent;border:0;min-height:44px;padding-inline:0}
+button.planAction:enabled:hover{text-decoration:underline;background:transparent}
+button.planAction:disabled{color:var(--muted);cursor:default}
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
@@ -1353,19 +1357,28 @@ function changedRating(x,level,ex,role){
   return next
 }
 function editOwnership(x,back){
-  const egg=!!x.species,kind=egg?'eggRoster':'roster',owned=isOwned(x)
+  openEditor('<h2>'+esc(x.name)+'</h2>'+ownershipFields(x))
+  bindOwnership(x,back)
+}
+function ownershipFields(x,profile=false){
+  const egg=!!x.species,owned=isOwned(x)
   const v=ratingFor(x)
   const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))||v?.stars===6
-  openEditor('<h2>'+esc(x.name)+'</h2><div class="ownership">'+portrait(x)+
+  const energy=profile&&investment(x,false)
+  return '<div class="ownership'+(profile?' pairProfile':'')+'">'+portrait(x)+(energy?'<p>'+esc(energy)+'</p>':'')+
     (egg?'<p>Ownership applies to this role and its linked evolutions.</p>':
     levelPicker(v?.level||1,String(v?.level||1),'roster')+
     '<div class="investmentFlags">'+
     (canEX?'<label><input type="checkbox" id="ownedEX"> EX</label>':'')+
     (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+'</div>')+
-    '<div class="savedActions"><button id="ownedBack">Back</button>'+
+    '<div class="savedActions">'+(profile?'':'<button id="ownedBack">Back</button>')+
     (owned?'<button class="destructive" id="ownedRemove">Remove</button>':'')+
-    (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>')
-  $('#ownedBack').onclick=back
+    (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>'
+}
+function bindOwnership(x,back){
+  const egg=!!x.species,kind=egg?'eggRoster':'roster',owned=isOwned(x)
+  const v=ratingFor(x)
+  if($('#ownedBack'))$('#ownedBack').onclick=back
   const level=$('#level'),ex=$('#ownedEX'),role=$('#ownedRole')
   const value=()=>changedRating(x,level.value,!!ex?.checked,!!role?.checked)
   if(!egg){
@@ -1398,6 +1411,15 @@ function editOwnership(x,back){
     if(await ask('Remove '+x.name+' from your roster? Active and saved teams will keep this selection, marked outside your roster.','Remove'))commit(true)
   }
   if($('#ownedSave'))$('#ownedSave').onclick=()=>commit(false)
+  // Only an owned sync pair can have pending investments when leaving for Teams.
+  if(!egg&&owned)return async()=>{
+    const next=value()
+    if(level.value===String(v.level)&&!!ex?.checked===(v.stars===6)&&!!role?.checked===!!v.role)return true
+    if(!await ask('Save your roster changes before choosing a team?','Save and continue'))return false
+    if(!commitPlan({roster:{...state.roster,[x.key]:next}}))return false
+    render()
+    return true
+  }
 }
 function syncImportControls(){
   const kind=$('#importKind').value
@@ -2382,6 +2404,7 @@ function stats(obj){
   return Object.entries(obj).map(([k,v])=>tag(k.replaceAll('_',' ')+' '+v)).join(' ')
 }
 function details(x){
+  const editable=!x.bars&&state[x.species?'eggRoster':'roster']
   let html='<h2>'+esc(x.species||x.name)+'</h2>'
   if(x.bars){
     html+='<h3>Sync Move</h3>'+tag(x.sync_move.type+' · '+x.sync_move.category+' · '+x.sync_move.power+' BP')
@@ -2398,23 +2421,20 @@ function details(x){
     }
     html+='<a href="'+esc(x.source)+'" target="_blank" rel="noopener">Source spreadsheet ↗</a>'
   }else{
-    html+=portrait(x)
-    if(x.data){
-      const energy=investment(x,false)
-      if(energy)html+='<p>'+esc(energy)+'</p>'
-    }else{
+    html+=editable?ownershipFields(x,true):portrait(x)
+    html+=!isOwned(x)?'<p>Outside your roster.</p>':assignments().has(allocationId(x))?'<p>Already assigned to a team.</p>':'<div><button id="add" class="planAction">Add to plan</button></div>'
+    if(!x.data){
       html+='<p>'+tag(x.role)+' '+(x.type?tag(x.type):'')+' '+(x.weakness?tag('Weak to '+x.weakness):'')+'</p>'
       if(x.moves)html+='<h3>Moves</h3><p>'+esc(x.moves.join(' · '))+'</p><p>Sync move · '+esc(x.sync)+'</p><h3>Passives</h3>'+
         x.passives.map(p=>'<p><b>'+esc(p.name)+'</b> — '+esc(p.effect)+'</p>').join('')+
         '<a href="https://bulbapedia.bulbagarden.net/wiki/Egg_Pok%C3%A9mon_(Masters)" target="_blank" rel="noopener">Egg data ↗</a>'
       else html+='<p>Move data pending for this variant.</p>'
     }
-    if(state[x.species?'eggRoster':'roster'])html+='<p><button id="editOwned">'+(isOwned(x)?'Edit roster entry':'Add to roster')+'</button></p>'
-    html+=!isOwned(x)?'<p>Outside your roster.</p>':assignments().has(allocationId(x))?'<p>Already assigned to a team.</p>':'<div><button id="add" class="primary">Add to team</button></div>'
   }
-  $('article').innerHTML=html
-  if($('#editOwned'))$('#editOwned').onclick=()=>editOwnership(x,()=>modal.close())
-  if($('#add'))$('#add').onclick=()=>{
+  openEditor(html)
+  const beforeAssign=editable&&bindOwnership(x,()=>modal.close())
+  if($('#add'))$('#add').onclick=async()=>{
+    if(beforeAssign&&!await beforeAssign())return
     $('article').innerHTML='<h2>Assign '+esc(x.name)+'</h2>'+state.teams.map((t,i)=>t.boss!=='Unassigned'&&state.rotation.includes(t.boss)&&t.keys.filter(Boolean).length<3?'<button data-team="'+i+'">Team '+(i+1)+' · '+esc(t.boss)+'</button>':'').join(' ')+
       (state.rotation[active]==='Unassigned'?'<p>Choose an arena in Teams to create a new team.</p>':' <button class="primary" data-team="'+state.teams.length+'">New team</button>')
     document.querySelectorAll('[data-team]').forEach(btn=>btn.onclick=()=>{
@@ -2423,7 +2443,6 @@ function details(x){
       assignPair(i,x.key);modal.close();switchTab(3)
     })
   }
-  modal.showModal();modal.scrollTop=0
 }
 $('#credits').onclick=()=>{menu.open=false;openEditor($('#creditText').innerHTML)}
 $('#close').onclick=()=>modal.close()
@@ -2854,7 +2873,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     const status=body.querySelector('.sharedStatus')
     if(status)actions.append(status)
     const apply=body.querySelector('.applySaved')
-    if(apply&&!personal){apply.className='applySaved saveTeam';actions.append(apply)}
+    if(apply&&!personal){apply.classList.add('saveTeam');actions.append(apply)}
     const edit=body.querySelector('.editSaved')
     if(edit){
       edit.classList.add('edit')
@@ -2881,7 +2900,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
 function savedCard(t,into,taken){
   const blocked=loadBlocker(t,into,taken)
   const warning=blocked?'<small>'+esc(blocked)+'</small>':''
-  const apply='<button class="applySaved positive" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'
+  const apply='<button class="applySaved'+(into?' positive':' planAction')+'" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'
   if(into){
     const links=linkNames.filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' ')
     return savedUnits(t)+savedLinks(t,links)+warning+apply
@@ -3110,7 +3129,7 @@ function showShared(){
       body.innerHTML='<small class="sharedStatus">'+statusLabel(t)+'</small>'+savedUnits(t,true)+
         savedLinks(t,links)+
         (blocked?'<small>'+esc(blocked)+'</small>':'')+
-        '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>Add to plan</button>'+
+        '<div class="savedActions"><button class="applySaved planAction" '+(blocked?'disabled':'')+'>Add to plan</button>'+
         '<button class="keepShared">Save</button></div>'
       body.querySelector('.applySaved').onclick=()=>loadTeam({...t,title:savedSummary(t)})
       body.querySelector('.keepShared').onclick=()=>saveToLibrary(t)
@@ -4276,7 +4295,7 @@ function showCommunity(keep=0){
               (v.unverified?' · Unverified':'')+'</small></button>'
           }).join('')+'</details>':'')+
         '<div class="clearActions"><button class="saveDuo" aria-haspopup="dialog">Save</button>'+
-        '<button '+(block?'disabled':'class="primary"')+'>'+esc(block||'Add to plan')+'</button></div>'
+        '<button '+(block?'disabled':'class="planAction"')+'>'+esc(block||'Add to plan')+'</button></div>'
       details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
         group.selected=Number(button.dataset.version)
         displayVersion()
