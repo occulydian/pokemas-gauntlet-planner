@@ -434,8 +434,6 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 #confirmation{width:min(420px,92vw);overflow-wrap:anywhere}
 #confirmation.deleting{border:2px solid var(--danger);box-shadow:0 8px 28px #0005}
 #confirmation p{margin-top:0}
-#savedUsage{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
-#unplannedOnly{width:19px;height:19px;margin:0;accent-color:var(--link)}
 
 #hero{text-align:center}
 #sections,#subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
@@ -662,10 +660,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .team .line{flex-wrap:wrap;gap:6px}
 .duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
 #communityFilters:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
-#duoOptions{display:flex;align-items:center;gap:14px;flex-basis:100%;flex-wrap:wrap}
-#duoOptions label{min-height:34px;font-size:14px}
-#duoOptions input{margin:0;width:19px;height:19px;accent-color:#257346}
-@media(max-width:700px){#duoOptions{flex-direction:column;align-items:flex-start;gap:2px}}
+:is(#duoOptions,#savedUsage){display:flex;align-items:center;gap:14px;flex-basis:100%;flex-wrap:wrap}
+:is(#duoOptions,#savedUsage) label{min-height:34px;font-size:14px}
+:is(#duoOptions,#savedUsage) input{margin:0;width:19px;height:19px;accent-color:#257346}
+@media(max-width:700px){:is(#duoOptions,#savedUsage){flex-direction:column;align-items:flex-start;gap:2px}}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}:is(.duo,.savedCard){padding:12px}}
 #shareDuo input[name=credit],#shareConsistency{display:block;width:100%;margin:0;padding:10px;border-radius:8px}
@@ -2893,12 +2891,14 @@ function displaySaved(container,search,into){
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
   // Keep the mounted depth on edit, hide or delete, but reset it on a new search.
   const filter=JSON.stringify([arena,terms,unplanned])
-  const depth=container.querySelector('.foldControl')?.dataset.filter===filter?
+  const controls=into?container:$('#savedUsage')
+  const depth=controls.querySelector('.foldControl')?.dataset.filter===filter?
     container.querySelectorAll('.savedCard').length:0
   container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
   hidden.mount()
-  const bind=foldControls(container,into?'load':'saved')
-  container.querySelector('.foldControl').dataset.filter=filter
+  if(!into)controls.querySelector('.foldControl')?.remove()
+  const bind=foldControls(controls,into?'load':'saved')
+  controls.querySelector('.foldControl').dataset.filter=filter
   mountSavedRows(container,rows,(card,t)=>{
     if(!into)card.classList.add('myTeam','teamCard')
     foldTeam(bind,card,t,el=>{
@@ -3075,7 +3075,7 @@ function savedTeams(){
   const refresh=()=>displaySaved($('#list'),$('#search'))
   if(!$('#libraryFilters')){
     $('#tools').insertAdjacentHTML('beforeend','<select id="libraryFilters" aria-label="Filter saved teams by arena"></select>')
-    $('#tools').insertAdjacentHTML('beforeend','<label id="savedUsage"><input type="checkbox" id="unplannedOnly"> Unplanned only</label>')
+    $('#tools').insertAdjacentHTML('beforeend','<div id="savedUsage"><label class="markUsed"><input type="checkbox" id="unplannedOnly"> Unplanned only</label></div>')
     const filter=$('#unplannedOnly')
     try{filter.checked=sessionStorage.getItem('savedUnplanned')==='1'}catch{}
     filter.onchange=()=>{
