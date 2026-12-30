@@ -8,7 +8,7 @@
 
 - Deleting a saved team keeps only that team and its position in the undo slot. Teams → Restore → Undo deletion restores it without rolling back later edits.
 - My Teams → Unplanned only excludes teams with any pair already planned or used, including alternate Eggmon family members. The filter lasts for the browser tab session.
-- In My Teams, only the pencil editor offers additions and removals. Tap an empty slot to add a pair or the × on an occupied slot to remove it. Save team commits the changes.
+- In My Teams, only the pencil editor offers lineup changes. Tap an empty slot to add a pair, a portrait to replace it, or the × on an occupied slot to remove it. Save team commits the changes.
 - My Teams portraits edit saved investments and target order. The pencil editor can copy matching roster investments on save. Existing plans, History and the roster stay unchanged.
 - The team picker filters the full catalog and loads 48 entries at a time. Saved-team writes and visibility updates require a successful local save. Replacing a hidden team makes it visible again.
 

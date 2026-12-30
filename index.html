@@ -252,8 +252,7 @@ nav button{font-size:11px}
 .levelNumber span{background:#163c47;border-radius:50%;padding:2px}
 .moveBadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .moveBadge .loaded span{visibility:hidden}
-article>#replace:has(.face){display:inline-flex;padding:0;border:0;background:transparent}
-article>.face,#replace>.face{width:64px;height:64px}
+article>.face{width:64px;height:64px}
 .levelPicker{margin:14px 0;max-width:310px}
 .levelRow,article .targetRow{display:grid;grid-template-columns:10em 76px;align-items:center;gap:8px}
 .savedFlags{margin-top:4px}
@@ -2572,11 +2571,6 @@ function changeSavedSlot(copy,j,x){
   const investment=x&&savedRosterInvestment(x.key)
   if(investment)copy.members[x.key]=investment
 }
-function setSavedPair(t,j,x){
-  const copy=structuredClone(t)
-  changeSavedSlot(copy,j,x)
-  replaceSavedTeam(t,copy)
-}
 // Keep the form nodes and their unsaved values while the picker uses the dialog.
 function pickSavedSlot(draft,j,redraw){
   const article=$('article'),nodes=[...article.childNodes],scroll=modal.scrollTop
@@ -3016,7 +3010,7 @@ function displaySaved(container,search,into){
       if(into)return
       el.querySelectorAll('[data-saved-slot]').forEach(button=>{
         const j=Number(button.dataset.savedSlot)
-        button.onclick=()=>byKey.has(t.keys[j])?editMember(t,j,true):picker(t,j)
+        button.onclick=()=>editMember(t,j,true)
       })
       attachQuickLinks(el,()=>saveToLibrary(t,true))
       const share=el.querySelector('.shareSaved')
@@ -5012,10 +5006,10 @@ function openEditor(html){
 }
 function finish(){save();modal.close();render()}
 function picker(t,j,onPick){
-  const saved=!!onPick||state.library.includes(t),libraryPicker=saved||t===savedDraft
-  if(!saved&&t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
+  const libraryPicker=!!onPick||t===savedDraft
+  if(!onPick&&t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
   openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2><div class="pickerBody"><input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div></div>')
-  if(!saved&&t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
+  if(!onPick&&t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
     $('.pickerBody').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
   }
@@ -5060,7 +5054,6 @@ function picker(t,j,onPick){
     stopPicker=pairList($('#choices'),matches,choice,(b,x)=>b.onclick=()=>{
       if(!isOwned(x)||statusFor(x))return
       if(onPick)return onPick(x)
-      if(saved)return setSavedPair(t,j,x)
       while(t.keys.length<=j)t.keys.push(null)
       if(t.keys[j]&&state.teams.includes(t)&&!checkpoint('pair replacement'))return
       if(t.keys[j])delete t.members[t.keys[j]]
@@ -5117,8 +5110,7 @@ function editMember(t,j,saved=false){
   const initial=m.level||(saved?String(v?.level||1):'')
   const plannedEX=m.ex??(v?.stars===6)
   const face=portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)
-  const header=saved?'<button id="replace" type="button" aria-label="Replace '+esc(x.name)+'" title="Replace pair">'+face+'</button>':face
-  openEditor(header+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
+  openEditor(face+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
     (saved?'<p>Changes apply only to this saved team.</p>':x.species?'':'<p>Changes apply only to this team unless you update your roster.</p>')+
     (x.species?'':levelPicker(v?.level||1,initial,saved))+
     (saved&&x.data?'<button id="useRoster" '+(roster?'':'disabled')+'>Use roster investment</button>'+
@@ -5156,7 +5148,7 @@ function editMember(t,j,saved=false){
     }
   }
   if(!saved)$('#remove').onclick=()=>removePair(t,j)
-  $('#replace').onclick=()=>picker(t,j)
+  if(!saved)$('#replace').onclick=()=>picker(t,j)
   $('article .primary').onclick=async()=>{
     if($('#updateRoster')?.checked){
       if(!state.roster){
