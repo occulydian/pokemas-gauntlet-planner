@@ -9,7 +9,7 @@
 - Deleting a saved team keeps only that team and its position in the undo slot. Teams → Restore → Undo deletion restores it without rolling back later edits.
 - My Teams → Unplanned only excludes teams with any pair already planned or used, including alternate Eggmon family members. The filter lasts for the browser tab session.
 - In My Teams, only the pencil editor offers lineup changes. Tap an empty slot to add a pair, a portrait to replace it, or the × on an occupied slot to remove it. Save team commits the changes.
-- My Teams portraits edit saved investments and target order. The pencil editor can copy matching roster investments on save. Existing plans, History and the roster stay unchanged.
+- My Teams portraits edit saved investments and target order. Update from roster previews investments and flags missing pairs only after a tap. Existing plans, History and the roster stay unchanged.
 - The team picker filters the full catalog and loads 48 entries at a time. Saved-team writes and visibility updates require a successful local save. Replacing a hidden team makes it visible again.
 
 - Edit roster manages local sync pair investments and Eggmon roles. Start empty, keep the current catalog, or import from Sync Pairs Tracker. Team edits update ownership and investment only when “Also update my roster” is selected. Reimports replace the selected roster after confirmation. Export backup CSV backs up both rosters. Share streak (.xlsx) shares battles and their notes without the rosters.
