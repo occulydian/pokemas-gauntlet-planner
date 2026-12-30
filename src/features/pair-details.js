@@ -2,6 +2,7 @@ function stats(obj){
   return Object.entries(obj).map(([k,v])=>tag(k.replaceAll('_',' ')+' '+v)).join(' ')
 }
 function details(x){
+  const editable=!x.bars&&state[x.species?'eggRoster':'roster']
   let html='<h2>'+esc(x.species||x.name)+'</h2>'
   if(x.bars){
     html+='<h3>Sync Move</h3>'+tag(x.sync_move.type+' · '+x.sync_move.category+' · '+x.sync_move.power+' BP')
@@ -18,23 +19,20 @@ function details(x){
     }
     html+='<a href="'+esc(x.source)+'" target="_blank" rel="noopener">Source spreadsheet ↗</a>'
   }else{
-    html+=portrait(x)
-    if(x.data){
-      const energy=investment(x,false)
-      if(energy)html+='<p>'+esc(energy)+'</p>'
-    }else{
+    html+=editable?ownershipFields(x,true):portrait(x)
+    html+=!isOwned(x)?'<p>Outside your roster.</p>':assignments().has(allocationId(x))?'<p>Already assigned to a team.</p>':'<div><button id="add" class="planAction">Add to plan</button></div>'
+    if(!x.data){
       html+='<p>'+tag(x.role)+' '+(x.type?tag(x.type):'')+' '+(x.weakness?tag('Weak to '+x.weakness):'')+'</p>'
       if(x.moves)html+='<h3>Moves</h3><p>'+esc(x.moves.join(' · '))+'</p><p>Sync move · '+esc(x.sync)+'</p><h3>Passives</h3>'+
         x.passives.map(p=>'<p><b>'+esc(p.name)+'</b> — '+esc(p.effect)+'</p>').join('')+
         '<a href="https://bulbapedia.bulbagarden.net/wiki/Egg_Pok%C3%A9mon_(Masters)" target="_blank" rel="noopener">Egg data ↗</a>'
       else html+='<p>Move data pending for this variant.</p>'
     }
-    if(state[x.species?'eggRoster':'roster'])html+='<p><button id="editOwned">'+(isOwned(x)?'Edit roster entry':'Add to roster')+'</button></p>'
-    html+=!isOwned(x)?'<p>Outside your roster.</p>':assignments().has(allocationId(x))?'<p>Already assigned to a team.</p>':'<div><button id="add" class="primary">Add to team</button></div>'
   }
-  $('article').innerHTML=html
-  if($('#editOwned'))$('#editOwned').onclick=()=>editOwnership(x,()=>modal.close())
-  if($('#add'))$('#add').onclick=()=>{
+  openEditor(html)
+  const beforeAssign=editable&&bindOwnership(x,()=>modal.close())
+  if($('#add'))$('#add').onclick=async()=>{
+    if(beforeAssign&&!await beforeAssign())return
     $('article').innerHTML='<h2>Assign '+esc(x.name)+'</h2>'+state.teams.map((t,i)=>t.boss!=='Unassigned'&&state.rotation.includes(t.boss)&&t.keys.filter(Boolean).length<3?'<button data-team="'+i+'">Team '+(i+1)+' · '+esc(t.boss)+'</button>':'').join(' ')+
       (state.rotation[active]==='Unassigned'?'<p>Choose an arena in Teams to create a new team.</p>':' <button class="primary" data-team="'+state.teams.length+'">New team</button>')
     document.querySelectorAll('[data-team]').forEach(btn=>btn.onclick=()=>{
@@ -43,7 +41,6 @@ function details(x){
       assignPair(i,x.key);modal.close();switchTab(3)
     })
   }
-  modal.showModal();modal.scrollTop=0
 }
 $('#credits').onclick=()=>{menu.open=false;openEditor($('#creditText').innerHTML)}
 $('#close').onclick=()=>modal.close()

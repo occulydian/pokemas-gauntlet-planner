@@ -114,7 +114,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     const status=body.querySelector('.sharedStatus')
     if(status)actions.append(status)
     const apply=body.querySelector('.applySaved')
-    if(apply&&!personal){apply.className='applySaved saveTeam';actions.append(apply)}
+    if(apply&&!personal){apply.classList.add('saveTeam');actions.append(apply)}
     const edit=body.querySelector('.editSaved')
     if(edit){
       edit.classList.add('edit')
@@ -141,7 +141,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
 function savedCard(t,into,taken){
   const blocked=loadBlocker(t,into,taken)
   const warning=blocked?'<small>'+esc(blocked)+'</small>':''
-  const apply='<button class="applySaved positive" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'
+  const apply='<button class="applySaved'+(into?' positive':' planAction')+'" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'
   if(into){
     const links=linkNames.filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' ')
     return savedUnits(t)+savedLinks(t,links)+warning+apply

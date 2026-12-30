@@ -100,19 +100,28 @@ function changedRating(x,level,ex,role){
   return next
 }
 function editOwnership(x,back){
-  const egg=!!x.species,kind=egg?'eggRoster':'roster',owned=isOwned(x)
+  openEditor('<h2>'+esc(x.name)+'</h2>'+ownershipFields(x))
+  bindOwnership(x,back)
+}
+function ownershipFields(x,profile=false){
+  const egg=!!x.species,owned=isOwned(x)
   const v=ratingFor(x)
   const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))||v?.stars===6
-  openEditor('<h2>'+esc(x.name)+'</h2><div class="ownership">'+portrait(x)+
+  const energy=profile&&investment(x,false)
+  return '<div class="ownership'+(profile?' pairProfile':'')+'">'+portrait(x)+(energy?'<p>'+esc(energy)+'</p>':'')+
     (egg?'<p>Ownership applies to this role and its linked evolutions.</p>':
     levelPicker(v?.level||1,String(v?.level||1),'roster')+
     '<div class="investmentFlags">'+
     (canEX?'<label><input type="checkbox" id="ownedEX"> EX</label>':'')+
     (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':'')+'</div>')+
-    '<div class="savedActions"><button id="ownedBack">Back</button>'+
+    '<div class="savedActions">'+(profile?'':'<button id="ownedBack">Back</button>')+
     (owned?'<button class="destructive" id="ownedRemove">Remove</button>':'')+
-    (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>')
-  $('#ownedBack').onclick=back
+    (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>'
+}
+function bindOwnership(x,back){
+  const egg=!!x.species,kind=egg?'eggRoster':'roster',owned=isOwned(x)
+  const v=ratingFor(x)
+  if($('#ownedBack'))$('#ownedBack').onclick=back
   const level=$('#level'),ex=$('#ownedEX'),role=$('#ownedRole')
   const value=()=>changedRating(x,level.value,!!ex?.checked,!!role?.checked)
   if(!egg){
@@ -145,4 +154,13 @@ function editOwnership(x,back){
     if(await ask('Remove '+x.name+' from your roster? Active and saved teams will keep this selection, marked outside your roster.','Remove'))commit(true)
   }
   if($('#ownedSave'))$('#ownedSave').onclick=()=>commit(false)
+  // Only an owned sync pair can have pending investments when leaving for Teams.
+  if(!egg&&owned)return async()=>{
+    const next=value()
+    if(level.value===String(v.level)&&!!ex?.checked===(v.stars===6)&&!!role?.checked===!!v.role)return true
+    if(!await ask('Save your roster changes before choosing a team?','Save and continue'))return false
+    if(!commitPlan({roster:{...state.roster,[x.key]:next}}))return false
+    render()
+    return true
+  }
 }

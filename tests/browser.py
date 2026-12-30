@@ -229,6 +229,13 @@ def exercise(browser, route, width, directory):
     page.fill("#savedNote", "Edited later team")
     page.click("article form .primary")
     assert page.evaluate("state.library[25].note") == "Edited later team"
+    def check_plan_action(button):
+        assert button.inner_text() == "Add to plan"
+        assert button.evaluate("""el=>{
+          const style=getComputedStyle(el)
+          return style.backgroundColor==='rgba(0, 0, 0, 0)' && style.borderTopWidth==='0px'
+        }""")
+    check_plan_action(later.locator(".links .applySaved"))
     later.locator(".links .applySaved").click()
     assert page.evaluate("tab === 3 && state.teams.length === 4")
     page.evaluate("""() => {
@@ -250,6 +257,7 @@ def exercise(browser, route, width, directory):
     info = page.locator("article")
     assert info.locator("h2").inner_text()
     assert info.locator(".face").count() == 1
+    assert info.locator(".face").bounding_box()["width"] == 64
     assert info.locator(".face .moveBadge").get_attribute("aria-label").startswith("Move level ")
     assert "Move level " not in info.inner_text() and "★" not in info.inner_text()
     assert not info.locator("h3, a").count() and "Tracker key" not in info.inner_text()
@@ -260,7 +268,8 @@ def exercise(browser, route, width, directory):
           const rgb=danger.slice(1).match(/../g).map(hex=>parseInt(hex,16)).join(', ')
           return style.color==='rgb('+rgb+')' && style.borderTopColor===style.color
         }""")
-    page.click("#editOwned")
+    assert not info.locator("#editOwned, #ownedBack").count()
+    assert page.is_visible("#ownedSave")
     check_destructive("#ownedRemove")
     page.click("#ownedRemove")
     assert page.eval_on_selector("#acceptAction", "el=>getComputedStyle(el).backgroundColor") == "rgb(189, 50, 59)"
@@ -497,6 +506,19 @@ def exercise(browser, route, width, directory):
     assert result["keys"] == [edited["keys"][0], added, None]
     assert result["note"] == "Draft note" and edited["keys"][1] not in result["members"]
     assert page.evaluate(protected) == before
+    page.evaluate("state.teams=[];save();switchTab(0)")
+    page.locator("#list .card").first.click()
+    check_plan_action(info.locator("#add"))
+    page.click("#level")
+    page.click('#levelOptions button[value="9"]')
+    page.click("#add")
+    page.click("#cancelAction")
+    assert info.locator("#level .moveBadge").get_attribute("aria-label") == "Superawakening 4"
+    page.click("#add")
+    page.click("#acceptAction")
+    page.click("article [data-team]")
+    page.reload()
+    assert page.evaluate("state.roster[state.teams[0].keys.find(Boolean)].level") == 9
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")
