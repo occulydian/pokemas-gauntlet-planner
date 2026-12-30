@@ -53,12 +53,14 @@ function displaySaved(container,search,into){
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
   // Keep the mounted depth on edit, hide or delete, but reset it on a new search.
   const filter=JSON.stringify([arena,terms,unplanned])
-  const depth=container.querySelector('.foldControl')?.dataset.filter===filter?
+  const controls=into?container:$('#savedUsage')
+  const depth=controls.querySelector('.foldControl')?.dataset.filter===filter?
     container.querySelectorAll('.savedCard').length:0
   container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
   hidden.mount()
-  const bind=foldControls(container,into?'load':'saved')
-  container.querySelector('.foldControl').dataset.filter=filter
+  if(!into)controls.querySelector('.foldControl')?.remove()
+  const bind=foldControls(controls,into?'load':'saved')
+  controls.querySelector('.foldControl').dataset.filter=filter
   mountSavedRows(container,rows,(card,t)=>{
     if(!into)card.classList.add('myTeam','teamCard')
     foldTeam(bind,card,t,el=>{

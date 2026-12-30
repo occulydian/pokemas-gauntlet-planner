@@ -119,6 +119,12 @@ def exercise(browser, route, width, directory):
       return document.querySelectorAll('#list .myTeam').length
     }""")
     assert 0 < initial < 120
+    expand, unplanned = page.locator("#savedUsage label").all()
+    a, b = expand.bounding_box(), unplanned.bounding_box()
+    if width < 700:
+        assert a["x"] == b["x"] and b["y"] - a["y"] - a["height"] == 2
+    else:
+        assert a["y"] == b["y"] and b["x"] - a["x"] - a["width"] == 14
     page.check("#unplannedOnly")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.evaluate("save()")

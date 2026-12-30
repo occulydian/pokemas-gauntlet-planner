@@ -55,7 +55,7 @@ function savedTeams(){
   const refresh=()=>displaySaved($('#list'),$('#search'))
   if(!$('#libraryFilters')){
     $('#tools').insertAdjacentHTML('beforeend','<select id="libraryFilters" aria-label="Filter saved teams by arena"></select>')
-    $('#tools').insertAdjacentHTML('beforeend','<label id="savedUsage"><input type="checkbox" id="unplannedOnly"> Unplanned only</label>')
+    $('#tools').insertAdjacentHTML('beforeend','<div id="savedUsage"><label class="markUsed"><input type="checkbox" id="unplannedOnly"> Unplanned only</label></div>')
     const filter=$('#unplannedOnly')
     try{filter.checked=sessionStorage.getItem('savedUnplanned')==='1'}catch{}
     filter.onchange=()=>{
