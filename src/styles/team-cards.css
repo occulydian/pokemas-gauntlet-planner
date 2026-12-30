@@ -74,3 +74,10 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .newTeam>.saveTeam{display:block;width:calc(100% + 20px);margin-inline:-10px;min-height:44px;padding:8px;border:0;border-radius:0 0 9px 9px;background:#155651;color:white;font-size:14px}
 .links a{display:grid;place-items:center;line-height:1.2}
 .run .saveTeam{padding:8px 3px;border:0;color:var(--link);background:transparent;font-size:13px}
+
+.slot[data-usage="Used"]{--usage-tint:#ed3434}
+.slot[data-usage="Planned"]{--usage-tint:#ffd000}
+.slot[data-usage]::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:var(--usage-tint);opacity:.28
+}

@@ -128,8 +128,11 @@ function saveToLibrary(t,existing=false,source="editor"){
     return true
   }
 }
-function loadBlocker(t,except,taken=assignments(except)){
-  if((except??t).boss==='Unassigned')return 'Choose an arena in Teams first.'
+function loadBlocker(t,except){
+  return loadIssues(t,except,assignments(except)).reason
+}
+function loadIssues(t,except,taken){
+  if((except??t).boss==='Unassigned')return {reason:'Choose an arena in Teams first.',warning:'Choose an arena in Teams first.'}
   const reasons=[],planned=[],used=[],missing=[]
   if(!except&&!state.rotation.includes(t.boss))reasons.push('Outside current rotation. Use the arena dropdowns in Teams to add this arena.')
   const local=new Set()
@@ -144,10 +147,11 @@ function loadBlocker(t,except,taken=assignments(except)){
     else if(taken.has(id)||local.has(id))planned.push(x.name)
     else local.add(id)
   }
+  if(missing.length)reasons.push('Outside roster · '+missing.join(', '))
+  const warning=reasons.join(' · ')
   if(planned.length)reasons.push('Already planned · '+planned.join(', '))
   if(used.length)reasons.push('Already used · '+used.join(', '))
-  if(missing.length)reasons.push('Outside roster · '+missing.join(', '))
-  return reasons.join(' · ')
+  return {reason:reasons.join(' · '),warning}
 }
 async function loadTeam(t,into){
   if(loadBlocker(t,into))return

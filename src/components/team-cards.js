@@ -5,14 +5,15 @@ function portraitSlots(t){
       (x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'<span class="vacant"></span>')+'</span>'
   }).join('')
 }
-function portraitBox(rank,label,content,slot,remove=''){
-  const text=esc(label)
-  if(slot!==undefined)return '<span class="slotBox"><button class="slot" data-saved-slot="'+slot+'" aria-haspopup="dialog" aria-label="Edit '+text+'" title="'+text+'">'+
+function portraitBox(rank,label,content,slot,remove='',usage){
+  const text=esc(label+(usage?' · Already '+usage.toLowerCase():''))
+  const tint=usage?' data-usage="'+usage+'"':''
+  if(slot!==undefined)return '<span class="slotBox"><button class="slot"'+tint+' data-saved-slot="'+slot+'" aria-haspopup="dialog" aria-label="Edit '+text+'" title="'+text+'">'+
     '<span class="badge">'+rank+'</span>'+content+'</button>'+remove+'</span>'
-  return '<span class="slotBox"><span class="slot" role="img" title="'+text+'" aria-label="'+text+'">'+
+  return '<span class="slotBox"><span class="slot"'+tint+' role="img" title="'+text+'" aria-label="'+text+'">'+
     '<span class="badge">'+rank+'</span>'+content+'</span></span>'
 }
-function savedUnits(t,shared=false,mode='view'){
+function savedUnits(t,shared=false,mode='view',taken){
   return '<div class="slots">'+t.targets.map((rank,j)=>{
     const key=t.keys[j],x=byKey.get(key),m=t.members[key]||{}
     const remove=mode==='editor'&&key?'<button type="button" class="dropPair" data-slot="'+j+'" aria-label="Remove '+esc(x?.name||'target '+rank)+'"></button>':''
@@ -23,7 +24,7 @@ function savedUnits(t,shared=false,mode='view'){
     const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role
     const investment=x.species?'Eggmon · '+x.role:
       [level?levelLabel(level):'Investment unavailable',(m.ex??(rating?.stars===6))?'EX':'',role&&x.data.syncPairRoleEX?'EX Role':''].filter(Boolean).join(' · ')
-    return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating),mode==='view'?undefined:j,remove)
+    return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating),mode==='view'?undefined:j,remove,taken?.get(allocationId(x)))
   }).join('')+'</div>'
 }
 function savedLinks(t,links){
@@ -139,14 +140,14 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
   })
 }
 function savedCard(t,into,taken){
-  const blocked=loadBlocker(t,into,taken)
-  const warning=blocked?'<small>'+esc(blocked)+'</small>':''
+  const {reason:blocked,warning:message}=loadIssues(t,into,taken)
+  const warning=message?'<small>'+esc(message)+'</small>':''
   const apply='<button class="applySaved'+(into?' positive':' planAction')+'" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'
   if(into){
     const links=linkNames.filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' ')
-    return savedUnits(t)+savedLinks(t,links)+warning+apply
+    return savedUnits(t,false,'view',taken)+savedLinks(t,links)+warning+apply
   }
-  return savedUnits(t,false,'card')+
+  return savedUnits(t,false,'card',taken)+
     '<div class="links">'+quickLinks(t)+apply+'</div>'+warning+
     '<div class="savedActions">'+
     (bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+

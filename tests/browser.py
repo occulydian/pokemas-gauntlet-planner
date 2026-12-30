@@ -42,6 +42,22 @@ def exercise(browser, route, width, directory):
     }""")
     page.reload()
     assert page.evaluate("state.teams.length") == 3
+    assert page.evaluate("""() => {
+      const t=newTeam(state.rotation[0]), taken=assignments()
+      t.members={}
+      t.keys=catalog.pairs.slice(0,2).map(x=>x.key).concat(null)
+      const clear={units:t.keys.filter(Boolean).map(key=>({key}))}
+      const box=document.createElement('div')
+      box.innerHTML=savedCard(t,null,taken)+communityPortraits(clear,taken)
+      document.body.append(box)
+      const slots=[...box.querySelectorAll('[data-usage]')]
+      const colors=slots.map(el=>getComputedStyle(el,'::after').backgroundColor)
+      const ok=slots.map(el=>el.dataset.usage).join()=='Planned,Used,Planned,Used' &&
+        colors.every((color,i)=>color===(i%2?'rgb(237, 52, 52)':'rgb(255, 208, 0)')) &&
+        box.querySelector('.applySaved').disabled && !box.textContent.includes('Already')
+      box.remove()
+      return ok
+    }""")
     page.evaluate("switchTab(0)")
     assert page.locator("#usage option").all_text_contents() == ["All pairs", "Available", "Planned", "Used"]
     for usage, count in [("planned", 1), ("used", 2), ("available", 48)]:

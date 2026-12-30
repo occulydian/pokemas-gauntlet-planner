@@ -44,12 +44,12 @@ function showShared(){
   const taken=assignments()
   mountSavedRows(list,rows,(card,t)=>{
     foldTeam(bind,card,t,body=>{
-      const blocked=loadBlocker(t,null,taken)
+      const {reason:blocked,warning}=loadIssues(t,null,taken)
       const links=linkNames.filter(k=>t[k]).map(k=>
         '<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' · '+esc(new URL(t[k]).hostname)+' ↗</a>').join(' ')
-      body.innerHTML='<small class="sharedStatus">'+statusLabel(t)+'</small>'+savedUnits(t,true)+
+      body.innerHTML='<small class="sharedStatus">'+statusLabel(t)+'</small>'+savedUnits(t,true,'view',taken)+
         savedLinks(t,links)+
-        (blocked?'<small>'+esc(blocked)+'</small>':'')+
+        (warning?'<small>'+esc(warning)+'</small>':'')+
         '<div class="savedActions"><button class="applySaved planAction" '+(blocked?'disabled':'')+'>Add to plan</button>'+
         '<button class="keepShared">Save</button></div>'
       body.querySelector('.applySaved').onclick=()=>loadTeam({...t,title:savedSummary(t)})

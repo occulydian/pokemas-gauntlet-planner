@@ -316,13 +316,13 @@ function communityHeading(clear,folded){
   return disclosureArrow+'<span class="duoHeading">'+names+
     (folded?'':'<small>By '+esc(clear.credit)+status+'</small>')+'</span>'
 }
-function communityPortraits(clear){
+function communityPortraits(clear,taken){
   return '<div class="duoMembers" style="--size:'+clear.units.length+'">'+clear.units.map((u,i)=>{
     const x=byKey.get(u.key)
     const rank=clear.uncertain?'?':i+1
     const label=(clear.uncertain?'Target unknown':'Target '+rank)+' · '+(x?.name||u.name)+(u.inv?' · '+u.inv:'')
     const content=x?portrait(x,u.level,u.exr,u.ex):esc(u.name)
-    return '<div class="duoUnit">'+portraitBox(rank,label,content)+
+    return '<div class="duoUnit">'+portraitBox(rank,label,content,undefined,'',taken.get(allocationId(x)))+
       (x?'':'<small>'+esc(u.inv||'—')+'</small>')+'</div>'
   }).join('')+'</div>'
 }
@@ -345,7 +345,7 @@ function showAutos(){
     list.append(info)
   }
   if(!rows.length)return
-  const bind=foldControls(list,'autos')
+  const bind=foldControls(list,'autos'),taken=assignments()
   let shown=0
   function more(){
     $('#moreAutos')?.remove()
@@ -358,7 +358,7 @@ function showAutos(){
       bind(card,JSON.stringify([r.source,r.consistency]),toggle,folded=>{
         toggle.innerHTML=arena+communityHeading(r,folded)
         if(folded){details.replaceChildren();return}
-        details.innerHTML=communityPortraits(r)+clearLinksHTML(r)
+        details.innerHTML=communityPortraits(r,taken)+clearLinksHTML(r)
         details.append(reportButton('Auto',r.source))
       })
       list.append(card)
@@ -503,7 +503,7 @@ function showCommunity(keep=0){
       toggle.innerHTML=communityHeading(c,folded)
       status.hidden=folded
       if(folded){details.replaceChildren();return}
-      details.innerHTML=communityPortraits(c)+clearLinksHTML(c)+
+      details.innerHTML=communityPortraits(c,taken)+clearLinksHTML(c)+
         (c.uncertain?'<small>Target order uncertain</small>':'')+
         (review?'<small>Review · '+esc(review)+'</small>':'')+
         (versions.length>1?'<details class="duoOptions"><summary>Other Investments</summary>'+
@@ -514,7 +514,7 @@ function showCommunity(keep=0){
               (v.unverified?' · Unverified':'')+'</small></button>'
           }).join('')+'</details>':'')+
         '<div class="clearActions"><button class="saveDuo" aria-haspopup="dialog">Save</button>'+
-        '<button '+(block?'disabled':'class="planAction"')+'>'+esc(block||'Add to plan')+'</button></div>'
+        '<button '+(block?'disabled':'class="planAction"')+'>'+esc(block&&block!=='Already assigned'?block:'Add to plan')+'</button></div>'
       details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
         group.selected=Number(button.dataset.version)
         displayVersion()
