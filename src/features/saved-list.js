@@ -69,7 +69,7 @@ function displaySaved(container,search,into){
       if(into)return
       el.querySelectorAll('[data-saved-slot]').forEach(button=>{
         const j=Number(button.dataset.savedSlot)
-        button.onclick=()=>byKey.has(t.keys[j])?editMember(t,j,true):picker(t,j)
+        button.onclick=()=>editMember(t,j,true)
       })
       attachQuickLinks(el,()=>saveToLibrary(t,true))
       const share=el.querySelector('.shareSaved')

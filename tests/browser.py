@@ -255,7 +255,7 @@ def exercise(browser, route, width, directory):
     assert slot.locator(".moveBadge").get_attribute("aria-label") == "Move level 3"
     first.locator('[data-saved-slot="1"]').click()
     assert not page.locator("#updateRoster, #remove").count()
-    assert page.is_visible("#replace")
+    assert not page.locator("#replace").count()
     assert page.eval_on_selector("#level", "el=>el.value") == "3"
     level.click()
     page.click('#levelOptions button[value="8"]')
@@ -346,9 +346,14 @@ def exercise(browser, route, width, directory):
     assert added and page.evaluate("state.library[0].keys[2]") is None
     first.locator('[data-saved-slot="0"]').click()
     page.click("#useRoster")
-    page.click("#replace .face")
+    page.click("article > .face")
+    assert page.is_visible("#level") and not page.locator("#choices").count()
+    page.click("#close")
+    first.locator(".editSaved").click()
+    preview.locator('[data-saved-slot="0"]').click()
     assert page.locator("#choices button:enabled").count() == 1
     page.click("#choices button:enabled")
+    page.click("article form .primary")
     assert page.evaluate(protected) == before
     page.reload()
     edited = page.evaluate("state.library[0]")

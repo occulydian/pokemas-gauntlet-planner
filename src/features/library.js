@@ -37,11 +37,6 @@ function changeSavedSlot(copy,j,x){
   const investment=x&&savedRosterInvestment(x.key)
   if(investment)copy.members[x.key]=investment
 }
-function setSavedPair(t,j,x){
-  const copy=structuredClone(t)
-  changeSavedSlot(copy,j,x)
-  replaceSavedTeam(t,copy)
-}
 // Keep the form nodes and their unsaved values while the picker uses the dialog.
 function pickSavedSlot(draft,j,redraw){
   const article=$('article'),nodes=[...article.childNodes],scroll=modal.scrollTop

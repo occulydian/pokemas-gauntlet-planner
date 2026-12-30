@@ -43,8 +43,7 @@ function editMember(t,j,saved=false){
   const initial=m.level||(saved?String(v?.level||1):'')
   const plannedEX=m.ex??(v?.stars===6)
   const face=portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)
-  const header=saved?'<button id="replace" type="button" aria-label="Replace '+esc(x.name)+'" title="Replace pair">'+face+'</button>':face
-  openEditor(header+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
+  openEditor(face+'<h2>'+esc(x.name)+'</h2>'+(x.species&&x.moves?'<p>'+esc(x.moves.join(' · '))+'</p><p>'+esc(x.passives.map(p=>p.name).join(' · '))+'</p>':'')+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
     (saved?'<p>Changes apply only to this saved team.</p>':x.species?'':'<p>Changes apply only to this team unless you update your roster.</p>')+
     (x.species?'':levelPicker(v?.level||1,initial,saved))+
     (saved&&x.data?'<button id="useRoster" '+(roster?'':'disabled')+'>Use roster investment</button>'+
@@ -82,7 +81,7 @@ function editMember(t,j,saved=false){
     }
   }
   if(!saved)$('#remove').onclick=()=>removePair(t,j)
-  $('#replace').onclick=()=>picker(t,j)
+  if(!saved)$('#replace').onclick=()=>picker(t,j)
   $('article .primary').onclick=async()=>{
     if($('#updateRoster')?.checked){
       if(!state.roster){

@@ -1,8 +1,8 @@
 function picker(t,j,onPick){
-  const saved=!!onPick||state.library.includes(t),libraryPicker=saved||t===savedDraft
-  if(!saved&&t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
+  const libraryPicker=!!onPick||t===savedDraft
+  if(!onPick&&t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
   openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2><div class="pickerBody"><input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div></div>')
-  if(!saved&&t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
+  if(!onPick&&t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
     $('.pickerBody').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
   }
@@ -47,7 +47,6 @@ function picker(t,j,onPick){
     stopPicker=pairList($('#choices'),matches,choice,(b,x)=>b.onclick=()=>{
       if(!isOwned(x)||statusFor(x))return
       if(onPick)return onPick(x)
-      if(saved)return setSavedPair(t,j,x)
       while(t.keys.length<=j)t.keys.push(null)
       if(t.keys[j]&&state.teams.includes(t)&&!checkpoint('pair replacement'))return
       if(t.keys[j])delete t.members[t.keys[j]]

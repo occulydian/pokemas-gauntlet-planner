@@ -14,8 +14,7 @@
 .levelNumber span{background:#163c47;border-radius:50%;padding:2px}
 .moveBadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .moveBadge .loaded span{visibility:hidden}
-article>#replace:has(.face){display:inline-flex;padding:0;border:0;background:transparent}
-article>.face,#replace>.face{width:64px;height:64px}
+article>.face{width:64px;height:64px}
 .levelPicker{margin:14px 0;max-width:310px}
 .levelRow,article .targetRow{display:grid;grid-template-columns:10em 76px;align-items:center;gap:8px}
 .savedFlags{margin-top:4px}
