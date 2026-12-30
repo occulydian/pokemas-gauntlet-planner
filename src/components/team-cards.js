@@ -15,6 +15,8 @@ function portraitBox(rank,label,content,slot){
 function savedUnits(t,shared=false,editable=false){
   return '<div class="slots">'+t.targets.map((rank,j)=>{
     const key=t.keys[j],x=byKey.get(key),m=t.members[key]||{}
+    if(!x&&editable)return '<button class="slot vacant" data-saved-slot="'+j+'" aria-haspopup="dialog">'+
+      (key?'Unavailable pair<br>Replace':'<span>＋</span>Target '+rank)+'</button>'
     if(!x)return '<span class="slot vacant">'+(key?'Unavailable pair':'Target '+rank)+'</span>'
     const rating=shared?{stars:m.ex?6:Number(x.data?.syncPairRarity)}:ratingFor(x)
     const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role

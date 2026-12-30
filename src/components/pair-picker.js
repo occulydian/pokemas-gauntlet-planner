@@ -1,14 +1,15 @@
 function picker(t,j){
-  if(t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
+  const saved=state.library.includes(t),libraryPicker=saved||t===savedDraft
+  if(!saved&&t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
   openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2><div class="pickerBody"><input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div></div>')
-  if(t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
+  if(!saved&&t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
     $('.pickerBody').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
   }
   // A replacement releases only this slot's family, never another slot's allocation.
   const current=byKey.get(t.keys[j])
   const allocations=assignments(t)
-  const taken=t===savedDraft?new Map():allocations
+  const taken=libraryPicker?new Map():allocations
   const teamStatus=t.status===2?'Used':'Planned'
   t.keys.forEach((key,index)=>{
     if(index===j&&current?.species)return
@@ -35,7 +36,7 @@ function picker(t,j){
     const usage=$('#pickUsage').value
     const source=$('#pickSource').value
     const matches=available.filter(x=>(!source||Boolean(x.species)===(source==='egg'))&&
-      matchesUsage(t===savedDraft?allocations.get(allocationId(x)):statusFor(x),usage)&&matchesPair(x,role,type,terms))
+      matchesUsage(libraryPicker?allocations.get(allocationId(x)):statusFor(x),usage)&&matchesPair(x,role,type,terms))
     matches.sort(pickOrder)
     function choice(x){
       const status=statusFor(x)
@@ -45,6 +46,7 @@ function picker(t,j){
     stopPairPicker()
     stopPicker=pairList($('#choices'),matches,choice,(b,x)=>b.onclick=()=>{
       if(!isOwned(x)||statusFor(x))return
+      if(saved)return setSavedPair(t,j,x)
       while(t.keys.length<=j)t.keys.push(null)
       if(t.keys[j]&&state.teams.includes(t)&&!checkpoint('pair replacement'))return
       if(t.keys[j])delete t.members[t.keys[j]]

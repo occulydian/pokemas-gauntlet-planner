@@ -254,7 +254,8 @@ def exercise(browser, route, width, directory):
     assert page.evaluate(members)[1]["level"] == "3"
     assert slot.locator(".moveBadge").get_attribute("aria-label") == "Move level 3"
     first.locator('[data-saved-slot="1"]').click()
-    assert not page.locator("#updateRoster, #replace").count()
+    assert not page.locator("#updateRoster, #remove").count()
+    assert page.is_visible("#replace")
     assert page.eval_on_selector("#level", "el=>el.value") == "3"
     level.click()
     page.click('#levelOptions button[value="8"]')
@@ -314,6 +315,36 @@ def exercise(browser, route, width, directory):
     assert page.evaluate("state.library") == original
     assert page.evaluate("state.teams[0].note") == "Later edit"
     assert page.evaluate("recovery('undo')") is None
+    page.evaluate("""() => {
+      const t=state.library[0]
+      t.keys[0]=t.keys[2]=null
+      t.members={[t.keys[1]]:t.members[t.keys[1]]}
+      const y=catalog.pairs.find(p=>!state.roster[p.key]&&!state.teams[0].keys.includes(p.key))
+      state.roster[y.key]={level:3,stars:6,role:0,energy:0}
+      state.pickerFilters={pickSource:'trainer'}
+      save()
+      switchTab(4)
+    }""")
+    before = page.evaluate(protected)
+    if not first.locator(".slots").count():
+        first.locator(".clearArena").click()
+    first.locator('[data-saved-slot="2"]').click()
+    page.click("#close")
+    assert page.evaluate("state.library[0].keys.filter(Boolean).length") == 1
+    first.locator('[data-saved-slot="2"]').click()
+    assert page.locator("#choices button:disabled").count() == 1
+    page.locator("#choices button:enabled").first.click()
+    added = page.evaluate("state.library[0].keys[0]")
+    assert added and page.evaluate("state.library[0].keys[2]") is None
+    first.locator('[data-saved-slot="0"]').click()
+    page.click("#replace")
+    assert page.locator("#choices button:enabled").count() == 1
+    page.click("#choices button:enabled")
+    assert page.evaluate(protected) == before
+    page.reload()
+    edited = page.evaluate("state.library[0]")
+    assert edited["keys"][0] != added and added not in edited["members"]
+    assert edited["note"] == "Keep me" and len(edited["members"]) == 2
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

@@ -53,7 +53,7 @@ function editMember(t,j,saved=false){
     (saved?'</div>':'')+
     (x.data&&!saved?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
     '<label class="targetRow"><span>Target</span><select id="target">'+options(saved?targets.slice(0,t.keys.filter(Boolean).length):targets,t.targets[j])+'</select></label>'+
-    '<button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button id="remove">Remove</button>'))
+    '<button class="primary">Save</button> <button id="replace">Replace</button>'+(saved?'':' <button id="remove">Remove</button>'))
   const level=$('#level'),ex=$('#ex'),exr=$('#exr')
   function preview(){
     $('article .face').outerHTML=portrait(x,level?.value||v?.level,exr?.checked??false,ex?.checked)
@@ -79,10 +79,8 @@ function editMember(t,j,saved=false){
       preview()
     }
   }
-  if(!saved){
-    $('#remove').onclick=()=>removePair(t,j)
-    $('#replace').onclick=()=>picker(t,j)
-  }
+  if(!saved)$('#remove').onclick=()=>removePair(t,j)
+  $('#replace').onclick=()=>picker(t,j)
   $('article .primary').onclick=async()=>{
     if($('#updateRoster')?.checked){
       if(!state.roster){

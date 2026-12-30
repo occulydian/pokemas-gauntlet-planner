@@ -10,13 +10,38 @@ function replaceSavedTeam(original,copy){
   const library=state.library.slice()
   library[index]=copy
   if(!commitPlan({library}))return false
+  // A lineup edit changes the key used to remember expanded cards.
+  const overrides=listOverrides.get('saved')
+  if(overrides&&savedId(original)!==savedId(copy)){
+    overrides.delete(savedId(original))
+    if(state.collapsedLists?.saved===false)overrides.delete(savedId(copy))
+    else overrides.add(savedId(copy))
+  }
   modal.close()
   render()
   return true
 }
+function defaultSavedTitle(t){
+  return (t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')).slice(0,120)
+}
+function setSavedPair(t,j,x){
+  const copy=structuredClone(t)
+  delete copy.members[copy.keys[j]]
+  copy.keys[j]=x.key
+  compactTargets(copy)
+  const investment=savedRosterInvestment(x.key)
+  if(investment)copy.members[x.key]=investment
+  if(t.title===defaultSavedTitle(t))copy.title=defaultSavedTitle(copy)
+  const identity=teamIdentity(copy)
+  if(state.library.some(row=>row!==t&&teamIdentity(row)===identity)){
+    storageWarning('This lineup is already saved for '+copy.boss+'. Choose another pair.')
+    return
+  }
+  replaceSavedTeam(t,copy)
+}
 function saveToLibrary(t,existing=false,source="editor"){
   if(!t.keys.some(Boolean))return
-  const title=existing?t.title:t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')
+  const title=existing?t.title:defaultSavedTitle(t)
   if(source!=="editor")return commit(structuredClone(t))
   const rosterKeys=existing?t.keys.filter(key=>key&&byKey.get(key)?.data):[]
   const available=new Map(rosterKeys.map(key=>[key,savedRosterInvestment(key)]).filter(([,m])=>m))
