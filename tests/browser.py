@@ -48,12 +48,17 @@ def exercise(browser, route, width, directory):
       t.keys=catalog.pairs.slice(0,2).map(x=>x.key).concat(null)
       const clear={units:t.keys.filter(Boolean).map(key=>({key}))}
       const box=document.createElement('div')
-      box.innerHTML=savedCard(t,null,taken)+communityPortraits(clear,taken)
+      box.innerHTML='<div class="savedCard">'+savedCard(t,null,taken)+'</div>'+communityPortraits(clear,taken)
       document.body.append(box)
       const slots=[...box.querySelectorAll('[data-usage]')]
       const colors=slots.map(el=>getComputedStyle(el,'::after').backgroundColor)
       const ok=slots.map(el=>el.dataset.usage).join()=='Planned,Used,Planned,Used' &&
         colors.every((color,i)=>color===(i%2?'rgb(237, 52, 52)':'rgb(255, 208, 0)')) &&
+        slots.every(el=>{
+          const tint=getComputedStyle(el,'::after')
+          return getComputedStyle(el).overflow==='hidden' && tint.borderRadius==='0px' &&
+            parseFloat(tint.width)>=el.clientWidth && parseFloat(tint.height)>=el.clientHeight
+        }) &&
         box.querySelector('.applySaved').disabled && !box.textContent.includes('Already')
       box.remove()
       return ok

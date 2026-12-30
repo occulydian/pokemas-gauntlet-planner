@@ -77,7 +77,9 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 
 .slot[data-usage="Used"]{--usage-tint:#ed3434}
 .slot[data-usage="Planned"]{--usage-tint:#ffd000}
+.slot[data-usage]{overflow:hidden;isolation:isolate}
+.slot[data-usage] .face{background:transparent}
 .slot[data-usage]::after{
-  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  content:"";position:absolute;inset:-1px;z-index:1;pointer-events:none;
   background:var(--usage-tint);opacity:.28
 }
