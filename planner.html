@@ -2817,18 +2817,34 @@ function hiddenList(container,label,ids,describe,restore,open,renderRows){
   }
   panel.ontoggle=populate
   panel.open=!!open
+  // Rebuild an already open panel before the browser lays out the shorter list.
+  if(open)populate()
   container.prepend(panel)
+}
+// Adding a hidden row moves the visible cards below the panel. Restoring a
+// row should instead keep the remaining hidden rows at the same scroll offset.
+function refreshVisibility(container,refresh,hiding){
+  const panel=container.querySelector('.hiddenList[open]')
+  if(!panel)return refresh()
+  const before=panel.getBoundingClientRect()
+  const y=scrollY
+  refresh()
+  const next=container.querySelector('.hiddenList[open]')
+  if(!next)return
+  const top=hiding&&before.top<0?
+    scrollY+next.getBoundingClientRect().bottom-before.bottom:y
+  window.scrollTo({top,behavior:'instant'})
 }
 function hiddenControls(container,field,label,refresh){
   const open=container.querySelector('.hiddenList[data-section='+label+']')?.open
   const ids=new Set(state[field]||[])
-  function update(){
+  function update(hiding=false){
     commitPlan({[field]:[...ids]})
-    refresh()
+    refreshVisibility(container,refresh,hiding)
   }
   return {
     ids,
-    hide(id){ids.add(id);update()},
+    hide(id){ids.add(id);update(true)},
     mount(renderRows){hiddenList(container,label,[...ids],hiddenLabel,id=>{
       if(id===undefined)ids.clear()
       else ids.delete(id)
@@ -4526,7 +4542,7 @@ function showSolos(){
   board.innerHTML=soloMatrix(false)+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
   function restoreSkipped(key){
     state.skippedSolos=skipped.filter(entry=>!current(entry)||(key!==undefined&&entry.key!==key))
-    save();showSolos()
+    save();refreshVisibility(board,showSolos,false)
   }
   const bind=foldControls($('#soloOptions'),'solos')
   $('#soloOptions').prepend($('#ignoreLabel'))
@@ -4544,7 +4560,7 @@ function showSolos(){
       for(const boss of arenas){
         if(!skipped.some(entry=>entry.key===key&&entry.boss===boss))skipped.push({boss,key})
       }
-      save();showSolos()
+      save();refreshVisibility(board,showSolos,true)
     })
     root.querySelectorAll('.soloNotes').forEach(button=>button.onclick=()=>showSoloNotes(cards[button.dataset.card]))
     root.querySelectorAll('.saveSolo').forEach(button=>button.onclick=()=>saveToLibrary(soloTeam(cards[button.dataset.card])))
