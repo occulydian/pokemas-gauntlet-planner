@@ -341,8 +341,9 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .teamToggle svg{width:16px;height:16px;flex:none}
 .teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
 .compactRow{display:flex;align-items:center;gap:6px}
-.collapsedTeam{align-items:center}
-.collapsedTeam .compactRow{grid-column:1/3;min-width:0}
+.collapsedTeam{align-items:center;container-type:inline-size}
+/* Reclaim the first space-evenly gutter without moving the checkbox in column three. */
+.collapsedTeam .compactRow{grid-column:1/3;min-width:0;margin-inline-start:min(0px,(3 * 80px + 2 * 6px - 100cqi) / 4)}
 .battle .markUsed{justify-self:center;width:max-content}
 .teamCard .markUsed{font-size:12px;line-height:24px;flex:none;min-height:44px}
 .compactRow .dragTeam{padding-inline:5px}
@@ -456,6 +457,7 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 .savedCard .run .applySaved{flex:none}
 .team.savedCard.arenaCard{padding:5px 12px;container-type:inline-size}
 .arenaCard .teamToggle{gap:12px}
+.arenaCard.folded .teamToggle{gap:6px}
 .arenaCard .clearArena{flex:none;max-width:40cqi;text-align:center;font-size:16px;line-height:1.5}
 .arenaCard .run{justify-content:flex-end}
 .moreTeams{grid-column:1/-1;min-height:44px}
@@ -755,8 +757,9 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 /* Keep the collapsed names in layout so wrapped lines set the same header height in both states. */
 .duo>.line>.listToggle>.duoHeading{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-width:0;align-items:center}
 .duoHeading>*{grid-area:1/1;min-width:0}
-/* Let the hidden names keep their original wrapping behind the expanded badge. */
-.duo:not(.folded) .duoNames{visibility:hidden;margin-right:calc(-1 * (36px + var(--duo-gap)))}
+/* Preserve collapsed name wrapping behind the expanded chevron and badge. */
+.autoCard:not(.folded) .duoNames{margin-right:-34px}
+.duo:not(.folded) .duoNames{visibility:hidden;margin-right:calc(-1 * (22px + 36px + var(--duo-gap)))}
 .duo>.line:has(.clearArena)>.hideDuo{width:56px;flex:none}
 .duo>.line{position:relative;--duo-gap:5px;gap:var(--duo-gap)}
 .duoStatus{flex:none}
@@ -3028,7 +3031,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     header.className=showNames?'line':'run'
     header.replaceChildren(toggle)
     const detail=showNames?compactTeam(t):''
-    toggle.innerHTML=arena+disclosureArrow+(detail?'<span>'+detail+'</span>':'')
+    toggle.innerHTML=arena+(folded&&arenaCard?'':disclosureArrow)+(detail?'<span>'+detail+'</span>':'')
     body.replaceChildren()
     if(folded)return
     draw(body)
@@ -3453,8 +3456,8 @@ function savedTeams(){
         }
         card.append(toggle,action)
         bind(card,savedId(t),toggle,folded=>{
-          toggle.innerHTML=disclosureArrow+(folded?'<span>'+compactTeam(t)+'</span>':
-            '<span class="sourceTeam">'+portraitSlots(t)+'</span>')
+          toggle.innerHTML=folded?'<span>'+compactTeam(t)+'</span>':
+            disclosureArrow+'<span class="sourceTeam">'+portraitSlots(t)+'</span>'
           action.hidden=folded
         })
       })
@@ -3650,7 +3653,7 @@ function battle(t,i){
   const names=collapsible?esc(savedSummary(t)):''
   const drag=collapsible&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
   const used=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Completed</label>'
-  const arrow=compact&&!library?'':disclosureArrow
+  const arrow=compact?'':disclosureArrow
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
     arrow+
@@ -4414,7 +4417,7 @@ function communityHeading(clear,folded){
   const names='<span class="duoNames">'+compactPairs(members,clear.uncertain)+'</span>'
   const status=clear.verified===undefined?'':'<br>'+(clear.verified?'✓ Verified':'Unverified')+
     (clear.consistency?'<br><span class="autoRating">'+esc(clear.consistency)+'</span>':'')
-  return disclosureArrow+'<span class="duoHeading">'+names+
+  return (folded?'':disclosureArrow)+'<span class="duoHeading">'+names+
     (folded?'':'<small>By '+esc(clear.credit)+status+'</small>')+'</span>'
 }
 function communityPortraits(clear,taken){
@@ -4604,7 +4607,7 @@ function showCommunity(keep=0){
       tip.textContent=unverified?$('#unverifiedHelp').textContent:
         'Verified — A moderator has reviewed and approved this clear for the database.'
       const folded=card.classList.contains('folded')
-      toggle.innerHTML=concealed&&folded?disclosureArrow+hiddenPortraits(c.units.map(u=>u.key||u.name),taken):communityHeading(c,folded)
+      toggle.innerHTML=concealed&&folded?hiddenPortraits(c.units.map(u=>u.key||u.name),taken):communityHeading(c,folded)
       status.hidden=folded
       if(folded){details.replaceChildren();return}
       details.innerHTML=communityPortraits(c,taken)+clearLinksHTML(c)+
@@ -5015,8 +5018,8 @@ function showSolos(){
     root.querySelectorAll('.mUnit').forEach(button=>{
       const pair=byKey.get(button.dataset.pair)
       bind(button.closest('.mRow'),pair.key,button,folded=>{
-        button.innerHTML=folded&&root!==board?disclosureArrow+hiddenPortraits([pair.key],taken)+
-          '<small>'+button.dataset.arenas.split(' · ').map(compactArena).join('')+'</small>':disclosureArrow+(folded?'':portrait(pair))+'<b>'+esc(pair.name)+
+        button.innerHTML=folded&&root!==board?hiddenPortraits([pair.key],taken)+
+          '<small>'+button.dataset.arenas.split(' · ').map(compactArena).join('')+'</small>':(folded?'':disclosureArrow+portrait(pair))+'<b>'+esc(pair.name)+
           (folded?'<small>'+button.dataset.arenas.split(' · ').map(compactArena).join('')+'</small>':'')+'</b>'
       })
     })
