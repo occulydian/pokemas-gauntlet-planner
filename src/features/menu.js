@@ -1,17 +1,15 @@
 function syncImportControls(){
   const kind=$('#importKind').value
-  $('#allRoster').hidden=!state[kind]
-  $('#allRoster').textContent=kind==='eggRoster'?'Use all Eggmons':'Use all sync pairs'
   $('#file').accept=kind==='eggRoster'?'.json,.txt':'.txt,.json'
   $('#importBtn').textContent=kind==='eggRoster'?'Import egg JSON':'Import from Tracker'
 }
 $('#importKind').onchange=syncImportControls
-$('#allRoster').onclick=async()=>{
-  const kind=$('#importKind').value
-  if(!await ask(kind==='eggRoster'?'Make all Eggmon roles available?':'Use all sync pairs at base investment? Your teams will stay in place.','Use all'))return
-  if(!checkpoint('reset roster'))return
-  state[kind]=null
-  save();switchTab(kind==='eggRoster'?1:0)
+$('#planAll').onclick=()=>{
+  if(!state.roster&&!state.eggRoster)return switchTab(3)
+  if(commitPlan({planAll:true}))render()
+}
+$('#useMine').onclick=()=>{
+  if(commitPlan({planAll:false}))render()
 }
 const menu=$('#mainMenu')
 document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.open=false})
@@ -31,7 +29,6 @@ $('#backup').onclick=exportPlan
 $('#restore').onclick=()=>$('#planFile').click()
 $('#planFile').onchange=restore
 $('#streakFile').onchange=importStreak
-$('#allRoster').addEventListener('click',()=>filesDialog.close())
 $('#importBtn').onclick=()=>$('#file').click()
 for(const input of [$('#file'),$('#planFile'),$('#streakFile')]){
   input.addEventListener('change',()=>filesDialog.close(),true)
@@ -51,6 +48,7 @@ $('#file').onchange=async e=>{
     if((state[kind]||missing.length)&&!await ask('Replace your '+(egg?'Eggmon':'sync pair')+' roster with this Tracker import? This overwrites local roster edits. Your teams stay in place.'+warning,'Replace roster'))return
     if((state[kind]||state.teams.length||state.library?.length)&&!checkpoint('tracker import'))return
     if(!egg)state.extraCards=catalog.pairs.filter(x=>!originalKeys.has(x.key)&&roster[x.key]).map(x=>x.data)
+    state.planAll=false
     state[kind]=roster
     notify('Loaded '+(result.count||Object.keys(roster).length)+(egg?' Eggmon roles.':' sync pairs.')+(skipped.length?' Skipped '+skipped.length+' · '+skipped.slice(0,10).join(', ')+(skipped.length>10?' …':''):''),!skipped.length&&!missing.length)
     save();switchTab(egg?1:0)

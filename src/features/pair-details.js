@@ -6,7 +6,7 @@ function stats(obj){
   }).join(' ')
 }
 function details(x){
-  const editable=x.data&&state.roster
+  const editable=x.data&&!state.planAll&&state.roster
   let html='<h2>'+(x.bars?arenaName(x.name):esc(x.name))+'</h2>'
   if(x.bars){
     html+='<h3>Sync Move</h3>'+tag(x.sync_move.type+' · '+x.sync_move.category+' · '+x.sync_move.power+' BP')

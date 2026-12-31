@@ -8,7 +8,7 @@ function writePlanCSV(plan){
     const names=targets.map(rank=>{
       const key=t.keys[t.targets.indexOf(rank)],x=byKey.get(key)
       if(!x)return key||''
-      const m=t.members[key]||{},v=plan.roster?.[key]||ratingFor(x),level=x.species?null:m.level||v?.level
+      const m=t.members[key]||{},v=(!plan.planAll&&plan.roster?.[key])||ratingFor(x),level=x.species?null:m.level||v?.level
       return x.name+(level?' '+levelLabel(level):'')+((m.ex??(v?.stars===6))?' EX':'')+((m.exr??v?.role)?' EXR':'')
     })
     rows.push([t.boss,statusLabel(t),...names,t.Grids||'',t.Reference||'',t.note||'',kind,t.title||'','',JSON.stringify(t)])
@@ -27,7 +27,7 @@ function writePlanCSV(plan){
   add('Backup','Gauntlet Companion','',{
     version:3,purpose:'backup',separateEggStages:true,gauntletTitle:plan.gauntletTitle||'',rotation:plan.rotation,defaultTargets:plan.defaultTargets,
     hiddenTeams:plan.hiddenTeams||[],hiddenDuos:plan.hiddenDuos||[],
-    ignoreSoloInvestment:!!plan.ignoreSoloInvestment,
+    planAll:!!plan.planAll,ignoreSoloInvestment:!!plan.ignoreSoloInvestment,
     collapsedLists:plan.collapsedLists||{},collapseTeams:plan.collapseTeams!==false,
     teamSort:plan.teamSort||'added',reverseTeams:!!plan.reverseTeams,completedLast:!!plan.completedLast,skippedSolos:plan.skippedSolos||[],
     roster:plan.roster!=null,eggRoster:plan.eggRoster!=null,records:rows.length-1
@@ -105,6 +105,7 @@ function readBackupCSV(text,check){
         if(typeof value==='boolean')plan.preferences.collapsedLists[section]=value
       }
       if(typeof config.collapseTeams==='boolean')plan.preferences.collapseTeams=config.collapseTeams
+      plan.preferences.planAll=config.planAll===true
       if(typeof config.ignoreSoloInvestment==='boolean')plan.preferences.ignoreSoloInvestment=config.ignoreSoloInvestment
     }
     plan.drafts={}
@@ -222,7 +223,7 @@ async function restore(event){
     const duplicates=conflicts.size?' This plan repeats Eggmon families ('+[...conflicts].join(', ')+'). Only one variant per family can be used. Remove extra variants after restoring.':''
     if(!await ask(message+warning+duplicates,'Restore'))return
     const next={...state,teams,library,archiveId:null,gauntletTitle:plan.gauntletTitle||''}
-    if(full)Object.assign(next,{roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
+    if(full)Object.assign(next,{planAll:false,roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
     else next.rotation=plan.rotation
     if(full)Object.assign(next,{hiddenTeams:[],hiddenDuos:[],skippedSolos:[]})
     if(migration)Object.assign(next,plan.preferences,{rotation:plan.rotation,defaultTargets:plan.defaultTargets})

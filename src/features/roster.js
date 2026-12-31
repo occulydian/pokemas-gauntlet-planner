@@ -15,7 +15,13 @@ function rosterButton(egg=false){
   const button=document.createElement('button')
   button.id='editRoster'
   button.textContent='Edit roster'
-  button.onclick=()=>manageRoster(egg)
+  button.onclick=()=>{
+    if(state.planAll){
+      if(!commitPlan({planAll:false}))return
+      render()
+    }
+    manageRoster(egg)
+  }
   $('#heading').append(button)
 }
 function manageRoster(egg,adding=false,query='',depth=0){

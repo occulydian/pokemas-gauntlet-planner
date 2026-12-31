@@ -280,7 +280,7 @@ function showSolos(){
   const controls=$('#duoOptions')
   controls.querySelector('.foldControl')?.remove()
   $('#ignoreLabel')?.remove()
-  const canBrowse=Boolean(state.roster||state.ignoreSoloInvestment)
+  const canBrowse=Boolean(state.planAll||state.roster||state.ignoreSoloInvestment)
   if(canBrowse)for(const boss of arenas){
     if(!soloIndex.has(boss)&&!soloErrors.has(boss)&&!pendingSolos.has(boss))retrieveSolos(boss)
   }

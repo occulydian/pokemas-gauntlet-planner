@@ -52,7 +52,7 @@ function editMember(t,j,saved=false,replace=replaceSavedTeam){
     '<div class="investmentFlags">'+
     (canEX?'<label><input id="ex" type="checkbox" '+(plannedEX?'checked':'')+'> '+(saved?'EX':'Plan EX')+'</label>':'')+
     (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> '+(saved?'EX Role':'Plan EX Role')+' · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
-    (x.data&&!saved?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
+    (x.data&&!saved&&!state.planAll?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
     '</div><label class="targetRow"><span>Target</span><select id="target">'+options(saved?targets.slice(0,t.keys.filter(Boolean).length):targets,t.targets[j])+'</select></label>'+
     '<button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button class="destructive" id="remove">Remove</button>'))
   const level=$('#level'),ex=$('#ex'),exr=$('#exr')
@@ -74,7 +74,7 @@ function editMember(t,j,saved=false,replace=replaceSavedTeam){
     if($('#updateRoster')?.checked&&exr.checked&&ex)ex.checked=true
     preview()
   }
-  if(!saved&&ex&&exr)$('#updateRoster').onchange=e=>{
+  if(!saved&&!state.planAll&&ex&&exr)$('#updateRoster').onchange=e=>{
     if(e.target.checked&&exr.checked){
       ex.checked=true
       preview()

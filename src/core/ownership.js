@@ -1,10 +1,11 @@
 function isOwned(x){
+  if(state.planAll)return Boolean(x?.species||x?.data)
   if(x?.species)return !state.eggRoster||Boolean(state.eggRoster[x.id]||state.eggRoster[x.key])
   return Boolean(x?.data&&(!state.roster||state.roster[x.key]))
 }
 function ratingFor(x){
   if(!x?.data)return
-  return state.roster?state.roster[x.key]:{level:1,stars:Number(x.data.syncPairRarity),role:0,energy:0}
+  return !state.planAll&&state.roster?state.roster[x.key]:{level:1,stars:Number(x.data.syncPairRarity),role:0,energy:0}
 }
 function addMissing(rows,index=byKey){
   for(const data of rows){

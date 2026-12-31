@@ -21,12 +21,14 @@ function render(){
   stopRoster=null
   renderCommander()
   syncImportControls()
-  const roster=state.roster
+  const roster=!state.planAll&&state.roster
+  $('#planAll').parentElement.hidden=!!state.planAll
+  $('#useMine').parentElement.hidden=!state.planAll
   const shared=tab===4&&viewingShared
   $('#libraryMode').hidden=tab!==4
   $('#sharedPanel').hidden=!shared
   if(tab===4)$('#tools').style.display=shared?'none':'flex'
-  $('#trackerIntro').hidden=shared||tab===5||tab===7||tab===8||tab===10||(Boolean(roster)&&tab!==0)
+  $('#trackerIntro').hidden=shared||tab===5||tab===7||tab===8||tab===10||(Boolean(roster)&&tab!==0&&tab!==1)
   $('#teamOrder').hidden=streakName.hidden=tab!==3
   $('#runStats').hidden=tab!==3
   $('#list').classList.toggle('teamGrid',[4,7,10].includes(tab))

@@ -4,6 +4,8 @@
 
 ## Working features
 
+- The roster introduction lets players plan with every sync pair at base investment and every Eggmon role. Use my roster restores the custom view. Editing or importing a roster also leaves this mode. Both rosters stay in the backup.
+
 - The desktop layout grows to 1600px. Planned arenas remain side by side above 900px. Roster and Solo grids fit more entries across, saved and community teams use up to three columns, and Gauge Viewer places battle controls beside setup on wide screens.
 
 - Gauge Viewer automatically advances through sync moves without consuming gauge or a rotation slot. Sync now lets players correct the count. Gauge acceleration persists for arenas with permanent field effects and lasts 50 battle seconds elsewhere.

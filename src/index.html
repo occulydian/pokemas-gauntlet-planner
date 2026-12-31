@@ -47,7 +47,7 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
 <nav id="sections" aria-label="Companion sections"></nav>
 <nav id="subtabs" aria-label="Section views"></nav>
 <div id="communityTabs" class="nestedViews" role="group" aria-label="Community Clears views" hidden></div>
-<div id="trackerIntro"><span>Customize your roster in the Companion, import from <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, or plan with all sync pairs at base investment and all Eggmon roles.</span></div>
+<div id="trackerIntro"><span>Customize your roster in the Companion, import from <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, or <button type="button" id="planAll">plan with all sync pairs at base investment and all Eggmon roles.</button></span><span hidden>Planning with all sync pairs at base investment and all Eggmon roles. <button type="button" id="useMine">Use my roster</button></span></div>
 <div id="notice" role="status"></div>
 <div id="libraryMode" class="nestedViews" hidden role="group" aria-label="Saved teams view">
 <button id="myTeams">My Teams</button><button id="viewShared">View Shared</button>
@@ -107,7 +107,7 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
 <div class="fileActions"><button id="backup">Export backup CSV</button><button id="restore">Restore backup CSV</button></div>
 <p>The backup includes both rosters, the active streak, Saved Teams, notes and rotation. Export archived streaks separately from History.</p>
 <h3>Import roster</h3>
-<div class="imports"><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button class="positive" id="importBtn">Import from Tracker</button><button id="allRoster" hidden></button></div>
+<div class="imports"><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button class="positive" id="importBtn">Import from Tracker</button></div>
 </dialog>
 <input type="file" accept=".csv,.json" hidden id="planFile">
 <input type="file" hidden accept=".xlsx" id="streakFile">

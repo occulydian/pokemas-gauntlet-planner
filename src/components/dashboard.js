@@ -9,7 +9,7 @@ function dashboard(){
     const assigned=[...owned].filter(id=>taken.has(id)).length
     return '<tr><th scope="row">'+label+'</th><td>'+(owned.size-assigned)+'</td><td>'+assigned+'</td></tr>'
   }
-  const missing=missingFrom(state.roster)
+  const missing=state.planAll?[]:missingFrom(state.roster)
   const counts=[...new Set([...state.rotation,...runs.map(t=>t.boss)])].map(name=>{
     const rows=runs.filter(t=>t.boss===name)
     return tag(name+' · '+rows.filter(t=>t.status===2).length+'/'+rows.length)
@@ -33,7 +33,7 @@ function dashboard(){
     '<h3 class="arenaHeading">Completed / Total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
     '<table class="assignmentCounts" aria-label="Team assignments"><thead><tr><th></th><th scope="col">Available</th><th scope="col">Assigned</th></tr></thead><tbody>'+
     assignmentRow('Sync pairs',catalog.pairs)+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table>'+
-    (state.roster?'':'<small>Sync pairs at base investment</small>')+
+    (state.roster&&!state.planAll?'':'<small>Sync pairs at base investment</small>')+
     (missing.length?'<details class="missing"><summary>'+missing.length+' unavailable in plan or Saved Teams</summary>'+esc(missing.map(k=>byKey.get(k)?.name||k).join(', '))+'</details>':'')
 }
 document.addEventListener('click',event=>{

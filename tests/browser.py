@@ -145,7 +145,6 @@ def exercise(browser, route, width, directory):
       if (!ok) throw Error('Invalid backup')
     }).teams.length""", csv.read_text(encoding="utf8")) == 3
     if width < 600:
-        page.evaluate("document.querySelector('#allRoster').hidden = false")
         for w, h in [(320, 568), (375, 520), (390, 664), (393, 852)]:
             page.set_viewport_size({"width": w, "height": h})
             assert page.evaluate("""() => {
@@ -158,7 +157,7 @@ def exercise(browser, route, width, directory):
         assert page.evaluate("""() => {
             const d = document.querySelector('#filesDialog')
             d.scrollTop = d.scrollHeight
-            return d.scrollTop > 0 && document.querySelector('#allRoster')
+            return d.scrollWidth <= d.clientWidth && document.querySelector('#importBtn')
                 .getBoundingClientRect().bottom <= d.getBoundingClientRect().bottom
         }""")
         page.set_viewport_size({"width": width, "height": 790})
@@ -1150,6 +1149,22 @@ def exercise(browser, route, width, directory):
     page.goto(linked)
     assert page.input_value("#gArena") == "Entei"
     assert "Flamethrower" in page.inner_text("#gMove")
+    page.goto(url)
+    page.evaluate("""()=>{
+      state.roster={[catalog.pairs[0].key]:{level:5,stars:6,role:1,energy:0}}
+      state.eggRoster={}
+      switchTab(0)
+    }""")
+    assert not page.locator("#filesDialog #allRoster").count()
+    page.click("#planAll")
+    page.reload()
+    page.wait_for_selector("#useMine")
+    assert page.evaluate("""()=>catalog.pairs.every(isOwned)&&catalog.eggs.every(isOwned)&&
+        ratingFor(catalog.pairs[0]).level===1&&state.roster[catalog.pairs[0].key].level===5""")
+    page.evaluate("switchTab(1)")
+    page.click("#useMine")
+    assert page.evaluate("""()=>!isOwned(catalog.pairs[1])&&!isOwned(catalog.eggs[0])&&
+        ratingFor(catalog.pairs[0]).level===5""")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")
