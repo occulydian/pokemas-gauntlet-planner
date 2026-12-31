@@ -59,7 +59,6 @@ header{background:#103735;color:white}
 #archiveOption[hidden],#communityTabs[hidden],#resetOptions[hidden]{display:none}
 #archiveSearch{width:100%;margin-top:12px;font-size:16px}
 #tools.sectionSearch #search{font-size:16px}
-#ignoreLabel{font-size:14px;justify-content:flex-start}
 
 .top,strong,nav,#tools,#heading,.line{display:flex;align-items:center;gap:12px}
 .top,#heading,.line{justify-content:space-between}
@@ -389,9 +388,9 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 #defaultOrder{display:block;margin:6px 0;width:100%}
 #playerName{display:block;width:100%;font-size:16px;margin-top:5px}
 #settingsMessage{color:var(--link)}
-#teamOrder:not([hidden]),#soloOptions{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:12px}
+#teamOrder:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:12px}
 @media(max-width:600px){
-  #teamOrder:not([hidden]),#soloOptions{flex-direction:column;align-items:stretch;gap:0}
+  #teamOrder:not([hidden]){flex-direction:column;align-items:stretch;gap:0}
   #teamOrder .markUsed{justify-content:flex-start}
 }
 .newTeam .links .loadSaved{color:var(--link);background:transparent;padding:3px 0}
@@ -2358,7 +2357,7 @@ function switchTab(i){
     include.checked=state.includeUnverified!==false
     include.onchange=()=>{state.includeUnverified=include.checked;save();render()}
   }
-  $('#soloOptions')?.remove()
+  $('#ignoreLabel')?.remove()
   const searchable=[3,4,6,7,10].includes(i)
   // Move reusable controls out before another view replaces the team board.
   $('#list').before($('#teamOrder'))
@@ -4939,7 +4938,9 @@ function showSolos(){
   const board=$('#list')
   const arenas=filteredSoloArenas()
   $('#communitySortLabel').hidden=true
-  $('#soloOptions')?.remove()
+  const controls=$('#duoOptions')
+  controls.querySelector('.foldControl')?.remove()
+  $('#ignoreLabel')?.remove()
   const canBrowse=Boolean(state.roster||state.ignoreSoloInvestment)
   if(canBrowse)for(const boss of arenas){
     if(!soloIndex.has(boss)&&!soloErrors.has(boss)&&!pendingSolos.has(boss))retrieveSolos(boss)
@@ -4948,8 +4949,8 @@ function showSolos(){
   $('#heading').innerHTML='<div><h2>Solos</h2>'+
     '<small><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small></div>'+
     '<button id="retrieve" '+(retrieving||!canBrowse||!arenas.length?'disabled':'')+'>Refresh</button>'+
-    '<div id="soloOptions"><label class="markUsed" id="ignoreLabel"><input id="ignoreInvestment" type="checkbox" '+(state.ignoreSoloInvestment?'checked':'')+'>Ignore roster investment</label></div>'
-  $('#tools').after($('#soloOptions'))
+    '<label class="markUsed" id="ignoreLabel"><input id="ignoreInvestment" type="checkbox" '+(state.ignoreSoloInvestment?'checked':'')+'>Ignore roster investment</label>'
+  $('#showHiddenDuos').closest('label').after($('#ignoreLabel'))
   $('#ignoreInvestment').onchange=e=>{
     state.ignoreSoloInvestment=e.target.checked
     save()
@@ -5040,8 +5041,7 @@ function showSolos(){
     state.skippedSolos=skipped.filter(entry=>!current(entry)||!skipIndex.has(entry.key)||(key!==undefined&&entry.key!==key))
     save();refreshVisibility(board,showSolos,false)
   }
-  const bind=foldControls($('#soloOptions'),'solos')
-  $('#soloOptions').prepend($('#ignoreLabel'))
+  const bind=foldControls(controls,'solos')
   $('#retrieve').onclick=()=>{arenas.forEach(retrieveSolos);showSolos()}
   function bindSolos(root){
     root.querySelectorAll('.mUnit').forEach(button=>{
