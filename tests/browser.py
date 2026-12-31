@@ -463,6 +463,13 @@ def exercise(browser, route, width, directory):
     assert info.locator("h2").inner_text()
     assert info.locator(".face").count() == 1
     assert info.locator(".face").bounding_box()["width"] == 64
+    assert info.evaluate("""article=>{
+      const dialog=article.closest('dialog')
+      const face=article.querySelector('.face').getBoundingClientRect()
+      const title=article.querySelector('h2').getBoundingClientRect()
+      return dialog.offsetWidth<=382 && dialog.scrollWidth===dialog.clientWidth &&
+        face.right<title.left && Math.abs(face.top+face.height/2-title.top-title.height/2)<1
+    }""")
     assert info.locator(".face .moveBadge").get_attribute("aria-label").startswith("Move level ")
     assert "Move level " not in info.inner_text() and "★" not in info.inner_text()
     assert not info.locator("h3, a").count() and "Tracker key" not in info.inner_text()

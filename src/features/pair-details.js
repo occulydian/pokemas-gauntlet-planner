@@ -7,9 +7,9 @@ function stats(obj){
 }
 function details(x){
   const editable=x.data&&!state.planAll&&state.roster
-  let html='<h2>'+(x.bars?arenaName(x.name):esc(x.name))+'</h2>'
+  let html
   if(x.bars){
-    html+='<h3>Sync Move</h3>'+tag(x.sync_move.type+' · '+x.sync_move.category+' · '+x.sync_move.power+' BP')
+    html='<h2>'+arenaName(x.name)+'</h2><h3>Sync Move</h3>'+tag(x.sync_move.type+' · '+x.sync_move.category+' · '+x.sync_move.power+' BP')
     html+='<h3>Condition Mitigation</h3>'+stats(x.condition_mitigation)+'<h3>Stat Mitigation</h3>'+stats(x.stat_mitigation)
     for(const r of x.special_rules)html+='<p>'+esc(r.filter(Boolean).join('  '))+'</p>'
     for(const s of x.sides)html+='<details><summary>'+esc(s.name)+' · Weak to '+esc(s.weakness)+'</summary>'+stats(s.stats)+'<p>'+stats(s.condition_mitigation)+'</p>'+stats(s.stat_mitigation)+'</details>'
@@ -23,7 +23,7 @@ function details(x){
     }
     html+='<a href="'+esc(x.source)+'" target="_blank" rel="noopener">Source Spreadsheet ↗</a>'
   }else{
-    html+=editable?ownershipFields(x,true):portrait(x)
+    html='<h2 class="pairTitle">'+esc(x.name)+'</h2>'+(editable?ownershipFields(x,true):portrait(x))
   }
   openEditor(html)
   if(editable)bindOwnership(x,()=>modal.close())

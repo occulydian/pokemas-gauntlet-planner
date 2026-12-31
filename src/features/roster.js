@@ -114,7 +114,7 @@ function changedRating(x,level,ex,role){
   return next
 }
 function editOwnership(x,back){
-  openEditor('<h2>'+esc(x.name)+'</h2>'+ownershipFields(x))
+  openEditor('<h2 class="pairTitle">'+esc(x.name)+'</h2>'+ownershipFields(x))
   bindOwnership(x,back)
 }
 function ownershipFields(x,profile=false){

@@ -45,7 +45,7 @@ function editMember(t,j,saved=false,replace=replaceSavedTeam){
   const plannedEX=m.ex??(v?.stars===6)
   const face=portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)
   const allocated=saved&&allocatedTeams().get(allocationId(x))
-  openEditor(face+'<h2>'+esc(x.name)+'</h2>'+allocationButton(x,allocated,true)+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
+  openEditor(face+'<h2 class="pairTitle">'+esc(x.name)+'</h2>'+allocationButton(x,allocated,true)+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
     (x.species?'':levelPicker(v?.level||1,initial,saved?'saved':'plan'))+
     (saved&&x.data?'<button id="useRoster" '+(roster?'':'disabled')+'>Use roster investment</button>'+
       (roster?'':'<small> No roster investment available.</small>'):'')+
@@ -54,7 +54,7 @@ function editMember(t,j,saved=false,replace=replaceSavedTeam){
     (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> '+(saved?'EX Role':'Plan EX Role')+' · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
     (x.data&&!saved&&!state.planAll?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
     '</div><label class="targetRow"><span>Target</span><select id="target">'+options(saved?targets.slice(0,t.keys.filter(Boolean).length):targets,t.targets[j])+'</select></label>'+
-    '<button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button class="destructive" id="remove">Remove</button>'))
+    '<div class="savedActions"><button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button class="destructive" id="remove">Remove</button>')+'</div>')
   const level=$('#level'),ex=$('#ex'),exr=$('#exr')
   function preview(){
     $('article .face').outerHTML=portrait(x,level?.value||v?.level,exr?.checked??false,ex?.checked)
