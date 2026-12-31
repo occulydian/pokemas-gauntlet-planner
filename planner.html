@@ -1786,7 +1786,10 @@ const rotations=bulu.bars.map(bar=>{
   return [pattern.moves,pattern.moves_after_half].map(text=>
     Object.fromEntries(text.split('\n')[1].split(' | ').map(entry=>entry.split(': '))))
 })
-const accelerationSeconds=50
+function accelerationDuration(){
+  const permanent=gauge.arena.special_rules.flat().some(rule=>/field effects .*are permanent/i.test(rule))
+  return permanent?Infinity:50
+}
 // Conditional gauge passives add level / 4 divided by active team size.
 function weatherPassive(){
   const pattern=gauge.arena.bars[gauge.phase].patterns[gauge.arena.name]
@@ -1816,7 +1819,6 @@ function newBarEvents(){
   return {syncs:0,extra:null,opened:false,halfUsed:false,lastFree:''}
 }
 function upcoming(){
-  if(!gauge.count)return {}
   const {arena,phase,events}=gauge
   if(arena===bulu){
     const name=rotations[phase][Number(gauge.half)][gauge.count]
@@ -1923,6 +1925,17 @@ function baseRate(){
   const weighted=speeds.reduce((total,speed,i)=>total+speed*(3-i),0)/3
   return (750+weighted)/7500*gauge.pace*(gauge.weather?weatherFactor():1)
 }
+// A sync consumes no gauge or regular move slot. Apply its effects and
+// immediately expose the next attack to both manual and automatic queueing.
+function advanceSync(){
+  const {arena,phase,events}=gauge
+  gauge.count=4
+  events.syncs++
+  if(arena.name==='Uxie'&&events.syncs===2&&phase<2){
+    events.extra=phase===0?'Power-Up Punch':'Calm Mind'
+  }
+  if(arena.bars[phase].patterns[arena.name].skills.some(s=>s.startsWith('Sync Cure:')))cleanseParalysis()
+}
 function spendMove(skip=false){
   const {name,cost,actor,i,plan,index,free,extra}=upcoming()
   const events=gauge.events
@@ -1941,7 +1954,10 @@ function spendMove(skip=false){
     gauge.rotation.turn=i+1
     if(name==='Explosion'&&!skip)gauge.sides.delete(gauge.arena.sides.find(s=>s.name===actor))
   }
-  if(!skip||gauge.arena===bulu)gauge.count--
+  if(!skip||gauge.arena===bulu){
+    gauge.count--
+    if(gauge.count===0)advanceSync()
+  }
 }
 // Settle elapsed time before any control changes the rate or rotation.
 function tickGauge(){
@@ -1968,19 +1984,16 @@ function paintGauge(){
   tickGauge()
   const running=gauge.started!==null,value=gauge.amount
   const {name,cost,actor,free}=upcoming()
-  const sync=gauge.count===0
   $('#gPlay').textContent=running?'Pause':'Play'
   if(Number($('#gCount').value)!==gauge.count)$('#gCount').value=gauge.count
   const prefix=gauge.arena.sides.length?actor+' · ':'Next · '
-  const moveLabel=sync?'Sync move ready':prefix+name+' · '+(free?'Free (0 gauge)':(cost??'?')+' gauge')
+  const moveLabel=prefix+name+' · '+(free?'Free (0 gauge)':(cost??'?')+' gauge')
   if($('#gMove').textContent!==moveLabel)$('#gMove').textContent=moveLabel
   $('#gLast').textContent=gauge.last?'Last · '+gauge.last:''
   const events=gauge.events
   $('#gFreeNote').textContent=events.lastFree&&!gauge.last.includes('(free)')?'Last free move on this bar · '+events.lastFree:''
   if($('#gSyncTotal'))$('#gSyncTotal').textContent='Syncs this bar · '+events.syncs
-  $('#gSync').hidden=!sync
-  $('#gSkip').hidden=sync
-  $('#gQueue').hidden=sync||gauge.auto
+  $('#gQueue').hidden=gauge.auto
   $('#gQueue').disabled=cost==null||value<cost
   document.querySelectorAll('#gSides [data-side]').forEach(box=>box.checked=gauge.sides.has(gauge.arena.sides[box.dataset.side]))
   $('#gAmount').textContent=(Math.floor(value*100+1e-9)/100).toFixed(2)
@@ -1993,14 +2006,13 @@ function paintGauge(){
   })
   $('#gAdd').disabled=value===6
   $('#gSpend').disabled=value===0
-  $('#gTime').textContent=sync?'Tap Queue sync when the opponent queues it.':
-    cost==null?'Unknown cost. Adjust manually and skip.':value>=cost?'Move ready':
+  $('#gTime').textContent=cost==null?'Unknown cost. Adjust manually and skip.':value>=cost?'Move ready':
     secondsUntil(cost-value).toFixed(2)+' s until affordable'
   if(gauge.passive)$('#gFactor').textContent='('+Number(weatherFactor().toFixed(3))+'×)'
   $('#gRate').textContent=gaugeRate().toFixed(4)
   $('#gBoost').checked=gauge.boost>0
-  $('#gRemaining').textContent=gauge.boost>0?Math.ceil(gauge.boost)+'s':''
-  if(running&&(value<6||gauge.boost>0))gauge.frame=requestAnimationFrame(paintGauge)
+  $('#gRemaining').textContent=gauge.boost===Infinity?'Permanent':gauge.boost>0?Math.ceil(gauge.boost)+'s':''
+  if(running&&(value<6||(gauge.boost>0&&Number.isFinite(gauge.boost))))gauge.frame=requestAnimationFrame(paintGauge)
 }
 function renderOrder(){
   const bar=gauge.arena.bars[gauge.phase]
@@ -2033,7 +2045,7 @@ function renderGauge(){
       ${freeOpeners.has(arena.name)||arena.name==='Regirock'?'<label><input id="gFree" type="checkbox">Enable free moves</label>':''}
       ${gauge.passive?`<label><input type="checkbox" id="${gauge.passive.id}" ${gauge.weather?'checked':''}>${gauge.passive.weather} · ${gauge.passive.name} <span id="gFactor"></span></label>`:''}
       ${arena.name==='Tornadus'&&gauge.passive?'<small>Toggle rain when it starts or ends.</small>':''}
-      <label title="1.5× refill for 50 battle seconds"><input id="gBoost" type="checkbox">Gauge acceleration (1.5×) <span id="gRemaining"></span></label>
+      <label title="${accelerationDuration()===Infinity?'Permanent 1.5× refill':'1.5× refill for 50 battle seconds'}"><input id="gBoost" type="checkbox">Gauge acceleration (1.5×) <span id="gRemaining"></span></label>
     </div>
     <p>HP bar ${bar.number} of ${arena.bars.length} · Speed ${bar.stats.speed} · <span id="gRate">${gaugeRate().toFixed(4)}</span> gauge/s</p>
     <div class="gRanks">
@@ -2053,11 +2065,10 @@ function renderGauge(){
       <button id="gNext" ${gauge.phase===arena.bars.length-1?'disabled':''}>Next HP bar</button></div>
     <div id="gControls">
       <label><input id="gHalf" type="checkbox">HP ≤ 50%</label>
-      <label>Sync countdown <select id="gCount"><option>4</option><option>3</option><option>2</option><option>1</option><option value="0">Sync</option></select></label>
+      <label>Sync countdown <select id="gCount"><option>4</option><option>3</option><option>2</option><option>1</option><option value="0">Sync now</option></select></label>
       <button id="gSkip">Skip move</button>
       <button id="gQueue">Queue move</button>
       ${arena.name==='Uxie'?'<small id="gSyncTotal"></small>':''}
-      <button id="gSync" hidden>Queue sync</button>
     </div>
     <div id="gOrder"></div>
     <p>Pause during cutscenes. Advancing an HP bar pauses the timer and keeps the current gauge.</p>
@@ -2099,7 +2110,7 @@ function renderGauge(){
     gauge.pace=Number(e.target.value)
   })
   $('#gBoost').onchange=e=>changeGauge(()=>{
-    gauge.boost=e.target.checked?accelerationSeconds:0
+    gauge.boost=e.target.checked?accelerationDuration():0
   })
   $('#gHalf').checked=gauge.half
   $('#gHalf').onchange=e=>changeGauge(()=>{
@@ -2113,7 +2124,7 @@ function renderGauge(){
       document.getElementById(gauge.passive.id).checked=true
     }
     setupRotation()
-    if(grantsAcceleration("half_hp"))gauge.boost=gauge.half?accelerationSeconds:0
+    if(grantsAcceleration("half_hp"))gauge.boost=gauge.half?accelerationDuration():0
     renderOrder()
   })
   if($('#gMitigation'))$('#gMitigation').onchange=e=>changeGauge(()=>setMitigation(Number(e.target.value)))
@@ -2133,16 +2144,10 @@ function renderGauge(){
   }
   $('#gAuto').checked=gauge.auto
   $('#gAuto').onchange=e=>changeGauge(()=>gauge.auto=e.target.checked)
-  $('#gCount').onchange=e=>changeGauge(()=>gauge.count=Number(e.target.value))
-  $('#gSync').onclick=()=>changeGauge(()=>{
-    gauge.count=4
-    gauge.last='Sync move'
-    gauge.events.syncs++
-    // Uxie's insertions do not consume a position in its regular sequence.
-    if(arena.name==='Uxie'&&gauge.events.syncs===2&&gauge.phase<2){
-      gauge.events.extra=gauge.phase===0?'Power-Up Punch':'Calm Mind'
-    }
-    if(bar.patterns[arena.name].skills.some(s=>s.startsWith('Sync Cure:')))cleanseParalysis()
+  $('#gCount').onchange=e=>changeGauge(()=>{
+    const count=Number(e.target.value)
+    if(count===0)advanceSync()
+    else gauge.count=count
   })
   $('#gSkip').onclick=()=>changeGauge(()=>{if(gauge.count)spendMove(true)})
   $('#gQueue').onclick=()=>changeGauge(()=>{if(gauge.amount>=upcoming().cost)spendMove()})
@@ -2161,7 +2166,7 @@ function renderGauge(){
     transitionSpeed('start')
     gauge.uses={}
     setupRotation()
-    if(grantsAcceleration("start"))gauge.boost=accelerationSeconds
+    if(grantsAcceleration("start"))gauge.boost=accelerationDuration()
     renderGauge()
   }
   $('#gReset').onclick=()=>resetGauge(arena)
