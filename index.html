@@ -54,7 +54,7 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--text);font:16px/1.5 system-ui,sans-serif}
-.frame{max-width:1160px;margin:auto;padding:0 24px}
+.frame{max-width:1600px;margin:auto;padding:0 24px}
 header{background:#103735;color:white}
 #archiveOption[hidden],#communityTabs[hidden],#resetOptions[hidden]{display:none}
 #archiveSearch{width:100%;margin-top:12px;font-size:16px}
@@ -817,6 +817,28 @@ button:is(.primary,.positive):disabled{
 button.planAction{color:var(--link);background:transparent;border:0;min-height:44px;padding-inline:0}
 button.planAction:enabled:hover{text-decoration:underline;background:transparent}
 button.planAction:disabled{color:var(--muted);cursor:default}
+.gSetup,.gBattle{display:contents}
+@media(min-width:901px){
+  #list.pairGrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+  #list.teamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .allSolos .mRow{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+}
+@media(min-width:1100px){
+  #list.teamGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:1200px){
+  #gauge{width:100%;display:grid;grid-template-columns:minmax(400px,1fr) minmax(0,1.6fr);gap:18px 28px}
+  .gSetup,.gBattle{display:block;min-width:0}
+  .gBattle .gMeter{margin-top:0}
+  #gauge>small{grid-column:1/-1}
+}
+.historyTabs.columns,#historyTeams.columns{
+  grid-column:1/-1;display:grid;grid-template-columns:repeat(var(--arenas),minmax(0,1fr));gap:14px;align-items:start
+}
+.historyTabs.columns button:disabled{opacity:1;color:var(--text);cursor:default;background:var(--soft)}
+.archiveLane{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.archiveLane .savedCard{margin:0}
+.archiveLane p{color:var(--muted);text-align:center}
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
@@ -2041,6 +2063,7 @@ function renderGauge(){
   const arena=gauge.arena,bar=arena.bars[gauge.phase]
   $('#heading').innerHTML='<h2>Gauge Viewer</h2><button id="gReset">Reset battle</button>'
   $('#list').innerHTML=`<section id="gauge">
+    <div class="gSetup">
     <div class="line"><select id="gArena" aria-label="Legendary arena">${options(gaugeArenas.map(b=>b.name),arena.name)}</select><select class="tag" id="gStatus" aria-label="Battle speed">
       <option value="1">1×</option><option value="2">2×</option><option value="3">3×</option>
     </select></div>
@@ -2059,6 +2082,8 @@ function renderGauge(){
       <label><input type="checkbox" id="gAutoSpeed">Auto-apply Speed at bar start and 50% HP</label>
     </div>
     ${arena.sides.length?`<div id="gSides">${arena.sides.map((side,i)=>`<div class="line"><label><input type="checkbox" data-side="${i}" ${gauge.sides.has(side)?'checked':''}>${esc(side.name)} · Speed ${side.stats.speed}</label>${rankPicker(side,i+1)}${paralysisControl(side,i+1)}</div>`).join('')}</div><small>Include active allies in the estimated refill rate.</small>`:''}
+    </div>
+    <div class="gBattle">
     <div class="gMeter">
       <b id="gMove" aria-live="polite"></b>
       <div style="display:flex;align-items:baseline;gap:8px"><b id="gAmount"></b> / 6</div>
@@ -2077,6 +2102,7 @@ function renderGauge(){
     <div id="gOrder"></div>
     <p>Pause during cutscenes. Advancing an HP bar pauses the timer and keeps the current gauge.</p>
     <div class="gActions"><button id="gSpend">Spend 0.25 gauge</button><button id="gAdd">Add 0.25 gauge</button></div>
+    </div>
     <small>Based on the single-player formula. Enemy refill and capacity are unverified. Auto-spend uses standard move costs and assumes immediate queueing. Use Skip move or adjust the countdown for interruptions and conditional moves.</small>
   </section>`
   function changeGauge(change){
@@ -2550,6 +2576,8 @@ function render(){
   $('#trackerIntro').hidden=shared||tab===5||tab===7||tab===8||tab===10||(Boolean(roster)&&tab!==0)
   $('#teamOrder').hidden=streakName.hidden=tab!==3
   $('#runStats').hidden=tab!==3
+  $('#list').classList.toggle('teamGrid',[4,7,10].includes(tab))
+  $('#list').classList.toggle('pairGrid',tab===0)
   $('#list').classList.toggle('board',tab===3||tab===6)
   if(tab===5)return renderGauge()
   if(tab===3)return teams()
@@ -3208,10 +3236,10 @@ function hiddenControls(container,field,label,refresh){
   }
 }
 // Filter the whole library, then mount cards as their list approaches the viewport.
-function mountSavedRows(container,rows,draw,depth=0){
+function mountSavedRows(container,rows,draw,depth=0,stops=null){
   const root=container.closest('.pickerBody')
   if(root)stopPairPicker()
-  else stopRoster?.()
+  else if(!stops)stopRoster?.()
   if(!rows.length)return
   const more=document.createElement('button')
   more.className='moreTeams'
@@ -3241,6 +3269,7 @@ function mountSavedRows(container,rows,draw,depth=0){
     else observer?.observe(more)
   }
   if(root)stopPicker=stop
+  else if(stops)stops.push(stop)
   else stopRoster=stop
   more.onclick=()=>append()
   append(Math.max(24,depth))
@@ -3863,6 +3892,8 @@ async function importHistory(event){
 let historyRequest=0
 const historyArenas=new Map()
 async function showHistory(){
+  stopRoster?.()
+  stopRoster=null
   const request=++historyRequest
   const list=$('#list')
   $('#heading').innerHTML='<h2>History</h2><button id="historyImport" class="positive">Import to history (.xlsx)</button><input id="historyFile" type="file" accept=".xlsx" hidden>'
@@ -3930,10 +3961,34 @@ async function showHistory(){
     }
     tabs.append(button)
   }
+  const desktop=matchMedia('(min-width: 1100px)')
+  const stops=[]
+  function stopColumns(){
+    for(const stop of stops.splice(0))stop()
+  }
+  function loadedDepths(){
+    const depths=new Map()
+    for(const lane of results.querySelectorAll('.archiveLane')){
+      depths.set(lane.getAttribute('aria-label'),lane.querySelectorAll('.savedCard').length)
+    }
+    if(!depths.size)depths.set(selected,results.querySelectorAll('.savedCard').length)
+    return depths
+  }
+  function resizeHistory(){display(false,loadedDepths())}
+  desktop.addEventListener('change',resizeHistory)
+  stopRoster=()=>{
+    desktop.removeEventListener('change',resizeHistory)
+    stopColumns()
+  }
   search.oninput=searchHandler(()=>display(true))
   display()
 
-  function display(findMatch=false,depth=0){
+  function display(findMatch=false,depths=null){
+    stopColumns()
+    const columns=desktop.matches&&arenas.length>=2&&arenas.length<=3
+    tabs.classList.toggle('columns',columns)
+    results.classList.toggle('columns',columns)
+    for(const el of [tabs,results])el.style.setProperty('--arenas',arenas.length)
     const match=teamMatcher(search.value)
     const filtered=arenas.map(name=>groups.get(name).filter(i=>!match||match(rows[i])))
     if(findMatch&&!filtered[arenas.indexOf(selected)]?.length){
@@ -3945,26 +4000,37 @@ async function showHistory(){
     arenas.forEach((name,i)=>{
       const button=tabs.children[i],group=filtered[i]
       const count=group.filter(index=>rows[index].status===2).length
-      button.setAttribute('aria-pressed',String(selected===name))
+      button.disabled=columns
+      if(columns)button.removeAttribute('aria-pressed')
+      else button.setAttribute('aria-pressed',String(selected===name))
       button.setAttribute('aria-label',name+' · '+count+' completed of '+group.length)
       button.querySelector('small').textContent=count+'/'+group.length
     })
     results.replaceChildren()
-    const indices=filtered[arenas.indexOf(selected)]||[]
-    if(!indices.length){
-      stopRoster?.()
-      results.innerHTML=match?'<p>No matching teams.</p>':'<p>No teams for this arena.</p>'
-      return
+    const visible=columns?arenas:[selected]
+    const bind=visible.some(name=>filtered[arenas.indexOf(name)]?.length)?foldControls(results,'history'):null
+    for(const name of visible){
+      const indices=filtered[arenas.indexOf(name)]||[]
+      const lane=columns?document.createElement('section'):results
+      if(columns){
+        lane.className='archiveLane'
+        lane.setAttribute('aria-label',name)
+        results.append(lane)
+      }
+      if(!indices.length){
+        lane.innerHTML=match?'<p>No matching teams.</p>':'<p>No teams for this arena.</p>'
+        continue
+      }
+      mountSavedRows(lane,indices,draw,depths?.get(name),stops)
     }
-    const bind=foldControls(results,'history')
-    mountSavedRows(results,indices,(card,index)=>{
+    function draw(card,index){
       const t=rows[index]
       card.classList.add('myTeam','teamCard')
       card.classList.add(t.status===2?'clearedArchive':'plannedArchive')
       foldTeam(bind,card,t,body=>{
         bindSavedCard(body,t,null,taken,replaceHistoryTeam)
       },statusLabel(t),entry.id+':'+index)
-    },depth)
+    }
   }
 
   async function replaceHistoryTeam(original,copy){
@@ -4000,7 +4066,7 @@ async function showHistory(){
     // A later save of the active streak must not overwrite an independently edited archive.
     if(state.archiveId===entry.id){state.archiveId=null;save()}
     modal.close()
-    if(results.isConnected)display(false,results.querySelectorAll('.savedCard').length)
+    if(results.isConnected)display(false,loadedDepths())
   }
 }
 
