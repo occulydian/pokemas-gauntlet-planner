@@ -31,7 +31,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .duoDetails{display:flex;flex-direction:column;gap:8px;flex:1}
 .duoMembers,.duoDetails>.clearLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:center}
 .duoUnit{display:flex;flex-direction:column;align-items:center;gap:5px;overflow-wrap:anywhere}
-.duoUnit .slotBox{width:80px;max-width:100%;height:110px}
+.duoUnit .slotBox{width:var(--team-slot,80px);max-width:100%;height:calc(var(--team-slot,80px) + 30px)}
 .duoUnit .slot{border:1px solid var(--line);border-radius:9px}
 .duoUnit .face{width:100%}
 .duoDetails>.clearLinks a{padding:6px 0}

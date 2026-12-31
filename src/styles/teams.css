@@ -30,8 +30,8 @@
 #savedBuilder .newTeam>.links{grid-template-columns:repeat(2,minmax(0,100px));justify-content:space-evenly}
 #savedArena{width:100%;min-width:0;font-size:16px}
 .newTeam{margin-bottom:14px;border-color:var(--link)}
-:is(.teamCard,.savedCard) .slots,.teamCard>.links,.battle>.collapsedTeam,.myTeam .savedBody>.links{display:grid;grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;gap:6px;max-width:408px;margin-inline:auto}
-:is(.teamCard,.savedCard) .slots{grid-auto-rows:110px}
+:is(.teamCard,.savedCard) .slots,.teamCard>.links,.battle>.collapsedTeam,.myTeam .savedBody>.links{display:grid;grid-template-columns:repeat(3,minmax(0,var(--team-slot,80px)));justify-content:space-evenly;gap:6px;max-width:408px;margin-inline:auto}
+:is(.teamCard,.savedCard) .slots{grid-auto-rows:calc(var(--team-slot,80px) + 30px)}
 :is(.teamCard,.savedCard) .slotBox .face{width:100%}
 .teamCard .run{gap:2px}
 .teamCard .run .saveTeam{flex:none;padding-right:7.5px}

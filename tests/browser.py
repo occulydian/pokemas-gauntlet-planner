@@ -111,6 +111,10 @@ def exercise(browser, route, width, directory):
     assert toggle.evaluate("""button=>{
       const card=button.closest('.battle')
       const slots=card.querySelectorAll('.slots > *')
+      const face=card.querySelector('.slots .face')
+      if(!face||face.offsetHeight!==face.offsetWidth)return false
+      if(innerWidth>=1200&&face.offsetWidth<94)return false
+      if(innerWidth<=900&&face.offsetWidth>78)return false
       const controls=[...card.querySelectorAll('.links .quickLink, .links .markUsed')]
       function center(el){
         const rect=el.getBoundingClientRect()

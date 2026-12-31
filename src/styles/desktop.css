@@ -1,5 +1,18 @@
 .gSetup,.gBattle{display:contents}
 @media(min-width:901px){
+  #list{--team-slot:clamp(80px,8vw,120px);--profile-size:clamp(58px,5vw,72px)}
+  #list.pairGrid :is(.card:has(>.face),.rosterProfile){
+    grid-template-columns:var(--profile-size) minmax(0,1fr);gap:10px
+  }
+  #list.pairGrid .card .face,#list .mUnit>.face{width:var(--profile-size);height:var(--profile-size)}
+  #list .egg .line{--egg-size:clamp(48px,calc(50cqi - 88px),68px)}
+  #list .eggSwitch .face{width:var(--egg-size);height:auto;aspect-ratio:1}
+  #list .eggSwitch{gap:0}
+  #list .egg .swap{min-width:32px;padding:0}
+  #list .egg .line b{max-width:calc(100cqi - 2 * (var(--egg-size) + 36px))}
+  #list .slotBox .swapPair{max-width:40px}
+  #list .hiddenRow{grid-template-columns:minmax(0,1fr) 176px auto}
+  #list .hiddenPortraits .slot{flex-basis:56px}
   #list.pairGrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
   #list.teamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .allSolos .mRow{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}

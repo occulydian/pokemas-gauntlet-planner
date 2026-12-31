@@ -19,7 +19,7 @@
 .team.autoCard{align-self:start;gap:0;padding:5px 12px;container-type:inline-size}
 .autoCard .duoHeading{flex:1;display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
 .autoCard:not(.folded) .duoNames{visibility:hidden}
-.autoCard .duoMembers{grid-template-columns:repeat(var(--size),minmax(0,80px));justify-content:space-evenly}
+.autoCard .duoMembers{grid-template-columns:repeat(var(--size),minmax(0,var(--team-slot,80px)));justify-content:space-evenly}
 .autoCard .duoDetails>.clearLinks:has(a:only-child){grid-template-columns:1fr}
 .autoCard .reportClear{min-height:44px}
 .autoCard .autoRating{font-weight:700;color:var(--text)}
