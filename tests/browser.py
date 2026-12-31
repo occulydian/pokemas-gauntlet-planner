@@ -686,6 +686,9 @@ def exercise(browser, route, width, directory):
     page.wait_for_selector(".hiddenPortraits .slot")
     page.click(".hiddenList [data-unhide]")
     assert page.evaluate("state.skippedSolos.length") == 0
+    # Keep portrait elements mounted while checking URLs in the offline browser.
+    icons = "https://pomasters.github.io/SyncPairsTracker/icons/**"
+    page.route(icons, lambda route: route.fulfill(content_type="image/svg+xml", body='<svg xmlns="http://www.w3.org/2000/svg"/>'))
     # Hidden portraits should follow saved EX in either direction, even after roster changes.
     page.evaluate("""() => {
       const pairs=catalog.pairs.filter(x=>x.data.images.some(path=>path.endsWith('_EX.png')&&
@@ -705,6 +708,7 @@ def exercise(browser, route, width, directory):
     assert portraits.nth(0).locator(".face > img").get_attribute("src").endswith("_EX.png")
     assert portraits.nth(1).locator(".face > img").get_attribute("src").endswith("_5.png")
     assert "Move level 3" in portraits.first.get_attribute("aria-label")
+    page.unroute(icons)
     # Hide, search, unhide, then delete with a panned keyboard-sized visual viewport.
     page.evaluate("""() => {
       state.library=catalog.pairs.slice(0,30).map(pair=>({
