@@ -4,7 +4,7 @@
 
 ## Working features
 
-- Solos and Duos each have their own arena filter, sort order and availability setting. Solos outside the rotation can be viewed and saved. Adding one to the plan requires its arena in the rotation. Refresh reloads the selected arenas.
+- Solos and Duos each have their own arena filter and availability setting. Solos always sorts by sync pair. Solos outside the rotation can be viewed and saved. Adding one to the plan requires its arena in the rotation. Refresh reloads the selected arenas.
 
 - Mobile Teams tabs and compact clear headers use arena sprites with accessible names. Arena references and streak PNGs keep written names. In the pair picker, tinted rows use an outlined sprite to open a different assigned team. Draft reservations have no shortcut.
 - Roster, Eggmon and picker filters use All pairs, Available, Planned and Used. Yellow means planned and red means used. Select the arena sprite on a tinted roster card to open its team. The pair portrait and name open the profile. Generation VII icons are embedded from src/arena-icons. Eggmon roles and evolutions share the family allocation. The entire Eggmon card shows the family status color and the arena sprite opens the team. Team status is Planned or Completed.
