@@ -50,7 +50,8 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 }
 
 .battle.complete,.usedPair,#choices .usedPair{background:var(--used);border-color:#97cda1;color:var(--usedText)}
-.complete .run{background:var(--usedHeader);color:var(--usedText);margin:0 -10px 5px;padding:0 10px;border-radius:7px}
+.complete .run{position:relative;isolation:isolate;color:var(--usedText);margin:0 -10px 5px;padding:0 10px}
+.complete .run::before{content:"";position:absolute;inset:4px 4px 0;background:var(--usedHeader);border-radius:6px;z-index:-1;pointer-events:none}
 .complete .run .teamNotes,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
 .complete .slot{background:var(--usedSlot);border-color:#abd8b3}
 .plannedPair,#choices .plannedPair{background:var(--planned);border-color:var(--planned-border);color:var(--swap-active)}
