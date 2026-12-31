@@ -144,7 +144,6 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .egg .line{margin:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content) minmax(0,1fr);gap:4px;align-items:center}
 .egg .eggToggle{display:grid;justify-items:center;align-content:center;min-height:46px;padding:0;border:0;background:transparent;color:inherit;font:inherit}
 .roles[hidden]{display:none}
-.eggToggle small{max-width:calc(100cqi - 188px);font-size:12px;line-height:1.3;color:var(--muted)}
 .egg .line b{text-align:center;max-width:calc(100cqi - 188px);overflow-wrap:anywhere}
 .eggSwitch{display:flex;align-items:center;gap:4px}
 .egg :is(.swap,.arenaShortcut){-webkit-appearance:none;appearance:none;background:transparent}
@@ -1653,8 +1652,7 @@ function eggCard(family,variants,selected,team){
     const alternate=others.find(v=>v.role===x.role)||others[0]
     const toggle=alternate?'<button class="swap" title="Switch to '+esc(alternate.species)+'" aria-label="Switch to '+esc(alternate.species)+'">⇄<span> '+esc(alternate.species)+'</span></button>':''
     card.innerHTML='<div class="line"><div class="eggSwitch">'+portrait(x)+toggle+'</div>'+
-      '<button class="eggToggle" aria-expanded="'+expanded+'" aria-label="'+esc(x.species)+' roles"><b>'+esc(x.species)+'</b>'+
-        (state.eggRoster&&x.species!==family?'<small>'+roles.filter(isOwned).map(v=>esc(v.role)).join(' · ')+'</small>':'')+'</button>'+
+      '<button class="eggToggle" aria-expanded="'+expanded+'" aria-label="'+esc(x.species)+' roles"><b>'+esc(x.species)+'</b></button>'+
       (assigned?arenaShortcut(assigned,team):'')+'</div>'+
       '<div class="roles" '+(expanded?'':'hidden ')+'role="group" aria-label="'+esc(x.species)+' roles">'+roles.map(roleLabel).join('')+'</div>'
     if(alternate)card.querySelector('.swap').onclick=()=>{
