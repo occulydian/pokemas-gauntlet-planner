@@ -199,6 +199,7 @@ def exercise(browser, route, width, directory):
             arena_tabs.nth(index).click()
             return page.locator("#historyTeams .savedCard")
         lanes=page.locator("#historyTeams .archiveLane")
+        lanes.first.wait_for()
         assert lanes.count()==3
         assert lanes.nth(index).bounding_box()["x"]==arena_tabs.nth(index).bounding_box()["x"]
         return lanes.nth(index).locator(".savedCard")
