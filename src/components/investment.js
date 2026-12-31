@@ -44,7 +44,8 @@ function editMember(t,j,saved=false){
   const initial=m.level||(saved?String(v?.level||1):'')
   const plannedEX=m.ex??(v?.stars===6)
   const face=portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)
-  openEditor(face+'<h2>'+esc(x.name)+'</h2>'+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
+  const allocated=saved&&allocatedTeams().get(allocationId(x))
+  openEditor(face+'<h2>'+esc(x.name)+'</h2>'+allocationButton(x,allocated,true)+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
     (x.species?'':levelPicker(v?.level||1,initial,saved?'saved':'plan'))+
     (saved&&x.data?'<button id="useRoster" '+(roster?'':'disabled')+'>Use roster investment</button>'+
       (roster?'':'<small> No roster investment available.</small>'):'')+

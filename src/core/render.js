@@ -23,7 +23,7 @@ function render(){
   const terms=$('#search').value.toLowerCase().trim().split(/\s+/)
   if(tab===1)return renderEggs(terms)
   const role=$('#role').value,type=$('#pairType').value
-  const assigned=assignments(),usage=$('#usage').value
+  const assigned=allocatedTeams(),usage=$('#usage').value
   let source=catalog.pairs
   if(tab===2){
     const arena=$('#arenaView').value
@@ -32,7 +32,7 @@ function render(){
       :catalog.bosses.filter(b=>!arena||b.name===arena)
   }
   const rows=tab===2?source:source.filter(x=>{
-    if(tab===0&&(!isOwned(x)||!matchesUsage(assigned.get(allocationId(x)),usage)))return false
+    if(tab===0&&(!isOwned(x)||!matchesUsage(allocationStatus(assigned.get(allocationId(x))),usage)))return false
     return matchesPair(x,role,type,terms)
   })
   if(tab===0)rows.sort(rosterOrder)
@@ -40,13 +40,15 @@ function render(){
   if(tab===0)rosterButton()
   function card(x){
     if(x.bars)return '<button class="card"><small>Weakness by bar</small><b>'+esc(x.name)+'</b><span class="line"><span>'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span>↗</span></button>'
-    const meta=[assigned.get(allocationId(x)),investment(x,false)].filter(Boolean).join(' · ')
-    return '<button class="card'+(assigned.get(allocationId(x))==='Used'?' usedPair':assigned.has(allocationId(x))?' plannedPair':'')+'">'+portrait(x)+'<span><b>'+esc(x.name)+'</b>'+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
+    const team=assigned.get(allocationId(x)),meta=investment(x,false)
+    const profile=portrait(x)+'<span><b>'+esc(x.name)+'</b>'+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span>'
+    if(!team)return '<button class="card">'+profile+'</button>'
+    return '<section class="card assignedCard"><button class="rosterProfile">'+profile+'</button>'+allocationButton(x,team)+'</section>'
   }
   const list=$('#list')
   const unfiltered=tab===0&&!$('#search').value&&!role&&!type&&!usage
   const depth=unfiltered?Number(history.state?.rosterDepth||savedView?.depth)||0:0
-  stopRoster=pairList(list,rows,card,(b,x)=>b.onclick=()=>details(x),{
+  stopRoster=pairList(list,rows,card,(b,x)=>{(b.querySelector('.rosterProfile')||b).onclick=()=>details(x)},{
     depth,all:tab!==0,empty:'No matching pairs.',
     onAppend:unfiltered?offset=>{
       try{history.replaceState({...history.state,rosterDepth:offset},'')}catch{ /* Optional scroll restoration. */ }

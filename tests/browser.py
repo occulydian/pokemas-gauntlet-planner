@@ -759,6 +759,66 @@ def exercise(browser, route, width, directory):
     page.click("#acceptAction")
     assert page.evaluate("state.library.length") == 19
     assert page.evaluate("scrollY>0 && Math.abs(scrollY+innerHeight-document.documentElement.scrollHeight)<2")
+    # Allocations survive filters, role changes and alternate Eggmon evolutions.
+    page.evaluate("""() => {
+      state.rotation=['Tornadus','Cresselia','Entei']
+      state.roster=null
+      state.eggRoster=null
+      state.collapseTeams=true
+      state.teamStatus='completed'
+      const egg=catalog.eggs.find(x=>x.species==='Alakazam'&&x.role==='Support')
+      const keys=[catalog.pairs[0].key,catalog.pairs[1].key,egg.key]
+      state.teams=keys.map((key,i)=>({...newTeam(state.rotation[i]),keys:[key,null,null],members:{},status:i?2:1}))
+      state.library=[{...state.teams[0],title:'Test'}]
+      state.hiddenTeams=[]
+      active=2
+      switchTab(0)
+    }""")
+    page.select_option("#usage","planned")
+    assert "Planned · Tornadus" in page.inner_text(".allocationLink")
+    page.click(".allocationLink")
+    assert page.evaluate("tab===3 && active===0 && !state.teamStatus")
+    assert page.is_visible('.battle[data-row="0"] .slots')
+    page.evaluate("picker(newTeams.Tornadus,0)")
+    page.select_option("#pickSource","")
+    page.select_option("#pickUsage","used")
+    assert "Used · Cresselia" in page.inner_text("#choices")
+    page.click("#close")
+    page.evaluate("switchTab(1)")
+    page.select_option("#usage","used")
+    assert page.locator(".egg").count()==1
+    page.click(".egg .swap")
+    page.locator(".egg .roles button").filter(has_text="Tech").click()
+    assert "Used · Entei" in page.inner_text(".egg .allocationLink")
+    page.click(".egg .allocationLink")
+    assert page.evaluate("active===2 && tab===3")
+    assert page.is_visible('.battle[data-row="2"] .slots')
+    page.evaluate("state.teams[2].status=1;switchTab(1)")
+    page.select_option("#usage","planned")
+    assert "Planned · Entei" in page.inner_text(".egg .allocationLink")
+    page.select_option("#usage","available")
+    assert not page.locator(".egg .allocationLink").count()
+    page.evaluate("switchTab(4)")
+    if not first.locator(".slots").count():
+        first.locator(".clearArena").click()
+    first.locator("[data-saved-slot]").first.click()
+    assert page.is_visible("#level")
+    page.click("article .allocationLink")
+    assert page.is_visible('.battle[data-row="0"] .slots')
+    page.evaluate("""()=>{
+      state.hiddenDuos=[]
+      state.showHiddenDuos=true
+      communityRows[0].boss='Tornadus'
+      switchTab(7)
+    }""")
+    page.select_option("#communityArena","")
+    if not page.locator(".duoDetails [data-show-allocation]").count():
+        page.locator(".duo .listToggle").first.click()
+    page.locator(".duoDetails .slot[data-usage=Used]").first.click()
+    assert "Used · Cresselia" in page.inner_text("article .allocationLink")
+    page.click("article .allocationLink")
+    assert page.is_visible('.battle[data-row="1"] .slots')
+    assert page.evaluate("active===1 && state.rotation.join()==='Tornadus,Cresselia,Entei'")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

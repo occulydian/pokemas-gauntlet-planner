@@ -322,7 +322,7 @@ function communityPortraits(clear,taken){
     const rank=clear.uncertain?'?':i+1
     const label=(clear.uncertain?'Target unknown':'Target '+rank)+' · '+(x?.name||u.name)+(u.inv?' · '+u.inv:'')
     const content=x?portrait(x,u.level,u.exr,u.ex):esc(u.name)
-    return '<div class="duoUnit">'+portraitBox(rank,label,content,undefined,'',taken.get(allocationId(x)))+
+    return '<div class="duoUnit">'+portraitBox(rank,label,content,undefined,'',taken.get(allocationId(x)),x?.key)+
       (x?'':'<small>'+esc(u.inv||'—')+'</small>')+'</div>'
   }).join('')+'</div>'
 }

@@ -5,13 +5,16 @@ function portraitSlots(t){
       (x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'<span class="vacant"></span>')+'</span>'
   }).join('')
 }
-function portraitBox(rank,label,content,slot,remove='',usage){
+function portraitBox(rank,label,content,slot,remove='',usage,key){
   const text=esc(label+(usage?' · Already '+usage.toLowerCase():''))
   const tint=usage?' data-usage="'+usage+'"':''
   if(slot!==undefined)return '<span class="slotBox"><button class="slot"'+tint+' data-saved-slot="'+slot+'" aria-haspopup="dialog" aria-label="Edit '+text+'" title="'+text+'">'+
     '<span class="badge">'+rank+'</span>'+content+'</button>'+remove+'</span>'
-  return '<span class="slotBox"><span class="slot"'+tint+' role="img" title="'+text+'" aria-label="'+text+'">'+
-    '<span class="badge">'+rank+'</span>'+content+'</span></span>'
+  const action=usage&&key
+  const tagName=action?'button':'span'
+  const attrs=action?' type="button" data-show-allocation="'+esc(key)+'" aria-haspopup="dialog"':' role="img"'
+  return '<span class="slotBox"><'+tagName+' class="slot"'+tint+attrs+' title="'+text+'" aria-label="'+text+'">'+
+    '<span class="badge">'+rank+'</span>'+content+'</'+tagName+'></span>'
 }
 function savedInvestmentLabel(x,level,ex,role){
   return [level?levelLabel(level):'Investment unavailable',ex?'EX':'',role&&x.data.syncPairRoleEX?'EX Role':''].filter(Boolean).join(' · ')
@@ -27,7 +30,7 @@ function savedUnits(t,shared=false,mode='view',taken){
     const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role
     const investment=x.species?'Eggmon · '+x.role:
       savedInvestmentLabel(x,level,m.ex??(rating?.stars===6),role)
-    return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating),mode==='view'?undefined:j,remove,taken?.get(allocationId(x)))
+    return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating),mode==='view'?undefined:j,remove,taken?.get(allocationId(x)),shared?key:null)
   }).join('')+'</div>'
 }
 function savedLinks(t,links){

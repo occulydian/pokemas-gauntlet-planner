@@ -9,14 +9,14 @@ function picker(t,j,onPick){
   }
   // A replacement releases only this slot's family, never another slot's allocation.
   const current=byKey.get(t.keys[j])
-  const taken=libraryPicker?new Map():assignments(t)
-  const teamStatus=t.status===2?'Used':'Planned'
+  const taken=libraryPicker?new Map():allocatedTeams(t)
   t.keys.forEach((key,index)=>{
     if(index===j&&current?.species)return
     const id=allocationId(byKey.get(key))
-    if(id&&taken.get(id)!=='Used')taken.set(id,teamStatus)
+    if(id&&taken.get(id)?.status!==2)taken.set(id,t)
   })
-  const statusFor=x=>x===current?teamStatus:taken.get(allocationId(x))
+  const teamFor=x=>x===current?t:taken.get(allocationId(x))
+  const statusFor=x=>allocationStatus(teamFor(x))
   const available=[...catalog.pairs.filter(isOwned),...catalog.eggs]
   const pickOrder=pairSorter($('#pickSort'),filter,pickerSort)
   pairFilters($('#pickRole'),$('#pickType'),available)
@@ -41,7 +41,7 @@ function picker(t,j,onPick){
     matches.sort(pickOrder)
     function choice(x){
       const status=statusFor(x)
-      const meta=[x.species?(isOwned(x)?'Eggmon':'Not owned'):'',status,investment(x,false)].filter(Boolean).join(' · ')
+      const meta=[x.species?(isOwned(x)?'Eggmon':'Not owned'):'',status&&!libraryPicker?allocationLabel(teamFor(x)):status,investment(x,false)].filter(Boolean).join(' · ')
       return '<button'+(!isOwned(x)?' disabled class="notOwned"':status?' disabled':'')+(!isOwned(x)?'':status==='Used'?' class="usedPair"':status?' class="plannedPair"':'')+'>'+portrait(x)+'<span>'+esc(x.name)+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
     }
     stopPairPicker()

@@ -49,12 +49,19 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
   .pairFilters #pickUsage{flex-basis:100%}
 }
 
-.battle.complete,.usedPair,#choices .usedPair{background:var(--used);border-color:#97cda1;color:var(--usedText)}
+.battle.complete{background:var(--used);border-color:#97cda1;color:var(--usedText)}
 .complete .run{position:relative;isolation:isolate;color:var(--usedText);margin:0 -10px 5px;padding:0 10px}
 .complete .run::before{content:"";position:absolute;inset:4px 4px 0;background:var(--usedHeader);border-radius:6px;z-index:-1;pointer-events:none}
 .complete .run .teamNotes,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
 .complete .slot{background:var(--usedSlot);border-color:#abd8b3}
-.plannedPair,#choices .plannedPair{background:var(--planned);border-color:var(--planned-border);color:var(--swap-active)}
+.plannedPair,#choices .plannedPair{background:var(--warning);border-color:#d5ad36;color:var(--amber)}
+.usedPair,#choices .usedPair{background:color-mix(in srgb,var(--danger) 12%,var(--surface));border-color:var(--danger);color:var(--danger)}
+.card.assignedCard{padding:10px 14px;gap:4px}
+.rosterProfile{display:grid;grid-template-columns:54px 1fr;align-items:center;gap:4px;text-align:left;flex:1;min-height:54px;padding:0;border:none;background:transparent}
+.allocationLink{min-height:44px;padding:5px 10px;font-size:13px;overflow-wrap:anywhere}
+.card .allocationLink{width:100%;margin-top:auto}
+.allocationLink:hover{text-decoration:underline}
+.battle.allocationTarget{outline:3px solid var(--link);outline-offset:2px}
 #choices button:disabled{opacity:1;-webkit-text-fill-color:currentColor}
 .plannedPair small,.usedPair small{color:inherit}
 .orderActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}

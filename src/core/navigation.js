@@ -91,7 +91,8 @@ function switchTab(i){
   }
   $('#rosterSort').hidden=i!==0
   $('#role').hidden=i!==0
-  $('#usage').hidden=$('#pairType').hidden=i!==0
+  $('#pairType').hidden=i!==0
+  $('#usage').hidden=i!==0&&i!==1
   $('#usage').innerHTML=usageOptions
   pairFilters($('#role'),$('#pairType'),i===0?catalog.pairs.filter(isOwned):[])
   render()
