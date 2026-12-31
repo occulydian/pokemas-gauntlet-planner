@@ -330,21 +330,21 @@ function showSolos(){
     const missing=concealed?batch.filter(key=>!rows.has(key)).map(key=>
       hiddenRow(skipped.filter(e=>e.key===key&&current(e)).map(e=>e.boss).join(' · '),[key],skipIndex.get(key),taken)).join(''):''
     if(!rows.size)return missing
-    const headers=groups.map(g=>'<div>'+arenaName(g.boss)+'</div>').join('')
+    const headers=groups.map(g=>'<div>'+compactArena(g.boss)+'</div>').join('')
     return '<div class="matrix" style="--n:'+groups.length+'">'+
       '<div class="mRow mHead"><div>Sync pair</div>'+headers+'</div>'+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
-        '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'" data-arenas="'+esc([...byBoss.keys()].join(' · '))+'"></button>'+
+        '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"></button>'+
         (concealed?'<button data-unhide="'+skipIndex.get(pair.key)+'" aria-label="Unhide '+esc(pair.name)+'">Unhide</button>':
           '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button>')+'</div>'+
         arenas.map(boss=>{
           const clear=byBoss.get(boss)
-          if(!clear)return '<div class="mCell"><span class="arenaName">'+arenaName(boss)+'</span><em>—</em></div>'
+          if(!clear)return '<div class="mCell"><span class="arenaName">'+compactArena(boss)+'</span><em>—</em></div>'
           const hasNotes=soloNotes(clear).length
           const start='<div class="mCell">'+(hasNotes?
             '<button class="soloNotes" data-card="'+cards.length+'" aria-haspopup="dialog" aria-label="Notes for '+esc(pair.name)+' · '+esc(boss)+'">'+
-            '<span style="--letters:'+boss.length+'">'+arenaName(boss)+'</span>'+notepadIcon+'</button>':
-            '<span class="soloTitle">'+arenaName(boss)+'</span>')
+            compactArena(boss)+notepadIcon+'</button>':
+            '<span class="soloTitle">'+compactArena(boss)+'</span>')
           cards.push({boss,pair,clear})
           const blocked=taken.get(allocationId(pair))
           return start+clearInfo(clear)+'<div class="clearActions"><button class="addSolo" data-card="'+(cards.length-1)+'" '+
@@ -364,9 +364,8 @@ function showSolos(){
     root.querySelectorAll('.mUnit').forEach(button=>{
       const pair=byKey.get(button.dataset.pair)
       bind(button.closest('.mRow'),pair.key,button,folded=>{
-        button.innerHTML=folded&&root!==board?hiddenPortraits([pair.key],taken)+
-          '<small>'+button.dataset.arenas.split(' · ').map(compactArena).join('')+'</small>':(folded?'':disclosureArrow+portrait(pair))+'<b>'+esc(pair.name)+
-          (folded?'<small>'+button.dataset.arenas.split(' · ').map(compactArena).join('')+'</small>':'')+'</b>'
+        button.innerHTML=folded&&root!==board?hiddenPortraits([pair.key],taken):
+          (folded?'':disclosureArrow+portrait(pair))+'<b>'+esc(pair.name)+'</b>'
       })
     })
     root.querySelectorAll('.skipSolo').forEach(button=>button.onclick=()=>{

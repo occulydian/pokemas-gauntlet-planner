@@ -18,11 +18,9 @@
 .mCell{display:grid;grid-row:span 6;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);
   align-items:start;justify-items:center;text-align:center;gap:0;min-width:0;overflow-wrap:anywhere;
   padding:10px 4px;border-left:1px solid var(--line);font-size:14px}
-.mCell .arenaName{grid-row:1;display:none}
-.mCell .soloTitle,.mCell button.soloNotes{grid-row:1;align-self:start;position:relative;width:100%;min-height:40px;margin:0;padding:0;border:0;background:transparent;color:var(--link);font-size:inherit;font-weight:650;line-height:18px;container-type:inline-size}
-.mCell button.soloNotes{display:flex;justify-content:center;align-items:flex-start;padding-right:20px}
-.soloNotes svg{position:absolute;right:0;top:0;width:18px;height:18px}
-.soloNotes span{font-size:clamp(10px,calc(155cqi / var(--letters)),1em)}
+.mCell .arenaName,.mCell .soloTitle{display:none}
+.mCell button.soloNotes{grid-row:1;align-self:start;display:grid;place-items:center;position:relative;width:100%;min-height:40px;margin:0;padding:0;border:0;background:transparent;color:var(--link)}
+.soloNotes svg{width:18px;height:18px}
 .soloAdvice{padding:12px;margin-top:12px;overflow-wrap:anywhere}
 .soloAdvice p{white-space:pre-wrap;margin:8px 0 0}
 .soloDifficulty{font-size:21px;margin-bottom:6px}
@@ -40,7 +38,8 @@
 .mUnit b{flex:1;text-align:center;min-width:0;overflow-wrap:anywhere}
 .mUnit{grid-column:1/-1;padding:8px 12px;background:var(--soft)}
 .mCell{font-size:13px}
-.mCell .arenaName{display:block;font-weight:bold;color:var(--link);padding-bottom:5px}
+.mCell .arenaName,.mCell .soloTitle{grid-row:1;display:grid;place-items:center;min-height:40px}
+.soloNotes svg{position:absolute;right:0}
 .mCell button{width:82%;padding:6px}
 }
 .soloCredit{margin-right:auto;white-space:nowrap}

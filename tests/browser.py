@@ -998,6 +998,25 @@ def exercise(browser, route, width, directory):
     page.click("article .allocationLink")
     assert page.is_visible('.battle[data-row="1"] .slots')
     assert page.evaluate("active===1 && state.rotation.join()==='Tornadus,Cresselia,Entei'")
+    page.evaluate("""()=>{
+      state.teams=[]
+      state.roster=null
+      state.skippedSolos=[]
+      state.rotation=['Terrakion','Cresselia','Entei']
+      state.ignoreSoloInvestment=true
+      const label=soloLabel(catalog.pairs[0])
+      state.rotation.forEach((boss,i)=>soloIndex.set(boss,new Map(i===2?[]:[[label,[{level:1,investment:'1/5',advice:i?'':'Test notes'}]]])))
+      switchTab(6)
+    }""")
+    solo=page.locator(".matrix .mUnit").first
+    assert not solo.locator(".arenaSprite").count()
+    solo.click()
+    assert page.locator(".matrix .arenaSprite:visible").count()==3
+    assert not page.locator(".matrix .soloTitle,.matrix .soloNotes,.matrix .arenaName,.matrix .mHead>div:not(:first-child)").evaluate_all(
+        "els=>els.some(el=>el.textContent.trim())")
+    page.click(".soloNotes")
+    assert page.inner_text(".soloAdvice")=="Test notes"
+    page.click("#close")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")
