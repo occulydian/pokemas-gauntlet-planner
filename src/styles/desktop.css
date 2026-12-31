@@ -1,0 +1,22 @@
+.gSetup,.gBattle{display:contents}
+@media(min-width:901px){
+  #list.pairGrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+  #list.teamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .allSolos .mRow{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+}
+@media(min-width:1100px){
+  #list.teamGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:1200px){
+  #gauge{width:100%;display:grid;grid-template-columns:minmax(400px,1fr) minmax(0,1.6fr);gap:18px 28px}
+  .gSetup,.gBattle{display:block;min-width:0}
+  .gBattle .gMeter{margin-top:0}
+  #gauge>small{grid-column:1/-1}
+}
+.historyTabs.columns,#historyTeams.columns{
+  grid-column:1/-1;display:grid;grid-template-columns:repeat(var(--arenas),minmax(0,1fr));gap:14px;align-items:start
+}
+.historyTabs.columns button:disabled{opacity:1;color:var(--text);cursor:default;background:var(--soft)}
+.archiveLane{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.archiveLane .savedCard{margin:0}
+.archiveLane p{color:var(--muted);text-align:center}

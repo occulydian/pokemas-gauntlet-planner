@@ -194,7 +194,21 @@ def exercise(browser, route, width, directory):
     # History uses independent, editable snapshots even when its teams are also in the plan.
     arena_tabs=page.locator(".historyTabs button")
     assert arena_tabs.count()==3
-    history_card=page.locator("#historyTeams .savedCard")
+    def history_arena(index):
+        if width<1100:
+            arena_tabs.nth(index).click()
+            return page.locator("#historyTeams .savedCard")
+        lanes=page.locator("#historyTeams .archiveLane")
+        assert lanes.count()==3
+        assert lanes.nth(index).bounding_box()["x"]==arena_tabs.nth(index).bounding_box()["x"]
+        return lanes.nth(index).locator(".savedCard")
+    if width>=1100:
+        assert page.locator(".archiveLane .savedCard").count()==3
+        page.set_viewport_size({"width":850,"height":790})
+        page.wait_for_selector(".archiveLane",state="detached")
+        assert page.locator("#historyTeams .savedCard").count()==1
+        page.set_viewport_size({"width":width,"height":790})
+        page.wait_for_selector(".archiveLane")
     def check_history_status(status, color):
         assert history_card.count()==1 and status not in history_card.inner_text()
         assert status in history_card.locator(".teamToggle").get_attribute("aria-label")
@@ -206,9 +220,9 @@ def exercise(browser, route, width, directory):
           probe.remove()
           return matches
         }""",color)
-    arena_tabs.first.click()
+    history_card=history_arena(0)
     check_history_status("Planned","--warning")
-    arena_tabs.nth(1).click()
+    history_card=history_arena(1)
     check_history_status("Completed","--used")
     history_card.locator(".teamToggle").click()
     check_history_status("Completed","--used")
@@ -229,7 +243,7 @@ def exercise(browser, route, width, directory):
     assert page.evaluate("JSON.stringify(state.teams)") == active_plan
     page.reload()
     page.wait_for_selector(".historyTabs")
-    assert arena_tabs.nth(1).get_attribute("aria-pressed")=="true"
+    if width<1100: assert arena_tabs.nth(1).get_attribute("aria-pressed")=="true"
     if not history_card.locator(".slots").count():
         history_card.locator(".teamToggle").click()
     history_card.locator(".teamNotes").click()
@@ -241,14 +255,14 @@ def exercise(browser, route, width, directory):
       state.rotation[2]='Azelf'
       switchTab(8)
     }""")
-    arena_tabs.nth(2).click()
+    history_card=history_arena(2)
     history_card.locator(".teamToggle").click()
     assert not history_card.locator(".applySaved").count()
     page.fill("#archiveSearch","no-such-sync-pair")
     page.wait_for_selector("#historyTeams p")
     page.fill("#archiveSearch","")
     page.wait_for_selector("#historyTeams .savedCard")
-    arena_tabs.nth(1).click()
+    history_card=history_arena(1)
     history_card.locator(".applySaved").click()
     assert page.evaluate("tab===3 && active===1 && state.teams.length===1 && state.teams[0].status===1 && state.teams[0].note==='History edit'")
     assert page.evaluate("Object.values(state.teams[0].members)[0].level==='4'")

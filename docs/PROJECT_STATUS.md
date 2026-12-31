@@ -4,6 +4,8 @@
 
 ## Working features
 
+- The desktop layout grows to 1600px. Planned arenas remain side by side above 900px. Roster and Solo grids fit more entries across, saved and community teams use up to three columns, and Gauge Viewer places battle controls beside setup on wide screens.
+
 - Gauge Viewer automatically advances through sync moves without consuming gauge or a rotation slot. Sync now lets players correct the count. Gauge acceleration persists for arenas with permanent field effects and lasts 50 battle seconds elsewhere.
 
 - Solos and Duos each have their own arena filter and availability setting. Solos always sorts by sync pair. Solos outside the rotation can be viewed and saved. Adding one to the plan requires its arena in the rotation. Refresh reloads the selected arenas.
@@ -21,7 +23,7 @@
 - Saved, shared and community clear portraits tint used pairs red and planned pairs yellow. Assignment conflicts still block adding a team.
 - My Teams → Unplanned only excludes teams with any pair already planned or used, including alternate Eggmon family members. The filter lasts for the browser tab session.
 - In My Teams, only the pencil editor offers lineup changes. Tap an empty slot to add a pair, a portrait to replace it, or the × on an occupied slot to remove it. Save team commits the changes.
-- History uses arena tabs with completed and total counts. Green cards indicate completed teams and yellow cards indicate planned teams. Teams, Saved Teams and Community Clears show chevrons only on expanded cards. Search covers the streak. Archived teams have independent pencil, note, link and investment controls. Editing the active streak’s archive keeps it as a separate snapshot on the next Save to history. Only current rotation arenas offer Add to plan, which copies the team as planned and checks current availability.
+- History shows two or three arenas side by side at 1100px and above, with separate incremental loading and shared search. Smaller screens and larger rotations use arena tabs. Both layouts show completed and total counts. Green cards indicate completed teams and yellow cards indicate planned teams. Teams, Saved Teams and Community Clears show chevrons only on expanded cards. Search covers the streak. Archived teams have independent pencil, note, link and investment controls. Editing the active streak’s archive keeps it as a separate snapshot on the next Save to history. Only current rotation arenas offer Add to plan, which copies the team as planned and checks current availability.
 - My Teams portraits edit saved investments and target order. Update from roster previews investments and flags missing pairs only after a tap. Existing plans, History and the roster stay unchanged.
 - The team picker filters the full catalog and loads 48 entries at a time. Saved-team writes and visibility updates require a successful local save. Replacing a hidden team makes it visible again.
 

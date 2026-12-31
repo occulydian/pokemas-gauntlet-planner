@@ -332,6 +332,7 @@ function renderGauge(){
   const arena=gauge.arena,bar=arena.bars[gauge.phase]
   $('#heading').innerHTML='<h2>Gauge Viewer</h2><button id="gReset">Reset battle</button>'
   $('#list').innerHTML=`<section id="gauge">
+    <div class="gSetup">
     <div class="line"><select id="gArena" aria-label="Legendary arena">${options(gaugeArenas.map(b=>b.name),arena.name)}</select><select class="tag" id="gStatus" aria-label="Battle speed">
       <option value="1">1×</option><option value="2">2×</option><option value="3">3×</option>
     </select></div>
@@ -350,6 +351,8 @@ function renderGauge(){
       <label><input type="checkbox" id="gAutoSpeed">Auto-apply Speed at bar start and 50% HP</label>
     </div>
     ${arena.sides.length?`<div id="gSides">${arena.sides.map((side,i)=>`<div class="line"><label><input type="checkbox" data-side="${i}" ${gauge.sides.has(side)?'checked':''}>${esc(side.name)} · Speed ${side.stats.speed}</label>${rankPicker(side,i+1)}${paralysisControl(side,i+1)}</div>`).join('')}</div><small>Include active allies in the estimated refill rate.</small>`:''}
+    </div>
+    <div class="gBattle">
     <div class="gMeter">
       <b id="gMove" aria-live="polite"></b>
       <div style="display:flex;align-items:baseline;gap:8px"><b id="gAmount"></b> / 6</div>
@@ -368,6 +371,7 @@ function renderGauge(){
     <div id="gOrder"></div>
     <p>Pause during cutscenes. Advancing an HP bar pauses the timer and keeps the current gauge.</p>
     <div class="gActions"><button id="gSpend">Spend 0.25 gauge</button><button id="gAdd">Add 0.25 gauge</button></div>
+    </div>
     <small>Based on the single-player formula. Enemy refill and capacity are unverified. Auto-spend uses standard move costs and assumes immediate queueing. Use Skip move or adjust the countdown for interruptions and conditional moves.</small>
   </section>`
   function changeGauge(change){

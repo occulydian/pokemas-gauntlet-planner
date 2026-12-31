@@ -105,6 +105,8 @@ async function importHistory(event){
 let historyRequest=0
 const historyArenas=new Map()
 async function showHistory(){
+  stopRoster?.()
+  stopRoster=null
   const request=++historyRequest
   const list=$('#list')
   $('#heading').innerHTML='<h2>History</h2><button id="historyImport" class="positive">Import to history (.xlsx)</button><input id="historyFile" type="file" accept=".xlsx" hidden>'
@@ -172,10 +174,34 @@ async function showHistory(){
     }
     tabs.append(button)
   }
+  const desktop=matchMedia('(min-width: 1100px)')
+  const stops=[]
+  function stopColumns(){
+    for(const stop of stops.splice(0))stop()
+  }
+  function loadedDepths(){
+    const depths=new Map()
+    for(const lane of results.querySelectorAll('.archiveLane')){
+      depths.set(lane.getAttribute('aria-label'),lane.querySelectorAll('.savedCard').length)
+    }
+    if(!depths.size)depths.set(selected,results.querySelectorAll('.savedCard').length)
+    return depths
+  }
+  function resizeHistory(){display(false,loadedDepths())}
+  desktop.addEventListener('change',resizeHistory)
+  stopRoster=()=>{
+    desktop.removeEventListener('change',resizeHistory)
+    stopColumns()
+  }
   search.oninput=searchHandler(()=>display(true))
   display()
 
-  function display(findMatch=false,depth=0){
+  function display(findMatch=false,depths=null){
+    stopColumns()
+    const columns=desktop.matches&&arenas.length>=2&&arenas.length<=3
+    tabs.classList.toggle('columns',columns)
+    results.classList.toggle('columns',columns)
+    for(const el of [tabs,results])el.style.setProperty('--arenas',arenas.length)
     const match=teamMatcher(search.value)
     const filtered=arenas.map(name=>groups.get(name).filter(i=>!match||match(rows[i])))
     if(findMatch&&!filtered[arenas.indexOf(selected)]?.length){
@@ -187,26 +213,37 @@ async function showHistory(){
     arenas.forEach((name,i)=>{
       const button=tabs.children[i],group=filtered[i]
       const count=group.filter(index=>rows[index].status===2).length
-      button.setAttribute('aria-pressed',String(selected===name))
+      button.disabled=columns
+      if(columns)button.removeAttribute('aria-pressed')
+      else button.setAttribute('aria-pressed',String(selected===name))
       button.setAttribute('aria-label',name+' · '+count+' completed of '+group.length)
       button.querySelector('small').textContent=count+'/'+group.length
     })
     results.replaceChildren()
-    const indices=filtered[arenas.indexOf(selected)]||[]
-    if(!indices.length){
-      stopRoster?.()
-      results.innerHTML=match?'<p>No matching teams.</p>':'<p>No teams for this arena.</p>'
-      return
+    const visible=columns?arenas:[selected]
+    const bind=visible.some(name=>filtered[arenas.indexOf(name)]?.length)?foldControls(results,'history'):null
+    for(const name of visible){
+      const indices=filtered[arenas.indexOf(name)]||[]
+      const lane=columns?document.createElement('section'):results
+      if(columns){
+        lane.className='archiveLane'
+        lane.setAttribute('aria-label',name)
+        results.append(lane)
+      }
+      if(!indices.length){
+        lane.innerHTML=match?'<p>No matching teams.</p>':'<p>No teams for this arena.</p>'
+        continue
+      }
+      mountSavedRows(lane,indices,draw,depths?.get(name),stops)
     }
-    const bind=foldControls(results,'history')
-    mountSavedRows(results,indices,(card,index)=>{
+    function draw(card,index){
       const t=rows[index]
       card.classList.add('myTeam','teamCard')
       card.classList.add(t.status===2?'clearedArchive':'plannedArchive')
       foldTeam(bind,card,t,body=>{
         bindSavedCard(body,t,null,taken,replaceHistoryTeam)
       },statusLabel(t),entry.id+':'+index)
-    },depth)
+    }
   }
 
   async function replaceHistoryTeam(original,copy){
@@ -242,6 +279,6 @@ async function showHistory(){
     // A later save of the active streak must not overwrite an independently edited archive.
     if(state.archiveId===entry.id){state.archiveId=null;save()}
     modal.close()
-    if(results.isConnected)display(false,results.querySelectorAll('.savedCard').length)
+    if(results.isConnected)display(false,loadedDepths())
   }
 }

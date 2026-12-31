@@ -29,6 +29,8 @@ function render(){
   $('#trackerIntro').hidden=shared||tab===5||tab===7||tab===8||tab===10||(Boolean(roster)&&tab!==0)
   $('#teamOrder').hidden=streakName.hidden=tab!==3
   $('#runStats').hidden=tab!==3
+  $('#list').classList.toggle('teamGrid',[4,7,10].includes(tab))
+  $('#list').classList.toggle('pairGrid',tab===0)
   $('#list').classList.toggle('board',tab===3||tab===6)
   if(tab===5)return renderGauge()
   if(tab===3)return teams()

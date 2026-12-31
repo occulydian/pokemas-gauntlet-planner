@@ -1,8 +1,8 @@
 // Filter the whole library, then mount cards as their list approaches the viewport.
-function mountSavedRows(container,rows,draw,depth=0){
+function mountSavedRows(container,rows,draw,depth=0,stops=null){
   const root=container.closest('.pickerBody')
   if(root)stopPairPicker()
-  else stopRoster?.()
+  else if(!stops)stopRoster?.()
   if(!rows.length)return
   const more=document.createElement('button')
   more.className='moreTeams'
@@ -32,6 +32,7 @@ function mountSavedRows(container,rows,draw,depth=0){
     else observer?.observe(more)
   }
   if(root)stopPicker=stop
+  else if(stops)stops.push(stop)
   else stopRoster=stop
   more.onclick=()=>append()
   append(Math.max(24,depth))
