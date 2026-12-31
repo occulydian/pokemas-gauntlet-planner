@@ -2996,12 +2996,12 @@ function foldControls(container,section){
   }
 }
 function compactPairs(units,uncertain=false){
-  if(units.length<2)return esc(units[0]?.name||'')
   const unknown=uncertain||units.some((_,i)=>!units.some(u=>u.rank===i+1))
   // Vertical summaries always follow target order, independent of portrait positions.
   const ordered=unknown?units:units.slice().sort((a,b)=>a.rank-b.rank)
   return ordered.map(({name,rank})=>'<span class="pairLine">'+
-    (unknown?'<span class="targetRank unknown" aria-hidden="true">•</span>':
+    (units.length===1?'<span aria-hidden="true"></span>':
+      unknown?'<span class="targetRank unknown" aria-hidden="true">•</span>':
       '<span class="targetRank" aria-label="Target '+rank+'">'+rank+'</span>')+
     '<span>'+esc(name)+'</span></span>').join('')
 }
