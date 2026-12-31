@@ -4,7 +4,7 @@
 
 ## Working features
 
-- Mobile Teams tabs and compact clear headers use arena sprites with accessible names. Arena references, history and streak PNGs keep written names. In the pair picker, tinted rows use an outlined sprite to open a different assigned team. Draft reservations have no shortcut.
+- Mobile Teams tabs and compact clear headers use arena sprites with accessible names. Arena references and streak PNGs keep written names. In the pair picker, tinted rows use an outlined sprite to open a different assigned team. Draft reservations have no shortcut.
 - Roster, Eggmon and picker filters use All pairs, Available, Planned and Used. Yellow means planned and red means used. Select the arena sprite on a tinted roster card to open its team. The pair portrait and name open the profile. Generation VII icons are embedded from src/arena-icons. Eggmon roles and evolutions share the family allocation. The entire Eggmon card shows the family status color and the arena sprite opens the team. Team status is Planned or Completed.
 - Shared controls in styles/actions.css use green for primary actions, neutral controls for editing and replacement, and red for destructive actions. Spreadsheet tips are collapsed under Teams.
 - Roster profiles show investment controls directly for a local roster. The roster cannot add pairs to the plan. Eggmons groups owned species by family. The species switch sits beside the portrait. Tap an Eggmon card to reveal or hide owned roles. Cards start collapsed. Switching species keeps the current expansion state. In Edit roster → Add Eggmon, tapping a species and role saves it immediately and keeps the list open.
@@ -17,6 +17,7 @@
 - Saved, shared and community clear portraits tint used pairs red and planned pairs yellow. Assignment conflicts still block adding a team.
 - My Teams → Unplanned only excludes teams with any pair already planned or used, including alternate Eggmon family members. The filter lasts for the browser tab session.
 - In My Teams, only the pencil editor offers lineup changes. Tap an empty slot to add a pair, a portrait to replace it, or the × on an occupied slot to remove it. Save team commits the changes.
+- History uses arena tabs with completed and total counts. Search covers the streak. Archived teams have independent pencil, note, link and investment controls. Editing the active streak’s archive keeps it as a separate snapshot on the next Save to history. Only current rotation arenas offer Add to plan, which copies the team as planned and checks current availability.
 - My Teams portraits edit saved investments and target order. Update from roster previews investments and flags missing pairs only after a tap. Existing plans, History and the roster stay unchanged.
 - The team picker filters the full catalog and loads 48 entries at a time. Saved-team writes and visibility updates require a successful local save. Replacing a hidden team makes it visible again.
 

@@ -251,7 +251,6 @@ nav button{font-size:11px}
 .top{font-size:13px}
 }
 .arenaSprite{width:32px;height:24px;vertical-align:middle;object-fit:contain;pointer-events:none;margin-right:3px}
-.arenaItem{display:inline-block}
 .selectSprite:empty{display:none}
 .selectSprite .arenaSprite,.draftArena .arenaSprite{width:40px;height:30px;margin:0}
 .draftArena{display:flex;align-items:center;gap:6px;margin:4px 0 10px}
@@ -513,7 +512,6 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #archivePanel .line{flex-wrap:wrap}
 #archivePanel p{margin:8px 0}
 .savedCard[hidden]{display:none}
-.archiveArena{grid-column:1/-1;margin:6px 0 0}
 .savedCard.clearedArchive{background:var(--used);border-color:#97cda1;color:var(--usedText)}
 #subtabs button{border-radius:9px;min-height:40px;box-shadow:none}
 #subtabs [aria-pressed=true]{color:white;background:#155651}
@@ -524,6 +522,18 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 }
 
 @media(max-width:650px){#arenaView{width:100%;font-size:16px}}
+#historyTeams{display:contents}
+#historyTeams .clearedArchive .run button{background:transparent}
+#historyTeams .teamToggle>b{flex:none;font-size:13px}
+.laneTabs.historyTabs{grid-template-columns:repeat(auto-fit,minmax(min(30%,220px),1fr));gap:6px}
+.historyTabs button{display:flex;justify-content:center;align-items:center;gap:5px;padding:5px 2px;min-height:44px}
+.historyTabs button[aria-pressed=true]{background:#155651;color:white}
+.historyTabs .arenaSprite{width:40px;height:30px;margin:0}
+.historyTabs button small{color:inherit;font-size:12px}
+@media(max-width:900px){
+  .historyTabs button:has(img) span{display:none}
+  .historyTabs button{flex-wrap:wrap;gap:2px}
+}
 
 #gauge{grid-column:1/-1;width:min(100%,660px);justify-self:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3vw,26px);font-variant-numeric:tabular-nums}
 #gauge p{font-size:14px;color:var(--muted)}
@@ -2499,9 +2509,6 @@ function compactArena(name){
 function arenaName(name){
   return arenaSprite(name)+esc(name)
 }
-function arenaNames(names){
-  return names.map(name=>'<span class="arenaItem">'+arenaName(name)+'</span>').join(' · ')
-}
 function arenaShortcut(x,team){
   const label=esc(allocationLabel(team)+' · View team for '+x.name)
   const icon=arenaIcons[team.boss]
@@ -2788,9 +2795,35 @@ function saveToLibrary(t,existing=false,source="editor"){
   if(!t.keys.some(Boolean))return
   const title=existing?t.title:defaultSavedTitle(t)
   if(source!=="editor")return commit(structuredClone(t))
+  teamEditor(t,existing,existing?copy=>replaceSavedTeam(t,copy):commit)
+  async function commit(copy){
+    delete copy.customRank
+    copy.title=existing?title:title.slice(0,120)
+    copy.status=1
+    compactTargets(copy)
+    const index=state.library.findIndex(row=>teamIdentity(row)===teamIdentity(copy))
+    if(index>=0&&!await ask('This team is already saved for '+copy.boss+'. Replace “'+state.library[index].title+'” including its links and notes?','Replace'))return
+    if(index>=0&&!checkpoint('saved team replacement'))return
+    const library=state.library.slice()
+    if(index>=0)library[index]=copy
+    else library.push(copy)
+    const id=savedId(copy)
+    const hiddenTeams=(state.hiddenTeams||[]).filter(key=>key!==id)
+    if(!commitPlan({library,hiddenTeams}))return false
+    if(source==="draft")savedDraft={...newTeam(copy.boss),members:{},status:1}
+    if(source==="plan"){
+      displaySaved($('#list'),$('#search'))
+      return true
+    }
+    modal.close()
+    render()
+    return true
+  }
+}
+function teamEditor(t,existing,onSave,archived=false){
   const copy=structuredClone(t)
   let refresh=false
-  openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2>'+
+  openEditor('<h2>'+(archived?'Edit history team':existing?'Edit saved team':'Save team')+'</h2>'+
     (existing?'<div class="savedCard savedPreview"></div>':'<p>'+esc(savedSummary(t))+'</p>')+
     '<form>'+
     (existing?'<button type="button" id="refreshSaved">Update from roster</button><p id="refreshSummary" role="status"></p>':'')+
@@ -2804,7 +2837,7 @@ function saveToLibrary(t,existing=false,source="editor"){
       const keys=copy.keys.filter(key=>byKey.get(key)?.data)
       const available=keys.filter(savedRosterInvestment)
       if(refresh)for(const key of available)copy.members[key]=savedRosterInvestment(key)
-      preview.innerHTML=savedUnits(copy,false,'editor')
+      preview.innerHTML=savedUnits(copy,archived,'editor')
       $('article form .primary').disabled=!copy.keys.some(Boolean)
       update.hidden=!keys.length
       update.disabled=refresh||!state.roster
@@ -2833,31 +2866,7 @@ function saveToLibrary(t,existing=false,source="editor"){
     if(!copy.keys.some(Boolean))return
     copy.note=$('#savedNote').value
     for(const k of ['Grids','Reference'])copy[k]=normalizeTeamLink($('#saved'+k).value)
-    if(existing)return replaceSavedTeam(t,copy)
-    await commit(copy)
-  }
-  async function commit(copy){
-    delete copy.customRank
-    copy.title=existing?title:title.slice(0,120)
-    copy.status=1
-    compactTargets(copy)
-    const index=state.library.findIndex(row=>teamIdentity(row)===teamIdentity(copy))
-    if(index>=0&&!await ask('This team is already saved for '+copy.boss+'. Replace “'+state.library[index].title+'” including its links and notes?','Replace'))return
-    if(index>=0&&!checkpoint('saved team replacement'))return
-    const library=state.library.slice()
-    if(index>=0)library[index]=copy
-    else library.push(copy)
-    const id=savedId(copy)
-    const hiddenTeams=(state.hiddenTeams||[]).filter(key=>key!==id)
-    if(!commitPlan({library,hiddenTeams}))return false
-    if(source==="draft")savedDraft={...newTeam(copy.boss),members:{},status:1}
-    if(source==="plan"){
-      displaySaved($('#list'),$('#search'))
-      return true
-    }
-    modal.close()
-    render()
-    return true
+    await onSave(copy)
   }
 }
 function loadBlocker(t,except){
@@ -3015,14 +3024,13 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
   header.append(toggle)
   body.className='savedBody'
   card.append(header,body)
-  bind(card,scope+savedId(t),toggle,folded=>{
+  bind(card,scope||savedId(t),toggle,folded=>{
     const showNames=folded||separateActions
     header.className=showNames?'line':'run'
     header.replaceChildren(toggle)
     const detail=showNames?compactTeam(t):personal?'':esc(summary)
     toggle.innerHTML=disclosureArrow+(detail?'<span>'+detail+'</span>':'')
-    if(arenaCard)toggle.prepend(arena)
-    else if(folded)header.prepend(arena)
+    toggle.prepend(arena)
     body.replaceChildren()
     if(folded)return
     draw(body)
@@ -3038,7 +3046,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     const edit=body.querySelector('.editSaved')
     if(edit){
       edit.classList.add('edit')
-      edit.setAttribute('aria-label','Edit saved team')
+      edit.setAttribute('aria-label',scope?'Edit history team':'Edit saved team')
       edit.innerHTML=editIcon
       actions.append(edit)
     }
@@ -3046,7 +3054,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     if(personal)header.insertBefore(notes,edit)
     if(notes)notes.onclick=()=>{
       if(personal&&!t.note?.trim()){
-        saveToLibrary(t,true)
+        edit.click()
         $('#savedNote').focus({preventScroll:true})
         return
       }
@@ -3058,7 +3066,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     }
   })
 }
-function savedCard(t,into,taken){
+function savedCard(t,into,taken,archived=false){
   const {reason:blocked,warning:message}=loadIssues(t,into,taken)
   const warning=message?'<small>'+esc(message)+'</small>':''
   const apply='<button class="applySaved'+(into?' positive':' planAction')+'" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'
@@ -3066,12 +3074,14 @@ function savedCard(t,into,taken){
     const links=linkNames.filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' ')
     return savedUnits(t,false,'view',taken)+savedLinks(t,links)+warning+apply
   }
-  return savedUnits(t,false,'card',taken)+
-    '<div class="links">'+quickLinks(t)+apply+'</div>'+warning+
-    '<div class="savedActions">'+
+  const inRotation=t.boss!=='Unassigned'&&state.rotation.includes(t.boss)
+  const actions=archived?'':'<div class="savedActions">'+
     (bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
-    '<button class="hideSaved">Hide</button><button class="deleteSaved destructive">Delete</button></div>'+
-    teamNoteButton(t)+'<button class="editSaved">Edit</button>'
+    '<button class="hideSaved">Hide</button><button class="deleteSaved destructive">Delete</button></div>'
+  const canPlan=!archived||inRotation
+  return savedUnits(t,archived,'card',canPlan?taken:null)+
+    '<div class="links">'+quickLinks(t)+(canPlan?apply:'')+'</div>'+(canPlan?warning:'')+
+    actions+teamNoteButton(t)+'<button class="editSaved">Edit</button>'
 }
 function arenaFilters(select,refresh){
   select.innerHTML='<option value="">All arenas</option><option value="rotation">Current rotation</option>'+
@@ -3261,18 +3271,11 @@ function displaySaved(container,search,into){
   mountSavedRows(container,rows,(card,t)=>{
     if(!into)card.classList.add('myTeam','teamCard')
     foldTeam(bind,card,t,el=>{
-      el.innerHTML=savedCard(t,into,taken)
-      el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
+      bindSavedCard(el,t,into,taken)
       if(into)return
-      el.querySelectorAll('[data-saved-slot]').forEach(button=>{
-        const j=Number(button.dataset.savedSlot)
-        button.onclick=()=>editMember(t,j,true)
-      })
-      attachQuickLinks(el,()=>saveToLibrary(t,true))
       const share=el.querySelector('.shareSaved')
       if(share)share.onclick=()=>shareDuo(t)
       el.querySelector('.hideSaved').onclick=()=>hidden.hide(savedId(t))
-      el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
       el.querySelector('.deleteSaved').onclick=async()=>{
         const y=scrollY
         if(document.activeElement===search)search.blur()
@@ -3296,6 +3299,24 @@ function displaySaved(container,search,into){
       }
     })
   },depth)
+}
+
+function bindSavedCard(el,t,into,taken,archiveEdit){
+  el.innerHTML=savedCard(t,into,taken,!!archiveEdit)
+  const apply=el.querySelector('.applySaved')
+  if(apply)apply.onclick=()=>{
+    if(!archiveEdit)return loadTeam(t,into)
+    const planned={...t}
+    delete planned.customRank
+    return loadTeam(planned)
+  }
+  if(into)return
+  const edit=()=>archiveEdit?teamEditor(t,true,copy=>archiveEdit(t,copy),true):saveToLibrary(t,true)
+  el.querySelectorAll('[data-saved-slot]').forEach(button=>{
+    button.onclick=()=>editMember(t,Number(button.dataset.savedSlot),true,archiveEdit)
+  })
+  attachQuickLinks(el,edit)
+  el.querySelector('.editSaved').onclick=edit
 }
 // The viewer stores only battle snapshots. Never restore a visitor's backup into state.
 const sharedKey=storageKey+'.sharedBattles'
@@ -3721,7 +3742,16 @@ function archiveStore(action,value){
       const db=open.result
       const tx=db.transaction('streaks',action==='getAll'?'readonly':'readwrite')
       const store=tx.objectStore('streaks')
-      const request=value===undefined?store[action]():store[action](value)
+      // Compare and update inside one transaction so another tab's edits aren't lost.
+      const request=action==='edit'?store.get(value.id):value===undefined?store[action]():store[action](value)
+      if(action==='edit')request.onsuccess=()=>{
+        const current=request.result
+        if(!current||current.updated!==value.updated||current.revision!==value.revision){
+          reject(Error('This streak changed. Reopen History before editing it.'))
+          return
+        }
+        store.put({...value,revision:(value.revision||0)+1})
+      }
       tx.oncomplete=()=>resolve(request.result)
       tx.onabort=()=>reject(tx.error)
       db.close()
@@ -3807,6 +3837,7 @@ async function importHistory(event){
   if(tab===8)showHistory()
 }
 let historyRequest=0
+const historyArenas=new Map()
 async function showHistory(){
   const request=++historyRequest
   const list=$('#list')
@@ -3832,7 +3863,7 @@ async function showHistory(){
   const rows=entry.teams,done=rows.filter(t=>t.status===2).length
   const arenas=[...new Set([...entry.rotation.filter(b=>b!=='Unassigned'),...rows.map(t=>t.boss)])]
   list.innerHTML='<section id="archivePanel"><select id="historyChoice" aria-label="Gauntlet history"></select>'+
-    '<p>'+arenaNames(arenas)+'</p><b>'+done+' completed · '+(rows.length-done)+' planned · '+rows.length+' total</b>'+
+    '<p><b>'+done+' completed · '+(rows.length-done)+' planned · '+rows.length+' total</b></p>'+
     '<div class="line"><button id="historyExport">Share streak (.xlsx)</button><button class="destructive" id="historyDelete">Delete from history</button></div>'+
     '<input type="search" id="archiveSearch" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon in this gauntlet"></section>'
   const select=$('#historyChoice')
@@ -3844,48 +3875,109 @@ async function showHistory(){
     if(!await ask('Delete “'+entry.gauntletTitle+'” from History? Your active teams and saved teams will stay unchanged.','Delete'))return
     try{await archiveStore('delete',entry.id)}
     catch{return notify('Could not delete this history entry.')}
+    historyArenas.delete(entry.id)
     if(state.archiveId===entry.id){state.archiveId=null;save()}
     if(tab===8)showHistory()
   }
   addMissing(entry.extraCards)
-  const bind=foldControls(list,'history')
-  $('#archivePanel').after(list.querySelector('.foldControl'))
-  const sections=[]
-  for(const arena of arenas){
-    const group=rows.filter(t=>t.boss===arena)
-    if(!group.length)continue
-    const count=group.filter(t=>t.status===2).length
-    list.insertAdjacentHTML('beforeend','<h3 class="archiveArena">'+arenaName(arena)+' · '+count+'/'+group.length+'</h3>')
-    const section={heading:list.lastElementChild,cards:[]}
-    sections.push(section)
-    for(const t of group){
-      const card=document.createElement('section')
-      section.cards.push({card,t})
-      const cleared=t.status===2
-      card.className='team savedCard'+(cleared?' clearedArchive':'')
-      list.append(card)
-      const status=statusLabel(t)
-      foldTeam(bind,card,t,body=>{
-        const links=linkNames.filter(k=>t[k]).map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+teamLinkLabel(t,k)+' ↗</a>').join('')
-        body.innerHTML=savedUnits(t,true)+savedLinks(t,links)
-      },status,entry.id)
-    }
-  }
-  const empty=document.createElement('p')
-  empty.textContent='No matching teams.'
-  empty.hidden=true
-  list.append(empty)
+  const tabs=document.createElement('div')
+  tabs.className='laneTabs historyTabs'
+  tabs.setAttribute('role','group')
+  tabs.setAttribute('aria-label','History arenas')
+  const results=document.createElement('div')
+  results.id='historyTeams'
+  list.append(tabs,results)
   const search=$('#archiveSearch')
-  search.oninput=searchHandler(()=>{
-    const matches=teamMatcher(search.value)
-    let found=false
-    for(const {heading,cards} of sections){
-      for(const {card,t} of cards)card.hidden=!!matches&&!matches(t)
-      heading.hidden=cards.every(({card})=>card.hidden)
-      if(!heading.hidden)found=true
+  const groups=new Map(arenas.map(name=>[name,[]]))
+  rows.forEach((t,index)=>groups.get(t.boss).push(index))
+  const taken=assignments()
+  let selected=historyArenas.get(entry.id)
+  if(!groups.has(selected))selected=arenas.find(name=>groups.get(name).length)||arenas[0]
+  for(const name of arenas){
+    const button=document.createElement('button')
+    button.innerHTML=arenaSprite(name)+'<span>'+esc(name)+'</span><small></small>'
+    button.title=name
+    button.onclick=()=>{
+      if(selected===name)return
+      selected=name
+      const sticky=tabs.getBoundingClientRect().top<=0
+      display()
+      if(sticky)tabs.scrollIntoView({block:'start',behavior:'instant'})
     }
-    empty.hidden=found
-  })
+    tabs.append(button)
+  }
+  search.oninput=searchHandler(()=>display(true))
+  display()
+
+  function display(findMatch=false,depth=0){
+    const match=teamMatcher(search.value)
+    const filtered=arenas.map(name=>groups.get(name).filter(i=>!match||match(rows[i])))
+    if(findMatch&&!filtered[arenas.indexOf(selected)]?.length){
+      const first=filtered.findIndex(group=>group.length)
+      if(first>=0)selected=arenas[first]
+    }
+    historyArenas.set(entry.id,selected)
+    schedulePosition()
+    arenas.forEach((name,i)=>{
+      const button=tabs.children[i],group=filtered[i]
+      const count=group.filter(index=>rows[index].status===2).length
+      button.setAttribute('aria-pressed',String(selected===name))
+      button.setAttribute('aria-label',name+' · '+count+' completed of '+group.length)
+      button.querySelector('small').textContent=count+'/'+group.length
+    })
+    results.replaceChildren()
+    const indices=filtered[arenas.indexOf(selected)]||[]
+    if(!indices.length){
+      stopRoster?.()
+      results.innerHTML=match?'<p>No matching teams.</p>':'<p>No teams for this arena.</p>'
+      return
+    }
+    const bind=foldControls(results,'history')
+    mountSavedRows(results,indices,(card,index)=>{
+      const t=rows[index]
+      card.classList.add('myTeam','teamCard')
+      card.classList.toggle('clearedArchive',t.status===2)
+      foldTeam(bind,card,t,body=>{
+        bindSavedCard(body,t,null,taken,replaceHistoryTeam)
+      },statusLabel(t),entry.id+':'+index)
+    },depth)
+  }
+
+  async function replaceHistoryTeam(original,copy){
+    const index=rows.indexOf(original)
+    if(index<0||writingStreak)return
+    const used=new Set(rows.flatMap(t=>t===original?[]:t.keys.filter(Boolean).map(k=>allocationId(byKey.get(k)))))
+    for(const key of copy.keys.filter(Boolean)){
+      const pair=byKey.get(key),id=allocationId(pair)
+      if(id&&used.has(id)&&!original.keys.includes(key)){
+        storageWarning(pair.name+' is already in this streak.')
+        return
+      }
+      used.add(id)
+    }
+    const teams=rows.slice()
+    teams[index]=copy
+    const extras=new Map(entry.extraCards.map(x=>[x.dexNumber+'|'+x.pokemonNumber,x]))
+    for(const key of copy.keys.filter(Boolean)){
+      const x=byKey.get(key)
+      if(x?.data&&!originalKeys.has(key))extras.set(key,x.data)
+    }
+    const next={...entry,teams,extraCards:[...extras.values()]}
+    writingStreak=true
+    try{
+      await archiveStore('edit',next)
+    }catch(error){
+      storageWarning(error.name==='Error'?error.message:'Could not save history. Check browser storage.')
+      return
+    }finally{writingStreak=false}
+    rows[index]=copy
+    entry.extraCards=next.extraCards
+    entry.revision=(entry.revision||0)+1
+    // A later save of the active streak must not overwrite an independently edited archive.
+    if(state.archiveId===entry.id){state.archiveId=null;save()}
+    modal.close()
+    if(results.isConnected)display(false,results.querySelectorAll('.savedCard').length)
+  }
 }
 
 async function resetGauntlet(){
@@ -5412,7 +5504,7 @@ function bindLevelPicker(trigger,rosterLevel,planned,preview){
   })
   return select
 }
-function editMember(t,j,saved=false){
+function editMember(t,j,saved=false,replace=replaceSavedTeam){
   const k=t.keys[j],x=byKey.get(k),v=ratingFor(x),m=t.members[k]||{}
   const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))
   const roster=saved&&savedRosterInvestment(k)
@@ -5469,7 +5561,7 @@ function editMember(t,j,saved=false){
     if(level)team.members[k]={level:level.value,ex:ex?.checked??m.ex??false,exr:exr?.checked??m.exr??false}
     const dest=t.targets.indexOf(Number($('#target').value))
     ;[team.keys[j],team.keys[dest]]=[team.keys[dest],team.keys[j]]
-    if(saved)return replaceSavedTeam(t,team)
+    if(saved)return replace(t,team)
     if(state.teams.includes(t))compactTargets(t)
     finish()
   }
@@ -6416,6 +6508,7 @@ function savePosition(){
   const view={tab,active,shared:viewingShared,communityTab,y:Math.max(0,scrollY),
     depth:tab===0?history.state?.rosterDepth:undefined,
     streak:tab===8?selectedStreak:undefined,
+    historyArena:tab===8?historyArenas.get(selectedStreak):undefined,
     battle:tab===3?visibleBattle():undefined}
   try{localStorage.setItem(resumeKey,JSON.stringify(view))}catch{}
 }
@@ -6456,7 +6549,10 @@ viewingShared=lastView?.shared===true
 const initialTab=Number.isInteger(lastView?.tab)&&lastView.tab!==9&&tabs[lastView.tab]?lastView.tab:(openGauge?5:3)
 const bookmarked=initialTab===3&&Number.isFinite(savedView?.battle?.top)&&state.teams.find(t=>teamBookmark(t)===savedView.battle.key)
 if(bookmarked&&savedView.battle.expanded!==(state.collapseTeams===false))teamExceptions.add(bookmarked)
-if(initialTab===8&&savedView?.streak)selectedStreak=savedView.streak
+if(initialTab===8&&savedView?.streak){
+  selectedStreak=savedView.streak
+  historyArenas.set(selectedStreak,savedView.historyArena)
+}
 switchTab(initialTab)
 if(savedView)history.scrollRestoration='manual'
 if(savedView)restorePosition(savedView,bookmarked)
