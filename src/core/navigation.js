@@ -7,6 +7,7 @@ function rememberView(){
     history.replaceState({...history.state,rosterDepth:tab===0?history.state?.rosterDepth:0,companionView:{tab,active,shared:viewingShared,communityTab}},'')
   }catch{ /* Navigation still works when history updates are restricted. */ }
 }
+const communityScopes=new Map()
 function switchTab(i){
   if(tab===5&&i!==5)pauseGauge()
   $('#libraryFilters')?.remove()
@@ -47,24 +48,27 @@ function switchTab(i){
     filter.onchange=showAutos
     $('#tools').append(select,filter)
   }
-  $('#communityFilters').hidden=i!==7
-  if(i===7){
+  $('#communityFilters').hidden=i!==6&&i!==7
+  if(i===6||i===7){
     setup()
     const arena=$('#communityArena')
     if(!arena.options.length){
       arena.innerHTML='<option value="rotation">Current rotation</option><option value="">All arenas</option>'+options([...bosses].sort())
-      arena.value=soloArenas().length?'rotation':''
     }
+    arena.value=communityScopes.get(i)??(soloArenas().length?'rotation':'')
+    arena.onchange=()=>{communityScopes.set(i,arena.value);render()}
     const sort=$('#communitySort')
-    sort.value=state.communitySort==='arena'?'arena':'pair'
-    sort.onchange=()=>{state.communitySort=sort.value;save();render()}
+    const sortKey=i===6?'soloSort':'communitySort'
+    sort.value=state[sortKey]==='arena'?'arena':'pair'
+    sort.onchange=()=>{state[sortKey]=sort.value;save();render()}
     const showHidden=$('#showHiddenDuos')
-    showHidden.checked=state.showHiddenDuos===true
-    showHidden.onchange=()=>{state.showHiddenDuos=showHidden.checked;save();render()}
+    const unavailableKey=i===6?'showUnavailableSolos':'showHiddenDuos'
+    showHidden.checked=state[unavailableKey]===true
+    showHidden.onchange=()=>{state[unavailableKey]=showHidden.checked;save();render()}
+    $('.unverifiedOption').hidden=i===6
     const include=$('#includeUnverified')
     include.checked=state.includeUnverified!==false
     include.onchange=()=>{state.includeUnverified=include.checked;save();render()}
-    arena.onchange=render
   }
   $('#soloOptions')?.remove()
   const searchable=[3,4,6,7,10].includes(i)

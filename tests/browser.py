@@ -1017,6 +1017,29 @@ def exercise(browser, route, width, directory):
     page.click(".soloNotes")
     assert page.inner_text(".soloAdvice")=="Test notes"
     page.click("#close")
+    page.evaluate("""()=>{for(const boss of bosses)if(!state.rotation.includes(boss))
+        soloIndex.set(boss,soloIndex.get('Terrakion'))}""")
+    assert page.evaluate("Math.abs($('#heading').getBoundingClientRect().right-$('#retrieve').getBoundingClientRect().right)<2")
+    page.select_option("#communityArena","Azelf")
+    assert not page.is_visible("#communitySortLabel") and not page.is_visible("#includeUnverified")
+    if solo.get_attribute("aria-expanded")=="false": solo.click()
+    assert page.locator(".addSolo").first.is_disabled() and page.locator(".saveSolo").first.is_enabled()
+    page.click(".skipSolo")
+    assert page.evaluate("state.skippedSolos.length===1 && state.skippedSolos[0].boss==='Azelf'")
+    page.select_option("#communityArena","Terrakion")
+    assert page.locator(".mUnit").count()==1
+    page.select_option("#communityArena","")
+    assert page.locator(".allSolos .mCell").count()>3
+    page.select_option("#communitySort","arena")
+    assert page.locator(".matrix h3").count()>3
+    page.check("#showHiddenDuos")
+    page.evaluate("switchTab(7)")
+    assert page.is_visible("#includeUnverified")
+    page.select_option("#communityArena","Entei")
+    page.evaluate("switchTab(6)")
+    assert page.input_value("#communityArena")=="" and page.input_value("#communitySort")=="arena"
+    assert page.is_checked("#showHiddenDuos")
+    assert page.evaluate("state.rotation.join(',')==='Terrakion,Cresselia,Entei'")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

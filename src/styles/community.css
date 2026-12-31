@@ -42,5 +42,3 @@
 .soloNotes svg{position:absolute;right:0}
 .mCell button{width:82%;padding:6px}
 }
-.soloCredit{margin-right:auto;white-space:nowrap}
-@media(max-width:360px){#heading #retrieve{margin-left:0;padding-inline:8px}.soloCredit{font-size:12px}}

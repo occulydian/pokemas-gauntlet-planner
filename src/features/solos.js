@@ -143,6 +143,20 @@ function chooseClear(rating,clears){
   return selected
 }
 const soloArenas=()=>[...new Set(state.rotation)].filter(b=>bosses.includes(b))
+function filteredSoloArenas(){
+  const scope=$('#communityArena').value
+  if(scope==='rotation')return soloArenas()
+  return scope?[scope]:[...bosses].sort()
+}
+let soloRefreshTimer
+function refreshSoloResults(boss){
+  if(tab!==6||!filteredSoloArenas().includes(boss))return
+  if(filteredSoloArenas().length<=3)return showSolos()
+  if(!soloRefreshTimer)soloRefreshTimer=setTimeout(()=>{
+    soloRefreshTimer=null
+    if(tab===6&&filteredSoloArenas().length>3)showSolos()
+  },150)
+}
 async function retrieveSolos(boss){
   if(!bosses.includes(boss)||pendingSolos.has(boss))return
   pendingSolos.add(boss)
@@ -150,7 +164,7 @@ async function retrieveSolos(boss){
   try{
     if(!soloIndex.has(boss))await previousFeed(boss,text=>parseSolos(text,boss),names=>{
       soloIndex.set(boss,names)
-      if(tab===6&&soloArenas().includes(boss))showSolos()
+      refreshSoloResults(boss)
     })
     async function readTab(query){
       const response=await fetch(soloSheet+'/gviz/tq?tqx=out:csv&'+query,{cache:'no-store',signal:AbortSignal.timeout(20000)})
@@ -168,7 +182,7 @@ async function retrieveSolos(boss){
     soloErrors.add(boss)
   }finally{
     pendingSolos.delete(boss)
-    if(tab===6&&soloArenas().includes(boss))showSolos()
+    refreshSoloResults(boss)
   }
 }
 // Request a separate browsing context during the tap, before following any redirects.
@@ -240,7 +254,7 @@ function arenaSolos(names,taken){
   if(!names)return {available:[],missed:0}
   const matches=new Map()
   function candidate(pair,label){
-    if(!isOwned(pair)||taken.has(allocationId(pair)))return null
+    if(!state.showUnavailableSolos&&(!isOwned(pair)||taken.has(allocationId(pair))))return null
     const match=chooseClear(state.ignoreSoloInvestment?null:ratingFor(pair),names.get(label))
     return match?{pair,...match}:null
   }
@@ -261,16 +275,20 @@ function arenaSolos(names,taken){
 function showSolos(){
   setup()
   const board=$('#list')
-  const arenas=soloArenas()
+  const arenas=filteredSoloArenas()
+  const multiple=arenas.length>1
+  $('#communitySortLabel').hidden=!multiple
+  const byArena=multiple&&state.soloSort==='arena'
+  if(byArena)arenas.sort()
   $('#soloOptions')?.remove()
   const canBrowse=Boolean(state.roster||state.ignoreSoloInvestment)
   if(canBrowse)for(const boss of arenas){
     if(!soloIndex.has(boss)&&!soloErrors.has(boss)&&!pendingSolos.has(boss))retrieveSolos(boss)
   }
   const retrieving=arenas.some(b=>pendingSolos.has(b))
-  $('#heading').innerHTML='<h2>Solos</h2><button id="retrieve" '+(retrieving||!canBrowse||!arenas.length?'disabled':'')+'>'+
-    (retrieving?'Loading…':'Refresh')+'</button>'+
-    '<small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small>'+
+  $('#heading').innerHTML='<div><h2>Solos</h2>'+
+    '<small><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small></div>'+
+    '<button id="retrieve" '+(retrieving||!canBrowse||!arenas.length?'disabled':'')+'>Refresh</button>'+
     '<div id="soloOptions"><label class="markUsed" id="ignoreLabel"><input id="ignoreInvestment" type="checkbox" '+(state.ignoreSoloInvestment?'checked':'')+'>Ignore roster investment</label></div>'
   $('#tools').after($('#soloOptions'))
   $('#ignoreInvestment').onchange=e=>{
@@ -300,13 +318,15 @@ function showSolos(){
       !names?'Loading clears…':!available.length?(terms.length?'No matching solos.':'No available solos.'):''
     return {boss,available,status}
   })
-  const messages=!arenas.length?'Select arenas in Teams to see solos.':
+  const messages=!arenas.length?'Choose an arena above or set your rotation in Teams.':
     !canBrowse?'Import your sync pairs or check Ignore roster investment to browse all pairs.':
     groups.filter(g=>g.status).map(g=>esc(g.boss)+' · '+g.status).join(' · ')
-  function soloMatrix(concealed,batch){
+  function soloMatrix(concealed,batch,columns=groups){
+    const wide=columns.length>3
+    const single=columns.length===1?columns[0].boss:''
     if(!groups.length&&!concealed)return ''
     const rows=new Map()
-    for(const {boss,available} of groups){
+    for(const {boss,available} of columns){
       function add(pair,clear){
         if(!rows.has(pair.key))rows.set(pair.key,{pair,byBoss:new Map()})
         rows.get(pair.key).byBoss.set(boss,clear)
@@ -321,7 +341,7 @@ function showSolos(){
       for(const entry of skipped){
         if(entry.boss!==boss||!batch.includes(entry.key))continue
         const pair=byKey.get(entry.key)
-        if(!pair?.data||!isOwned(pair))continue
+        if(!pair?.data||(!isOwned(pair)&&!state.showUnavailableSolos))continue
         const clears=names.get(arenaSoloLabel(pair,names))
         const match=clears&&chooseClear(state.ignoreSoloInvestment?null:ratingFor(pair),clears)
         if(match)add(pair,match.clear)
@@ -330,14 +350,15 @@ function showSolos(){
     const missing=concealed?batch.filter(key=>!rows.has(key)).map(key=>
       hiddenRow(skipped.filter(e=>e.key===key&&current(e)).map(e=>e.boss).join(' · '),[key],skipIndex.get(key),taken)).join(''):''
     if(!rows.size)return missing
-    const headers=groups.map(g=>'<div>'+compactArena(g.boss)+'</div>').join('')
-    return '<div class="matrix" style="--n:'+groups.length+'">'+
-      '<div class="mRow mHead"><div>Sync pair</div>'+headers+'</div>'+
+    const headers=columns.map(g=>'<div>'+compactArena(g.boss)+'</div>').join('')
+    const heading=byArena&&single?'<h3>'+arenaName(single)+'</h3>':
+      wide?'':'<div class="mRow mHead"><div>Sync pair</div>'+headers+'</div>'
+    return '<div class="matrix'+(wide?' allSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+columns.length+'">'+heading+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
         '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"></button>'+
         (concealed?'<button data-unhide="'+skipIndex.get(pair.key)+'" aria-label="Unhide '+esc(pair.name)+'">Unhide</button>':
           '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button>')+'</div>'+
-        arenas.map(boss=>{
+        (wide?[...byBoss.keys()]:columns.map(group=>group.boss)).map(boss=>{
           const clear=byBoss.get(boss)
           if(!clear)return '<div class="mCell"><span class="arenaName">'+compactArena(boss)+'</span><em>—</em></div>'
           const hasNotes=soloNotes(clear).length
@@ -346,13 +367,15 @@ function showSolos(){
             compactArena(boss)+notepadIcon+'</button>':
             '<span class="soloTitle">'+compactArena(boss)+'</span>')
           cards.push({boss,pair,clear})
-          const blocked=taken.get(allocationId(pair))
+          const blocked=!isOwned(pair)?'Not owned':taken.get(allocationId(pair))||
+            (!state.rotation.includes(boss)?'Outside rotation':'')
           return start+clearInfo(clear)+'<div class="clearActions"><button class="addSolo" data-card="'+(cards.length-1)+'" '+
             (blocked?'disabled>'+blocked:'aria-label="Add to plan · '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button>'+
             '<button class="saveSolo" aria-haspopup="dialog" data-card="'+(cards.length-1)+'" aria-label="Save '+esc(pair.name)+' · '+esc(boss)+'">Save</button></div></div>'
         }).join('')+'</div>').join('')+'</div>'+missing
   }
-  board.innerHTML=soloMatrix(false)+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
+  const visible=byArena?groups.map(group=>soloMatrix(false,null,[group])).join(''):soloMatrix(false)
+  board.innerHTML=visible+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
   function restoreSkipped(key){
     state.skippedSolos=skipped.filter(entry=>!current(entry)||!skipIndex.has(entry.key)||(key!==undefined&&entry.key!==key))
     save();refreshVisibility(board,showSolos,false)
@@ -363,14 +386,16 @@ function showSolos(){
   function bindSolos(root){
     root.querySelectorAll('.mUnit').forEach(button=>{
       const pair=byKey.get(button.dataset.pair)
-      bind(button.closest('.mRow'),pair.key,button,folded=>{
+      const arena=button.closest('.matrix').dataset.arena
+      bind(button.closest('.mRow'),(root===board?'':'hidden:')+arena+'|'+pair.key,button,folded=>{
         button.innerHTML=folded&&root!==board?hiddenPortraits([pair.key],taken):
           (folded?'':disclosureArrow+portrait(pair))+'<b>'+esc(pair.name)+'</b>'
       })
     })
     root.querySelectorAll('.skipSolo').forEach(button=>button.onclick=()=>{
       const key=button.previousElementSibling.dataset.pair
-      for(const boss of arenas){
+      const arena=button.closest('.matrix').dataset.arena
+      for(const boss of arena?[arena]:arenas){
         if(!skipped.some(entry=>entry.key===key&&entry.boss===boss))skipped.push({boss,key})
       }
       save();refreshVisibility(board,showSolos,true)
@@ -379,7 +404,7 @@ function showSolos(){
     root.querySelectorAll('.saveSolo').forEach(button=>button.onclick=()=>saveToLibrary(soloTeam(cards[button.dataset.card])))
     root.querySelectorAll('.addSolo').forEach(button=>button.onclick=()=>{
       const card=cards[button.dataset.card]
-      if(assignments().has(allocationId(card.pair))||!isOwned(card.pair))return
+      if(!state.rotation.includes(card.boss)||assignments().has(allocationId(card.pair))||!isOwned(card.pair))return
       state.teams.push(soloTeam(card))
       focusBoss(card.boss)
       save()
