@@ -4,6 +4,8 @@
 
 ## Working features
 
+- Gauge Viewer automatically advances through sync moves without consuming gauge or a rotation slot. Sync now lets players correct the count. Gauge acceleration persists for arenas with permanent field effects and lasts 50 battle seconds elsewhere.
+
 - Solos and Duos each have their own arena filter and availability setting. Solos always sorts by sync pair. Solos outside the rotation can be viewed and saved. Adding one to the plan requires its arena in the rotation. Refresh reloads the selected arenas.
 
 - Mobile Teams tabs and compact clear headers use arena sprites with accessible names. Arena references and streak PNGs keep written names. In the pair picker, tinted rows use an outlined sprite to open a different assigned team. Draft reservations have no shortcut.

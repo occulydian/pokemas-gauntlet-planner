@@ -1060,6 +1060,50 @@ def exercise(browser, route, width, directory):
     assert page.input_value("#communityArena")=="" and not page.is_visible("#communitySortLabel")
     assert page.is_checked("#showHiddenDuos")
     assert page.evaluate("state.rotation.join(',')==='Terrakion,Cresselia,Entei'")
+    # Running out the countdown must leave a playable next move.
+    page.evaluate("switchTab(5)")
+    page.select_option("#gArena",label="Tapu Bulu")
+    page.select_option("#gCount","1")
+    page.evaluate("gauge.amount=4.1")
+    page.click("#gPlay")
+    page.click("#gPlay")
+    assert page.input_value("#gCount")=="3"
+    assert "Energy Ball" in page.inner_text("#gLast")
+    assert "Brutal Swing" in page.inner_text("#gMove")
+    page.uncheck("#gAuto")
+    page.select_option("#gArena",label="Uxie")
+    page.click("#gAdd")
+    page.click("#gAdd")
+    page.select_option("#gCount","0")
+    page.select_option("#gCount","1")
+    page.click("#gQueue")
+    assert page.input_value("#gCount")=="4"
+    assert "Power-Up Punch" in page.inner_text("#gMove")
+    page.click("#gQueue")
+    assert "Hidden Power" in page.inner_text("#gMove")
+
+    for name,bar,permanent in [
+        ("Registeel",2,True),("Entei",2,True),("Cresselia",3,True),
+        ("Raikou",3,True),("Latias",3,False),("Uxie",3,False)
+    ]:
+        page.select_option("#gArena",label=name)
+        page.click("#gReset")
+        for _ in range(bar-1):
+            page.click("#gNext")
+        if name!="Registeel":
+            page.check("#gHalf")
+        assert page.is_checked("#gBoost")
+        page.evaluate("gauge.started=performance.now()-61000; pauseGauge(); updateGauge()")
+        assert page.is_checked("#gBoost")==permanent, name
+        assert page.inner_text("#gRemaining")==("Permanent" if permanent else "")
+        if bar==2:
+            page.click("#gNext")
+            assert page.is_checked("#gBoost")
+        page.uncheck("#gBoost")
+        assert not page.is_checked("#gBoost")
+    page.reload()
+    page.evaluate("switchTab(5)")
+    assert not page.is_checked("#gBoost")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")
