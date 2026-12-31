@@ -789,15 +789,21 @@ def exercise(browser, route, width, directory):
     assert page.locator(".egg").count()==1
     page.click(".egg .swap")
     page.locator(".egg .roles button").filter(has_text="Tech").click()
-    assert "Used · Entei" in page.inner_text(".egg .allocationLink")
-    page.click(".egg .allocationLink")
+    used_role = page.locator(".egg .roles .usedPair")
+    assert used_role.inner_text().split() == ["Support","Entei"]
+    assert "Used · Entei" in used_role.get_attribute("aria-label")
+    assert not page.locator(".egg .allocationLink").count()
+    assert used_role.evaluate("el=>getComputedStyle(el).backgroundColor!==getComputedStyle(el.nextElementSibling).backgroundColor")
+    used_role.click()
     assert page.evaluate("active===2 && tab===3")
     assert page.is_visible('.battle[data-row="2"] .slots')
     page.evaluate("state.teams[2].status=1;switchTab(1)")
     page.select_option("#usage","planned")
-    assert "Planned · Entei" in page.inner_text(".egg .allocationLink")
+    planned_role = page.locator(".egg .roles .plannedPair")
+    assert planned_role.inner_text().split() == ["Support","Entei"]
+    assert "Planned · Entei" in planned_role.get_attribute("aria-label")
     page.select_option("#usage","available")
-    assert not page.locator(".egg .allocationLink").count()
+    assert not page.locator(".egg [data-view-team]").count()
     page.evaluate("switchTab(4)")
     if not first.locator(".slots").count():
         first.locator(".clearArena").click()
