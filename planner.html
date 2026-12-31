@@ -523,8 +523,8 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 
 @media(max-width:650px){#arenaView{width:100%;font-size:16px}}
 #historyTeams{display:contents}
-#historyTeams .clearedArchive .run button{background:transparent}
-#historyTeams .teamToggle>b{flex:none;font-size:13px}
+.savedCard.plannedArchive{background:var(--warning);border-color:#d5ad36}
+#historyTeams .run button,#historyTeams .links button{background:transparent}
 .laneTabs.historyTabs{grid-template-columns:repeat(auto-fit,minmax(min(30%,220px),1fr));gap:6px}
 .historyTabs button{display:flex;justify-content:center;align-items:center;gap:5px;padding:5px 2px;min-height:44px}
 .historyTabs button[aria-pressed=true]{background:#155651;color:white}
@@ -3018,9 +3018,8 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
   const arenaCard=!scope
   const separateActions=arenaCard&&!personal
   card.classList.toggle('arenaCard',arenaCard)
-  const arena=document.createElement('b')
-  arena.className=scope?'':'clearArena'
-  arena.innerHTML=arenaCard?compactArena(summary):esc(summary)
+  const arena=arenaCard?'<b class="clearArena">'+compactArena(summary)+'</b>':''
+  if(scope)toggle.setAttribute('aria-label',summary+' · '+savedSummary(t))
   header.append(toggle)
   body.className='savedBody'
   card.append(header,body)
@@ -3028,9 +3027,8 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     const showNames=folded||separateActions
     header.className=showNames?'line':'run'
     header.replaceChildren(toggle)
-    const detail=showNames?compactTeam(t):personal?'':esc(summary)
-    toggle.innerHTML=disclosureArrow+(detail?'<span>'+detail+'</span>':'')
-    toggle.prepend(arena)
+    const detail=showNames?compactTeam(t):''
+    toggle.innerHTML=arena+disclosureArrow+(detail?'<span>'+detail+'</span>':'')
     body.replaceChildren()
     if(folded)return
     draw(body)
@@ -3652,11 +3650,12 @@ function battle(t,i){
   const names=collapsible?esc(savedSummary(t)):''
   const drag=collapsible&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
   const used=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Completed</label>'
+  const arrow=compact&&!library?'':disclosureArrow
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
-    disclosureArrow+
+    arrow+
     '<span>'+(compact?compactTeam(t):statusLabel(t))+'</span></button>':
-    creating?'<button class="teamToggle" aria-expanded="'+!compact+'">'+disclosureArrow+'<span>'+(library?'New saved team':'New team')+'</span></button>':'<strong>Draft</strong>'
+    creating?'<button class="teamToggle" aria-expanded="'+!compact+'">'+arrow+'<span>'+(library?'New saved team':'New team')+'</span></button>':'<strong>Draft</strong>'
   if(compact){
     const row='<div class="compactRow">'+drag+heading+'</div>'
     return start+(creating?row:'<div class="collapsedTeam">'+row+used+'</div>')+'</section>'
@@ -3936,7 +3935,7 @@ async function showHistory(){
     mountSavedRows(results,indices,(card,index)=>{
       const t=rows[index]
       card.classList.add('myTeam','teamCard')
-      card.classList.toggle('clearedArchive',t.status===2)
+      card.classList.add(t.status===2?'clearedArchive':'plannedArchive')
       foldTeam(bind,card,t,body=>{
         bindSavedCard(body,t,null,taken,replaceHistoryTeam)
       },statusLabel(t),entry.id+':'+index)
