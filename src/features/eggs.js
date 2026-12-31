@@ -3,6 +3,13 @@ function eggCard(family,variants,selected,team){
   const card=document.createElement('section')
   const assigned=team&&variants.find(v=>team.keys.includes(v.key))
   card.className='card egg'+(team?(team.status===2?' usedPair':' plannedPair'):'')
+  let expanded=false
+  card.onclick=event=>{
+    if(event.target.closest('.swap,.arenaShortcut'))return
+    expanded=!expanded
+    card.querySelector('.eggToggle').setAttribute('aria-expanded',expanded)
+    card.querySelector('.roles').hidden=!expanded
+  }
   function roleLabel(v){
     const owned=isOwned(v)
     const label=v.role+' · '+(owned?'Owned':'Unowned')
@@ -13,9 +20,10 @@ function eggCard(family,variants,selected,team){
     const others=variants.filter(v=>v.species!==x.species&&isOwned(v))
     const alternate=others.find(v=>v.role===x.role)||others[0]
     const toggle=alternate?'<button class="swap" title="Switch to '+esc(alternate.species)+'" aria-label="Switch to '+esc(alternate.species)+'">⇄<span> '+esc(alternate.species)+'</span></button>':''
-    card.innerHTML='<div class="line"><div class="eggSwitch">'+portrait(x)+toggle+'</div><b>'+esc(x.species)+'</b>'+
+    card.innerHTML='<div class="line"><div class="eggSwitch">'+portrait(x)+toggle+'</div>'+
+      '<button class="eggToggle" aria-expanded="'+expanded+'" aria-label="'+esc(x.species)+' roles"><b>'+esc(x.species)+'</b></button>'+
       (assigned?arenaShortcut(assigned,team):'')+'</div>'+
-      '<div class="roles" role="group" aria-label="'+esc(x.species)+' roles">'+roles.map(roleLabel).join('')+'</div>'
+      '<div class="roles" '+(expanded?'':'hidden ')+'role="group" aria-label="'+esc(x.species)+' roles">'+roles.map(roleLabel).join('')+'</div>'
     if(alternate)card.querySelector('.swap').onclick=()=>{
       eggChoice.set(family,alternate)
       show(alternate)

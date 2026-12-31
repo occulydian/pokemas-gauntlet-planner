@@ -628,11 +628,20 @@ def exercise(browser, route, width, directory):
       switchTab(1)
     }""")
     eggs = page.locator("#list .egg")
-    assert eggs.count() == 1 and eggs.locator(".roles .owned").inner_text() == "Support"
+    roles=eggs.locator(".roles")
+    assert eggs.count()==1 and roles.is_hidden()
+    eggs.locator(".face").click()
+    assert roles.is_visible() and eggs.locator(".roles .owned").inner_text() == "Support"
     assert eggs.locator(".roles .unowned").count() == 2
     assert not eggs.locator(".inspect, a").count()
     eggs.locator(".swap").click()
-    assert eggs.locator("b").inner_text() == "Abra"
+    assert eggs.locator("b").inner_text() == "Abra" and roles.is_visible()
+    eggs.locator(".eggToggle").press("Enter")
+    assert roles.is_hidden()
+    eggs.locator("b").click()
+    assert roles.is_visible()
+    roles.click()
+    assert roles.is_hidden()
     eggs.locator(".swap").click()
     assert eggs.locator("b").inner_text() == "Alakazam"
     page.fill("#search", "Abra")
@@ -807,6 +816,7 @@ def exercise(browser, route, width, directory):
     assert page.locator(".egg").count()==1
     page.click(".egg .swap")
     assert page.locator(".egg.usedPair").count()==1
+    assert page.locator(".egg .roles").is_hidden()
     assert page.locator(".egg .roles .owned").evaluate_all(
         "els=>els.length===3 && new Set(els.map(el=>getComputedStyle(el).backgroundColor)).size===1")
     shortcut=page.locator(".egg .arenaShortcut")

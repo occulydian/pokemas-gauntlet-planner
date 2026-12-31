@@ -1,5 +1,9 @@
-.egg{align-items:flex-start;gap:14px;container-type:inline-size}
+.egg{align-self:start;cursor:pointer;align-items:flex-start;gap:14px;container-type:inline-size}
 .egg .line{margin:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content) minmax(0,1fr);gap:4px;align-items:center}
+.egg .eggToggle{display:grid;justify-items:center;align-content:center;gap:4px;min-height:46px;padding:0 0 4px;border:0;background:transparent;color:inherit;font:inherit}
+.eggToggle::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.7}
+.eggToggle[aria-expanded=true]::after{transform:translateY(3px) rotate(225deg)}
+.roles[hidden]{display:none}
 .egg .line b{text-align:center;max-width:calc(100cqi - 188px);overflow-wrap:anywhere}
 .eggSwitch{display:flex;align-items:center;gap:4px}
 .egg .swap{color:var(--link);padding:0 6px;min-width:40px;min-height:40px;font-size:18px}
