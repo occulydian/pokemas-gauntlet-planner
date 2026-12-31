@@ -2341,11 +2341,11 @@ function switchTab(i){
   rememberView()
   const groups=[[3,4,9,8],[0,1],[2,5]]
   const current=groups.find(group=>group.includes(community?9:i))
-  function buttons(ids,selected){
-    return ids.map(id=>'<button data-tab="'+id+'" aria-pressed="'+(id===selected)+'">'+tabs[id]+'</button>').join('')
+  function buttons(ids,selected,labels={}){
+    return ids.map(id=>'<button data-tab="'+id+'" aria-pressed="'+(id===selected)+'">'+(labels[id]??tabs[id])+'</button>').join('')
   }
   $('#sections').innerHTML=buttons(groups.map(group=>group[0]),current[0])
-  $('#subtabs').innerHTML=buttons(current,community?9:i)
+  $('#subtabs').innerHTML=buttons(current,community?9:i,{3:'Streak'})
   $('#communityTabs').hidden=!community
   $('#communityTabs').innerHTML=community?buttons(communityViews,i):''
   document.querySelectorAll('nav button,#communityTabs button').forEach(b=>b.onclick=()=>{
