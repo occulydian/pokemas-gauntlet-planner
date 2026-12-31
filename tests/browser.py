@@ -1071,6 +1071,10 @@ def exercise(browser, route, width, directory):
 
     # Running out the countdown must leave a playable next move.
     page.evaluate("switchTab(5)")
+    assert page.eval_on_selector("#gArena", "select => select.selectedIndex") == 0
+    assert page.input_value("#gArena") == "Azelf"
+    assert page.inner_text("#gAmount") == "2.75"
+    assert "Confusion" in page.inner_text("#gMove")
     page.select_option("#gArena",label="Tapu Bulu")
     page.select_option("#gCount","1")
     page.evaluate("gauge.amount=4.1")
@@ -1113,6 +1117,11 @@ def exercise(browser, route, width, directory):
     page.reload()
     page.evaluate("switchTab(5)")
     assert not page.is_checked("#gBoost")
+    linked = url + "?test=gauge&arena=Entei"
+    page.route(linked, lambda r: r.fulfill(path=ROOT / (route or "index.html"), content_type="text/html"))
+    page.goto(linked)
+    assert page.input_value("#gArena") == "Entei"
+    assert "Flamethrower" in page.inner_text("#gMove")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

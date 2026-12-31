@@ -85,10 +85,10 @@ if(initialTab===8&&savedView?.streak){
   selectedStreak=savedView.streak
   historyArenas.set(selectedStreak,savedView.historyArena)
 }
+initializeGauge(linkedArena||gaugeArenas[0])
 switchTab(initialTab)
 if(savedView)history.scrollRestoration='manual'
 if(savedView)restorePosition(savedView,bookmarked)
 window.addEventListener('scroll',schedulePosition,{passive:true})
 window.addEventListener('pagehide',savePosition)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)savePosition()})
-if(initialTab===5&&linkedArena)resetGauge(linkedArena)

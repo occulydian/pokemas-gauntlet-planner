@@ -98,7 +98,8 @@ function startWeather(){
   const pattern=gauge.arena.bars[gauge.phase].patterns[gauge.arena.name]
   gauge.weather=!!gauge.passive&&pattern.start.includes(gauge.passive.weather)
 }
-const gauge={testFree:true,events:newBarEvents(),passive:null,weather:false,autoSpeed:true,ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:new Set(),resistanceGain:0,boost:0,arena:bulu,sides:new Set(),phase:0,pace:1,amount:knownStarts.get(bulu.name),started:null,frame:0,auto:true,half:false,count:4,last:''}
+const gaugeArenas=[...catalog.bosses].sort((a,b)=>a.name.localeCompare(b.name))
+const gauge={testFree:true,autoSpeed:true,pace:1,started:null,frame:0,auto:true}
 // Experimental zero-cost triggers reported by players. Keys are HP bar numbers.
 const freeOpeners=new Set(['Cresselia','Latias','Moltres','Raikou','Registeel','Tornadus','Uxie','Terrakion'])
 const freeHalfMoves={
@@ -315,12 +316,15 @@ function renderOrder(){
   $('#gOrder').innerHTML='<b>Move order · '+(gauge.half?'HP ≤ 50%':'HP > 50%')+'</b>'+
     (bar.turn_order?'<p>'+esc(bar.turn_order.replace(/->/g,'→'))+'</p>':'')+lines.join('')
 }
-function resetGauge(arena){
-  pauseGauge()
+function initializeGauge(arena){
   Object.assign(gauge,{arena,events:newBarEvents(),sides:new Set(arena.sides),phase:0,count:4,half:false,last:'',
     ranks:new Map(),halfRanks:new Map(),uses:{},paralyzed:new Set(),resistanceGain:0,boost:0,amount:knownStarts.get(arena.name)??0})
   startWeather()
   setupRotation()
+}
+function resetGauge(arena){
+  pauseGauge()
+  initializeGauge(arena)
   renderGauge()
 }
 function renderGauge(){
@@ -328,7 +332,7 @@ function renderGauge(){
   const arena=gauge.arena,bar=arena.bars[gauge.phase]
   $('#heading').innerHTML='<h2>Gauge Viewer</h2><button id="gReset">Reset battle</button>'
   $('#list').innerHTML=`<section id="gauge">
-    <div class="line"><select id="gArena" aria-label="Legendary arena">${options(catalog.bosses.map(b=>b.name).sort(),arena.name)}</select><select class="tag" id="gStatus" aria-label="Battle speed">
+    <div class="line"><select id="gArena" aria-label="Legendary arena">${options(gaugeArenas.map(b=>b.name),arena.name)}</select><select class="tag" id="gStatus" aria-label="Battle speed">
       <option value="1">1×</option><option value="2">2×</option><option value="3">3×</option>
     </select></div>
     <div id="gToggles">
