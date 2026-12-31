@@ -344,8 +344,9 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .complete .run::before{content:"";position:absolute;inset:4px 4px 0;background:var(--usedHeader);border-radius:6px;z-index:-1;pointer-events:none}
 .complete .run .teamNotes,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
 .complete .slot{background:var(--usedSlot);border-color:#abd8b3}
-.card.plannedPair,.roles .plannedPair,.allocationLink.plannedPair,#choices .plannedPair{background:var(--warning);border-color:#d5ad36;color:var(--amber)}
-.card.usedPair,.roles .usedPair,.allocationLink.usedPair,#choices .usedPair{background:color-mix(in srgb,var(--danger) 12%,var(--surface));border-color:var(--danger);color:var(--danger)}
+.card.plannedPair,.allocationLink.plannedPair,#choices .plannedPair{background:var(--warning);border-color:#d5ad36;color:var(--amber)}
+.card.usedPair,.allocationLink.usedPair,#choices .usedPair{background:color-mix(in srgb,var(--danger) 12%,var(--surface));border-color:var(--danger);color:var(--danger)}
+.card.egg{color:var(--text)}
 .card.assignedCard{display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center;gap:6px;padding:17px 9px 17px 17px;color:var(--text)}
 .arenaShortcut{display:grid;place-items:center;min-height:46px;padding:0;background:transparent;border:0;font-size:11px;overflow-wrap:anywhere}
 .arenaShortcut:hover,.rosterProfile:hover{background:color-mix(in srgb,var(--surface) 50%,transparent)}
@@ -1592,14 +1593,12 @@ for(const egg of catalog.eggs){
 const eggChoice=new Map()
 function eggCard(family,variants,selected,team){
   const card=document.createElement('section')
-  card.className='card egg'
   const assigned=team&&variants.find(v=>team.keys.includes(v.key))
+  card.className='card egg'+(team?(team.status===2?' usedPair':' plannedPair'):'')
   function roleLabel(v){
     const owned=isOwned(v)
-    const status=assigned?.role===v.role?allocationLabel(team):''
-    const tint=status?(team.status===2?' usedPair':' plannedPair'):''
-    const label=v.role+' · '+(owned?'Owned':'Unowned')+(status?' · '+status:'')
-    return '<span class="'+(owned?'owned':'unowned')+tint+'" aria-label="'+esc(label)+'">'+esc(v.role)+'</span>'
+    const label=v.role+' · '+(owned?'Owned':'Unowned')
+    return '<span class="'+(owned?'owned':'unowned')+'" aria-label="'+esc(label)+'">'+esc(v.role)+'</span>'
   }
   function show(x){
     const roles=variants.filter(v=>v.species===x.species)
