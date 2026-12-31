@@ -1060,6 +1060,15 @@ def exercise(browser, route, width, directory):
     assert page.input_value("#communityArena")=="" and not page.is_visible("#communitySortLabel")
     assert page.is_checked("#showHiddenDuos")
     assert page.evaluate("state.rotation.join(',')==='Terrakion,Cresselia,Entei'")
+    # The arena and its side opponents share stat and mitigation labels.
+    page.evaluate("details(catalog.bosses.find(b=>b.name==='Latias'))")
+    tags = page.locator("dialog .tag").all_text_contents()
+    for label in ["HP", "Attack", "Defense", "Sp. Atk", "Sp. Def", "Speed",
+                  "Critical Rate", "Poison", "Paralysis", "Evasiveness"]:
+        assert any(t.startswith(label+" ") for t in tags), (label, tags)
+    assert all(t[0].isupper() and "_" not in t for t in tags)
+    page.click("#close")
+
     # Running out the countdown must leave a playable next move.
     page.evaluate("switchTab(5)")
     page.select_option("#gArena",label="Tapu Bulu")
