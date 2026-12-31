@@ -462,7 +462,8 @@ def exercise(browser, route, width, directory):
     info = page.locator("article")
     assert info.locator("h2").inner_text()
     assert info.locator(".face").count() == 1
-    assert info.locator(".face").bounding_box()["width"] == 64
+    face = info.locator(".face").bounding_box()
+    assert face["width"] == face["height"] and abs(face["width"] - min(96, max(72, width * 0.22))) < 1
     assert info.evaluate("""article=>{
       const dialog=article.closest('dialog')
       const face=article.querySelector('.face').getBoundingClientRect()

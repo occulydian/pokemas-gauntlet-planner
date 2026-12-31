@@ -56,10 +56,10 @@ article>.face,.pairProfile>.face{width:64px;height:64px}
 /* Pair details and investment editors share a compact portrait and title row. */
 dialog:has(.pairTitle){width:min(382px,94vw);padding:18px}
 dialog:has(.pairTitle) #close{width:40px;height:40px;padding:0;margin-left:-40px}
-article:has(>.pairTitle){display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:12px}
+article:has(>.pairTitle){display:grid;grid-template-columns:clamp(72px,22vw,96px) minmax(0,1fr);column-gap:12px}
 article:has(>.pairTitle) .ownership{display:contents}
 article:has(>.pairTitle)>*,article:has(>.pairTitle)>.ownership>*{grid-column:1/-1}
-article:has(>.pairTitle)>.face,article:has(>.pairTitle)>.ownership>.face{grid-area:1/1;width:64px;height:64px;align-self:center}
+article:has(>.pairTitle)>.face,article:has(>.pairTitle)>.ownership>.face{grid-area:1/1;width:100%;height:auto;aspect-ratio:1;align-self:center}
 article:has(>.pairTitle)>.pairTitle{grid-area:1/2;align-self:center;padding-right:46px;margin:0;font-size:18px}
 article:has(>.pairTitle) .savedActions{margin:12px 0 0;gap:6px}
 article:has(>.pairTitle) .savedActions button{margin:0;flex:1 0 auto;padding-inline:7px}
