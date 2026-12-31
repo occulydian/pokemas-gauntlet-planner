@@ -295,7 +295,8 @@ article>.face,.pairProfile>.face{width:64px;height:64px}
 #levelOptions [aria-pressed=true]{background:var(--soft);border-color:var(--link);box-shadow:inset 0 0 0 1px var(--link)}
 
 #trackerIntro{margin-top:14px;padding:10px 14px;background:var(--soft);border-radius:10px;font-size:14px}
-#trackerIntro a{font-weight:700}
+#trackerIntro a,#trackerIntro button{font-weight:700}
+#trackerIntro button{display:inline;padding:0;border:0;background:none;color:var(--link);font-size:inherit;text-decoration:underline;text-align:inherit;white-space:normal}
 @media(max-width:540px){
 .top{height:auto;flex-wrap:wrap;gap:8px;padding-block:10px}
 #importBtn{width:100%;font-size:14px}
@@ -609,12 +610,11 @@ dialog,textarea{background:var(--surface)}
 @media(max-width:680px){#rosterSort{width:100%}}
 
 .imports{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.imports #allRoster{grid-column:1/-1}
 @media(max-width:370px){.imports{grid-template-columns:1fr}}
 .imports>*{width:100%;min-width:0;min-height:44px;margin:0;padding:8px;font-size:14px;align-self:stretch}
 #choices button.notOwned{color:var(--muted);background:var(--soft);filter:grayscale(1);opacity:.52;cursor:default;-webkit-text-fill-color:currentColor}
 @media(max-width:680px){.imports{width:100%}.imports select{font-size:16px}}
-.imports select,.imports #allRoster{color:var(--text);background:var(--surface)}
+.imports select{color:var(--text);background:var(--surface)}
 .assignmentCounts{width:100%;max-width:520px;margin:14px 0;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .assignmentCounts th,.assignmentCounts td{text-align:center;padding:5px 2px}
 .assignmentCounts th[scope=row]{text-align:left}
@@ -856,7 +856,7 @@ button.planAction:disabled{color:var(--muted);cursor:default}
 <nav id="sections" aria-label="Companion sections"></nav>
 <nav id="subtabs" aria-label="Section views"></nav>
 <div id="communityTabs" class="nestedViews" role="group" aria-label="Community Clears views" hidden></div>
-<div id="trackerIntro"><span>Customize your roster in the Companion, import from <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, or plan with all sync pairs at base investment and all Eggmon roles.</span></div>
+<div id="trackerIntro"><span>Customize your roster in the Companion, import from <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, or <button type="button" id="planAll">plan with all sync pairs at base investment and all Eggmon roles.</button></span><span hidden>Planning with all sync pairs at base investment and all Eggmon roles. <button type="button" id="useMine">Use my roster</button></span></div>
 <div id="notice" role="status"></div>
 <div id="libraryMode" class="nestedViews" hidden role="group" aria-label="Saved teams view">
 <button id="myTeams">My Teams</button><button id="viewShared">View Shared</button>
@@ -916,7 +916,7 @@ button.planAction:disabled{color:var(--muted);cursor:default}
 <div class="fileActions"><button id="backup">Export backup CSV</button><button id="restore">Restore backup CSV</button></div>
 <p>The backup includes both rosters, the active streak, Saved Teams, notes and rotation. Export archived streaks separately from History.</p>
 <h3>Import roster</h3>
-<div class="imports"><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button class="positive" id="importBtn">Import from Tracker</button><button id="allRoster" hidden></button></div>
+<div class="imports"><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button class="positive" id="importBtn">Import from Tracker</button></div>
 </dialog>
 <input type="file" accept=".csv,.json" hidden id="planFile">
 <input type="file" hidden accept=".xlsx" id="streakFile">
@@ -1020,12 +1020,13 @@ try {
   }
 } catch { notify('Browser storage unavailable. Changes may last only until reload.') }
 function isOwned(x){
+  if(state.planAll)return Boolean(x?.species||x?.data)
   if(x?.species)return !state.eggRoster||Boolean(state.eggRoster[x.id]||state.eggRoster[x.key])
   return Boolean(x?.data&&(!state.roster||state.roster[x.key]))
 }
 function ratingFor(x){
   if(!x?.data)return
-  return state.roster?state.roster[x.key]:{level:1,stars:Number(x.data.syncPairRarity),role:0,energy:0}
+  return !state.planAll&&state.roster?state.roster[x.key]:{level:1,stars:Number(x.data.syncPairRarity),role:0,energy:0}
 }
 function addMissing(rows,index=byKey){
   for(const data of rows){
@@ -1128,7 +1129,7 @@ function dashboard(){
     const assigned=[...owned].filter(id=>taken.has(id)).length
     return '<tr><th scope="row">'+label+'</th><td>'+(owned.size-assigned)+'</td><td>'+assigned+'</td></tr>'
   }
-  const missing=missingFrom(state.roster)
+  const missing=state.planAll?[]:missingFrom(state.roster)
   const counts=[...new Set([...state.rotation,...runs.map(t=>t.boss)])].map(name=>{
     const rows=runs.filter(t=>t.boss===name)
     return tag(name+' · '+rows.filter(t=>t.status===2).length+'/'+rows.length)
@@ -1152,7 +1153,7 @@ function dashboard(){
     '<h3 class="arenaHeading">Completed / Total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
     '<table class="assignmentCounts" aria-label="Team assignments"><thead><tr><th></th><th scope="col">Available</th><th scope="col">Assigned</th></tr></thead><tbody>'+
     assignmentRow('Sync pairs',catalog.pairs)+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table>'+
-    (state.roster?'':'<small>Sync pairs at base investment</small>')+
+    (state.roster&&!state.planAll?'':'<small>Sync pairs at base investment</small>')+
     (missing.length?'<details class="missing"><summary>'+missing.length+' unavailable in plan or Saved Teams</summary>'+esc(missing.map(k=>byKey.get(k)?.name||k).join(', '))+'</details>':'')
 }
 document.addEventListener('click',event=>{
@@ -1374,7 +1375,13 @@ function rosterButton(egg=false){
   const button=document.createElement('button')
   button.id='editRoster'
   button.textContent='Edit roster'
-  button.onclick=()=>manageRoster(egg)
+  button.onclick=()=>{
+    if(state.planAll){
+      if(!commitPlan({planAll:false}))return
+      render()
+    }
+    manageRoster(egg)
+  }
   $('#heading').append(button)
 }
 function manageRoster(egg,adding=false,query='',depth=0){
@@ -1523,18 +1530,16 @@ function bindOwnership(x,back){
 }
 function syncImportControls(){
   const kind=$('#importKind').value
-  $('#allRoster').hidden=!state[kind]
-  $('#allRoster').textContent=kind==='eggRoster'?'Use all Eggmons':'Use all sync pairs'
   $('#file').accept=kind==='eggRoster'?'.json,.txt':'.txt,.json'
   $('#importBtn').textContent=kind==='eggRoster'?'Import egg JSON':'Import from Tracker'
 }
 $('#importKind').onchange=syncImportControls
-$('#allRoster').onclick=async()=>{
-  const kind=$('#importKind').value
-  if(!await ask(kind==='eggRoster'?'Make all Eggmon roles available?':'Use all sync pairs at base investment? Your teams will stay in place.','Use all'))return
-  if(!checkpoint('reset roster'))return
-  state[kind]=null
-  save();switchTab(kind==='eggRoster'?1:0)
+$('#planAll').onclick=()=>{
+  if(!state.roster&&!state.eggRoster)return switchTab(3)
+  if(commitPlan({planAll:true}))render()
+}
+$('#useMine').onclick=()=>{
+  if(commitPlan({planAll:false}))render()
 }
 const menu=$('#mainMenu')
 document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.open=false})
@@ -1554,7 +1559,6 @@ $('#backup').onclick=exportPlan
 $('#restore').onclick=()=>$('#planFile').click()
 $('#planFile').onchange=restore
 $('#streakFile').onchange=importStreak
-$('#allRoster').addEventListener('click',()=>filesDialog.close())
 $('#importBtn').onclick=()=>$('#file').click()
 for(const input of [$('#file'),$('#planFile'),$('#streakFile')]){
   input.addEventListener('change',()=>filesDialog.close(),true)
@@ -1574,6 +1578,7 @@ $('#file').onchange=async e=>{
     if((state[kind]||missing.length)&&!await ask('Replace your '+(egg?'Eggmon':'sync pair')+' roster with this Tracker import? This overwrites local roster edits. Your teams stay in place.'+warning,'Replace roster'))return
     if((state[kind]||state.teams.length||state.library?.length)&&!checkpoint('tracker import'))return
     if(!egg)state.extraCards=catalog.pairs.filter(x=>!originalKeys.has(x.key)&&roster[x.key]).map(x=>x.data)
+    state.planAll=false
     state[kind]=roster
     notify('Loaded '+(result.count||Object.keys(roster).length)+(egg?' Eggmon roles.':' sync pairs.')+(skipped.length?' Skipped '+skipped.length+' · '+skipped.slice(0,10).join(', ')+(skipped.length>10?' …':''):''),!skipped.length&&!missing.length)
     save();switchTab(egg?1:0)
@@ -2568,12 +2573,14 @@ function render(){
   stopRoster=null
   renderCommander()
   syncImportControls()
-  const roster=state.roster
+  const roster=!state.planAll&&state.roster
+  $('#planAll').parentElement.hidden=!!state.planAll
+  $('#useMine').parentElement.hidden=!state.planAll
   const shared=tab===4&&viewingShared
   $('#libraryMode').hidden=tab!==4
   $('#sharedPanel').hidden=!shared
   if(tab===4)$('#tools').style.display=shared?'none':'flex'
-  $('#trackerIntro').hidden=shared||tab===5||tab===7||tab===8||tab===10||(Boolean(roster)&&tab!==0)
+  $('#trackerIntro').hidden=shared||tab===5||tab===7||tab===8||tab===10||(Boolean(roster)&&tab!==0&&tab!==1)
   $('#teamOrder').hidden=streakName.hidden=tab!==3
   $('#runStats').hidden=tab!==3
   $('#list').classList.toggle('teamGrid',[4,7,10].includes(tab))
@@ -2632,7 +2639,7 @@ function stats(obj){
   }).join(' ')
 }
 function details(x){
-  const editable=x.data&&state.roster
+  const editable=x.data&&!state.planAll&&state.roster
   let html='<h2>'+(x.bars?arenaName(x.name):esc(x.name))+'</h2>'
   if(x.bars){
     html+='<h3>Sync Move</h3>'+tag(x.sync_move.type+' · '+x.sync_move.category+' · '+x.sync_move.power+' BP')
@@ -5022,7 +5029,7 @@ function showSolos(){
   const controls=$('#duoOptions')
   controls.querySelector('.foldControl')?.remove()
   $('#ignoreLabel')?.remove()
-  const canBrowse=Boolean(state.roster||state.ignoreSoloInvestment)
+  const canBrowse=Boolean(state.planAll||state.roster||state.ignoreSoloInvestment)
   if(canBrowse)for(const boss of arenas){
     if(!soloIndex.has(boss)&&!soloErrors.has(boss)&&!pendingSolos.has(boss))retrieveSolos(boss)
   }
@@ -5632,7 +5639,7 @@ function editMember(t,j,saved=false,replace=replaceSavedTeam){
     '<div class="investmentFlags">'+
     (canEX?'<label><input id="ex" type="checkbox" '+(plannedEX?'checked':'')+'> '+(saved?'EX':'Plan EX')+'</label>':'')+
     (x.data?.syncPairRoleEX?'<label><input id="exr" type="checkbox" '+((m.exr??v?.role)?'checked':'')+'> '+(saved?'EX Role':'Plan EX Role')+' · '+esc(x.data.syncPairRoleEX)+'</label>':'')+
-    (x.data&&!saved?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
+    (x.data&&!saved&&!state.planAll?'<label><input type="checkbox" id="updateRoster"> Also update my roster</label>':'')+
     '</div><label class="targetRow"><span>Target</span><select id="target">'+options(saved?targets.slice(0,t.keys.filter(Boolean).length):targets,t.targets[j])+'</select></label>'+
     '<button class="primary">Save</button>'+(saved?'':' <button id="replace">Replace</button> <button class="destructive" id="remove">Remove</button>'))
   const level=$('#level'),ex=$('#ex'),exr=$('#exr')
@@ -5654,7 +5661,7 @@ function editMember(t,j,saved=false,replace=replaceSavedTeam){
     if($('#updateRoster')?.checked&&exr.checked&&ex)ex.checked=true
     preview()
   }
-  if(!saved&&ex&&exr)$('#updateRoster').onchange=e=>{
+  if(!saved&&!state.planAll&&ex&&exr)$('#updateRoster').onchange=e=>{
     if(e.target.checked&&exr.checked){
       ex.checked=true
       preview()
@@ -6349,7 +6356,7 @@ function writePlanCSV(plan){
     const names=targets.map(rank=>{
       const key=t.keys[t.targets.indexOf(rank)],x=byKey.get(key)
       if(!x)return key||''
-      const m=t.members[key]||{},v=plan.roster?.[key]||ratingFor(x),level=x.species?null:m.level||v?.level
+      const m=t.members[key]||{},v=(!plan.planAll&&plan.roster?.[key])||ratingFor(x),level=x.species?null:m.level||v?.level
       return x.name+(level?' '+levelLabel(level):'')+((m.ex??(v?.stars===6))?' EX':'')+((m.exr??v?.role)?' EXR':'')
     })
     rows.push([t.boss,statusLabel(t),...names,t.Grids||'',t.Reference||'',t.note||'',kind,t.title||'','',JSON.stringify(t)])
@@ -6368,7 +6375,7 @@ function writePlanCSV(plan){
   add('Backup','Gauntlet Companion','',{
     version:3,purpose:'backup',separateEggStages:true,gauntletTitle:plan.gauntletTitle||'',rotation:plan.rotation,defaultTargets:plan.defaultTargets,
     hiddenTeams:plan.hiddenTeams||[],hiddenDuos:plan.hiddenDuos||[],
-    ignoreSoloInvestment:!!plan.ignoreSoloInvestment,
+    planAll:!!plan.planAll,ignoreSoloInvestment:!!plan.ignoreSoloInvestment,
     collapsedLists:plan.collapsedLists||{},collapseTeams:plan.collapseTeams!==false,
     teamSort:plan.teamSort||'added',reverseTeams:!!plan.reverseTeams,completedLast:!!plan.completedLast,skippedSolos:plan.skippedSolos||[],
     roster:plan.roster!=null,eggRoster:plan.eggRoster!=null,records:rows.length-1
@@ -6446,6 +6453,7 @@ function readBackupCSV(text,check){
         if(typeof value==='boolean')plan.preferences.collapsedLists[section]=value
       }
       if(typeof config.collapseTeams==='boolean')plan.preferences.collapseTeams=config.collapseTeams
+      plan.preferences.planAll=config.planAll===true
       if(typeof config.ignoreSoloInvestment==='boolean')plan.preferences.ignoreSoloInvestment=config.ignoreSoloInvestment
     }
     plan.drafts={}
@@ -6563,7 +6571,7 @@ async function restore(event){
     const duplicates=conflicts.size?' This plan repeats Eggmon families ('+[...conflicts].join(', ')+'). Only one variant per family can be used. Remove extra variants after restoring.':''
     if(!await ask(message+warning+duplicates,'Restore'))return
     const next={...state,teams,library,archiveId:null,gauntletTitle:plan.gauntletTitle||''}
-    if(full)Object.assign(next,{roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
+    if(full)Object.assign(next,{planAll:false,roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
     else next.rotation=plan.rotation
     if(full)Object.assign(next,{hiddenTeams:[],hiddenDuos:[],skippedSolos:[]})
     if(migration)Object.assign(next,plan.preferences,{rotation:plan.rotation,defaultTargets:plan.defaultTargets})
