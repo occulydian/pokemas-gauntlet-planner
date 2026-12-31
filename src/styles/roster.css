@@ -6,7 +6,7 @@
 .eggSwitch{display:flex;align-items:center;gap:4px}
 .egg .swap{color:var(--link);padding:0 6px;min-width:40px;min-height:40px;font-size:18px}
 .egg .swap span{display:none;font-size:13px}
-.egg .arenaShortcut{justify-self:end;width:46px}
+.egg .arenaShortcut{justify-self:end}
 @container (min-width:460px){.egg .swap span{display:inline}}
 @container (max-width:285px){
   .egg .line b{max-width:calc(100cqi - 160px);font-size:15px}

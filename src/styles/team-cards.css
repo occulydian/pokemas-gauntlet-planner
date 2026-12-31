@@ -58,8 +58,9 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .card.usedPair,.allocationLink.usedPair,#choices .usedPair{background:color-mix(in srgb,var(--danger) 12%,var(--surface));border-color:var(--danger);color:var(--danger)}
 .card.egg{color:var(--text)}
 .card.assignedCard{display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center;gap:6px;padding:17px 9px 17px 17px;color:var(--text)}
-.arenaShortcut{display:grid;place-items:center;min-height:46px;padding:0;background:transparent;border:0;font-size:11px;overflow-wrap:anywhere}
-.arenaShortcut:hover,.rosterProfile:hover{background:color-mix(in srgb,var(--surface) 50%,transparent)}
+.arenaShortcut{display:grid;place-items:center;width:46px;height:46px;padding:0;border-color:color-mix(in srgb,var(--muted) 55%,var(--line));font-size:11px;overflow-wrap:anywhere}
+.arenaShortcut:hover{border-color:var(--link)}
+.rosterProfile:hover{background:color-mix(in srgb,var(--surface) 50%,transparent)}
 .rosterProfile{display:grid;grid-template-columns:54px 1fr;align-items:center;gap:4px;text-align:left;overflow-wrap:anywhere;padding:0;border:none;background:transparent}
 .allocationLink{min-height:44px;padding:5px 10px;font-size:13px;overflow-wrap:anywhere}
 .allocationLink:hover{text-decoration:underline}
