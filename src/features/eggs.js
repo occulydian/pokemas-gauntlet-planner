@@ -8,7 +8,7 @@ function eggCard(family,variants,selected,team){
     if(assigned?.role===v.role){
       const label=esc(assigned.name+' · '+allocationLabel(team)+' · View team')
       return '<button class="'+(team.status===2?'usedPair':'plannedPair')+'" data-view-team="'+esc(assigned.key)+
-        '" aria-label="'+label+'" title="'+label+'">'+esc(v.role)+'<small>'+esc(team.boss)+'</small></button>'
+        '" aria-label="'+label+'" title="'+label+'"><span>'+esc(v.role)+'</span><small>('+esc(team.boss)+')</small></button>'
     }
     return '<button aria-pressed="'+(v===current)+'">'+esc(v.role)+'</button>'
   }

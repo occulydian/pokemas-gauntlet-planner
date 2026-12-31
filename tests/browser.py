@@ -790,17 +790,24 @@ def exercise(browser, route, width, directory):
     page.click(".egg .swap")
     page.locator(".egg .roles button").filter(has_text="Tech").click()
     used_role = page.locator(".egg .roles .usedPair")
-    assert used_role.inner_text().split() == ["Support","Entei"]
+    assert used_role.inner_text().split() == ["Support","(Entei)"]
     assert "Used · Entei" in used_role.get_attribute("aria-label")
     assert not page.locator(".egg .allocationLink").count()
     assert used_role.evaluate("el=>getComputedStyle(el).backgroundColor!==getComputedStyle(el.nextElementSibling).backgroundColor")
+    assert used_role.evaluate("""el=>{
+      const role=el.querySelector('span'),arena=el.querySelector('small')
+      const button=el.getBoundingClientRect(),text=role.getBoundingClientRect()
+      return Math.abs((button.top+button.bottom-text.top-text.bottom)/2)<1 &&
+        arena.getBoundingClientRect().top>text.bottom &&
+        parseFloat(getComputedStyle(arena).fontSize)<parseFloat(getComputedStyle(role).fontSize)
+    }""")
     used_role.click()
     assert page.evaluate("active===2 && tab===3")
     assert page.is_visible('.battle[data-row="2"] .slots')
     page.evaluate("state.teams[2].status=1;switchTab(1)")
     page.select_option("#usage","planned")
     planned_role = page.locator(".egg .roles .plannedPair")
-    assert planned_role.inner_text().split() == ["Support","Entei"]
+    assert planned_role.inner_text().split() == ["Support","(Entei)"]
     assert "Planned · Entei" in planned_role.get_attribute("aria-label")
     page.select_option("#usage","available")
     assert not page.locator(".egg [data-view-team]").count()
