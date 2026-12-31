@@ -4,9 +4,7 @@
 .roles[hidden]{display:none}
 .egg .line b{text-align:center;max-width:calc(100cqi - 188px);overflow-wrap:anywhere}
 .eggSwitch{display:flex;align-items:center;gap:4px}
-.egg :is(.swap,.arenaShortcut){-webkit-appearance:none;appearance:none;background:transparent}
-.egg .arenaShortcut img{background:transparent}
-.egg .swap{border-color:color-mix(in srgb,var(--muted) 55%,var(--line));color:var(--link);padding:0 6px;min-width:40px;min-height:40px;font-size:18px}
+.egg .swap{color:var(--link);padding:0 6px;min-width:40px;min-height:40px;font-size:18px}
 .egg .swap span{display:none;font-size:13px}
 .egg .arenaShortcut{justify-self:end}
 @container (min-width:460px){.egg .swap span{display:inline}}

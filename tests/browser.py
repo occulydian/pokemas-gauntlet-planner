@@ -860,6 +860,26 @@ def exercise(browser, route, width, directory):
       switchTab(0)
     }""")
     page.select_option("#usage","planned")
+    def check_transparency(selector):
+        page.locator(selector).first.wait_for()
+        assert page.locator(selector).evaluate_all("""els=>{
+          const root=document.documentElement, previous=root.dataset.theme
+          try {
+            return ['light','dark'].every(theme=>{
+              root.dataset.theme=theme
+              return els.every(el=>{
+                const style=getComputedStyle(el)
+                return style.backgroundColor==='rgba(0, 0, 0, 0)' && style.backgroundImage==='none' &&
+                  style.borderTopWidth==='0px' && style.boxShadow==='none' &&
+                  (el.tagName!=='BUTTON'||style.appearance==='none')
+              })
+            })
+          } finally {
+            if(previous===undefined)delete root.dataset.theme
+            else root.dataset.theme=previous
+          }
+        }""")
+    check_transparency(".assignedCard.plannedPair .arenaShortcut")
     shortcut=page.locator(".assignedCard.plannedPair .arenaShortcut")
     assert "Planned · Tornadus" in shortcut.get_attribute("aria-label")
     assert shortcut.locator("img").get_attribute("alt") == "Tornadus"
@@ -873,6 +893,7 @@ def exercise(browser, route, width, directory):
       return true
     }""")
     page.select_option("#usage","used")
+    check_transparency(".card.usedPair .arenaShortcut")
     assert page.locator(".card.usedPair .arenaShortcut").count()==1
     page.select_option("#usage","planned")
     shortcut.click()
@@ -882,6 +903,7 @@ def exercise(browser, route, width, directory):
     page.evaluate("picker(newTeams.Tornadus,0)")
     page.select_option("#pickSource","")
     page.select_option("#pickUsage","used")
+    check_transparency("#choices .arenaShortcut")
     used_choice=page.locator("#choices .usedPair").first
     assert "Used" not in used_choice.inner_text()
     assert "Used ·" in used_choice.get_attribute("aria-label")
@@ -896,14 +918,7 @@ def exercise(browser, route, width, directory):
     assert page.locator(".egg .roles").is_hidden()
     assert page.locator(".egg .roles .owned").evaluate_all(
         "els=>els.length===3 && new Set(els.map(el=>getComputedStyle(el).backgroundColor)).size===1")
-    def check_egg_transparency():
-        for selector in [".egg .swap", ".egg .arenaShortcut", ".egg .arenaShortcut img"]:
-            assert page.locator(selector).first.evaluate("""el=>{
-              const style=getComputedStyle(el)
-              return style.backgroundColor==='rgba(0, 0, 0, 0)' && style.backgroundImage==='none' &&
-                (el.tagName!=='BUTTON'||style.appearance==='none')
-            }""")
-    check_egg_transparency()
+    check_transparency(".egg .swap, .egg .arenaShortcut, .egg .arenaShortcut img")
     shortcut=page.locator(".egg .arenaShortcut")
     assert "Used · Entei" in shortcut.get_attribute("aria-label")
     assert shortcut.locator("img").get_attribute("alt")=="Entei"
@@ -919,7 +934,7 @@ def exercise(browser, route, width, directory):
     assert page.is_visible('.battle[data-row="2"] .slots')
     page.evaluate("state.teams[2].status=1;switchTab(1)")
     page.select_option("#usage","planned")
-    check_egg_transparency()
+    check_transparency(".egg .swap, .egg .arenaShortcut, .egg .arenaShortcut img")
     planned=page.locator(".egg.plannedPair .arenaShortcut")
     assert "Planned · Entei" in planned.get_attribute("aria-label")
     page.select_option("#usage","available")
