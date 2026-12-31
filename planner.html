@@ -2593,7 +2593,11 @@ function render(){
 }
 
 function stats(obj){
-  return Object.entries(obj).map(([k,v])=>tag(k.replaceAll('_',' ')+' '+v)).join(' ')
+  const names={hp:'HP',sp_attack:'Sp. Atk',sp_defense:'Sp. Def'}
+  return Object.entries(obj).map(([key,value])=>{
+    const label=names[key]??key.split('_').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ')
+    return tag(label+' '+value)
+  }).join(' ')
 }
 function details(x){
   const editable=x.data&&state.roster
@@ -2607,11 +2611,11 @@ function details(x){
       html+='<details '+(b.number===1?'open':'')+'><summary>Bar '+b.number+' · '+b.stats.hp.toLocaleString()+' HP · Weak to '+esc(b.weakness)+'</summary>'+stats(b.stats)+'<p>'+esc(b.turn_order||'')+'</p>'
       for(const [name,p] of Object.entries(b.patterns)){
         html+='<h3>'+esc(name)+'</h3><ul>'+p.skills.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'
-        for(const [k,v] of Object.entries({'Opening':p.start,'Moves':p.moves,'Half HP':p.half_hp,'Following moves':p.moves_after_half}))if(v)html+='<b>'+k+'</b><p>'+esc(v)+'</p>'
+        for(const [k,v] of Object.entries({'Opening':p.start,'Moves':p.moves,'Half HP':p.half_hp,'Following Moves':p.moves_after_half}))if(v)html+='<b>'+k+'</b><p>'+esc(v)+'</p>'
       }
       html+='</details>'
     }
-    html+='<a href="'+esc(x.source)+'" target="_blank" rel="noopener">Source spreadsheet ↗</a>'
+    html+='<a href="'+esc(x.source)+'" target="_blank" rel="noopener">Source Spreadsheet ↗</a>'
   }else{
     html+=editable?ownershipFields(x,true):portrait(x)
   }
