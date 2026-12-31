@@ -1,3 +1,9 @@
+function arenaShortcut(x,team){
+  const label=esc(allocationLabel(team)+' · View team for '+x.name)
+  const icon=arenaIcons[team.boss]
+  return '<button class="arenaShortcut" data-view-team="'+esc(x.key)+'" aria-label="'+label+'" title="'+label+'">'+
+    (icon?'<img src="'+icon+'" alt="'+esc(team.boss)+'" width="40" height="30">':esc(team.boss))+'</button>'
+}
 function render(){
   $('#savedBuilder')?.remove()
   stopRoster?.()
@@ -43,12 +49,9 @@ function render(){
     const team=assigned.get(allocationId(x))
     const profile=portrait(x)+'<b>'+esc(x.name)+'</b>'
     if(!team)return '<button class="card">'+profile+'</button>'
-    const label=esc(allocationLabel(team)+' · View team for '+x.name)
-    const icon=arenaIcons[team.boss]
     return '<section class="card assignedCard '+(team.status===2?'usedPair':'plannedPair')+'">'+
       '<button class="rosterProfile">'+profile+'</button>'+
-      '<button class="arenaShortcut" data-view-team="'+esc(x.key)+'" aria-label="'+label+'" title="'+label+'">'+
-      (icon?'<img src="'+icon+'" alt="'+esc(team.boss)+'" width="40" height="30">':esc(team.boss))+'</button></section>'
+      arenaShortcut(x,team)+'</section>'
   }
   const list=$('#list')
   const unfiltered=tab===0&&!$('#search').value&&!role&&!type&&!usage

@@ -628,8 +628,8 @@ def exercise(browser, route, width, directory):
       switchTab(1)
     }""")
     eggs = page.locator("#list .egg")
-    assert eggs.count() == 1 and eggs.locator(".roles button:enabled").inner_text() == "Support"
-    assert eggs.locator(".roles button:disabled").count() == 2
+    assert eggs.count() == 1 and eggs.locator(".roles .owned").inner_text() == "Support"
+    assert eggs.locator(".roles .unowned").count() == 2
     assert not eggs.locator(".inspect, a").count()
     eggs.locator(".swap").click()
     assert eggs.locator("b").inner_text() == "Abra"
@@ -655,10 +655,10 @@ def exercise(browser, route, width, directory):
     page.evaluate("state.eggRoster=null;switchTab(1)")
     assert eggs.count()>1 and not eggs.locator(".inspect").count()
     card = eggs.filter(has_text="Beedrill").first
-    card.get_by_role("button", name="Tech", exact=True).click()
+    assert not card.locator(".roles button").count()
     card.locator(".swap").click()
     assert card.locator("b").inner_text() == "Kakuna"
-    assert card.locator('[aria-pressed=true]').inner_text() == "Tech"
+    assert card.locator(".roles .owned").count() == 3
     assert page.evaluate("!state.teams.length && catalog.eggs.some(x=>x.type)")
     page.evaluate("""() => {
       const boss=state.rotation[0], keys=catalog.pairs.slice(0,2).map(x=>x.key)
@@ -806,26 +806,24 @@ def exercise(browser, route, width, directory):
     page.select_option("#usage","used")
     assert page.locator(".egg").count()==1
     page.click(".egg .swap")
-    page.locator(".egg .roles button").filter(has_text="Tech").click()
     used_role = page.locator(".egg .roles .usedPair")
-    assert used_role.inner_text().split() == ["Support","(Entei)"]
+    assert used_role.inner_text() == "Support"
     assert "Used · Entei" in used_role.get_attribute("aria-label")
-    assert not page.locator(".egg .allocationLink").count()
-    assert used_role.evaluate("el=>getComputedStyle(el).backgroundColor!==getComputedStyle(el.nextElementSibling).backgroundColor")
-    assert used_role.evaluate("""el=>{
-      const role=el.querySelector('span'),arena=el.querySelector('small')
-      const button=el.getBoundingClientRect(),text=role.getBoundingClientRect()
-      return Math.abs((button.top+button.bottom-text.top-text.bottom)/2)<1 &&
-        arena.getBoundingClientRect().top>text.bottom &&
-        parseFloat(getComputedStyle(arena).fontSize)<parseFloat(getComputedStyle(role).fontSize)
+    assert page.locator(".egg .roles .owned").count()==3
+    shortcut=page.locator(".egg .arenaShortcut")
+    assert shortcut.locator("img").get_attribute("alt")=="Entei"
+    assert page.locator(".egg").evaluate("""el=>{
+      const rect=q=>el.querySelector(q).getBoundingClientRect()
+      return rect('.face').right<=rect('.swap').left &&
+        rect('.swap').right<=rect('.arenaShortcut').left && el.scrollWidth<=el.clientWidth
     }""")
-    used_role.click()
+    shortcut.click()
     assert page.evaluate("active===2 && tab===3")
     assert page.is_visible('.battle[data-row="2"] .slots')
     page.evaluate("state.teams[2].status=1;switchTab(1)")
     page.select_option("#usage","planned")
     planned_role = page.locator(".egg .roles .plannedPair")
-    assert planned_role.inner_text().split() == ["Support","(Entei)"]
+    assert planned_role.inner_text() == "Support"
     assert "Planned · Entei" in planned_role.get_attribute("aria-label")
     page.select_option("#usage","available")
     assert not page.locator(".egg [data-view-team]").count()

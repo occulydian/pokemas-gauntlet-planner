@@ -1,16 +1,11 @@
 .egg{align-items:flex-start;gap:14px}
-.egg .line{margin:0;min-height:34px;display:grid;grid-template-columns:minmax(46px,1fr) minmax(0,max-content) minmax(46px,1fr);gap:6px}
-.egg .line b{text-align:center}
-.egg .swap{justify-self:end;min-width:0;overflow-wrap:anywhere}
-.egg .swap{color:var(--link);padding:6px 10px;font-size:13px}
-.roles{display:flex;background:var(--inset);border-radius:9px;padding:3px;width:100%}
-.roles button{flex:1;border:0;background:none;color:var(--muted);padding:8px 2px;font-size:13px}
-.roles:not(:has([data-view-team])) [aria-pressed=true]{background:#15665c;color:white;border-radius:7px}
-.roles button[aria-pressed=false]:hover{background:var(--line)}
-.roles button[data-view-team]{display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;border-radius:7px;min-height:48px;padding:2px;overflow-wrap:anywhere}
-.roles button[data-view-team] span{grid-row:2}
-.roles button[data-view-team] small{grid-row:3;align-self:start;margin-top:2px;font-size:11px;font-weight:500;line-height:1.15}
-.roles button[data-view-team]:hover small{text-decoration:underline}
+.egg .line{margin:0;width:100%;display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:10px;align-items:center}
+.eggSpecies{display:grid;justify-items:start;gap:3px;overflow-wrap:anywhere}
+.egg .swap{max-width:100%;color:var(--link);padding:5px 8px;font-size:13px;overflow-wrap:anywhere}
+.roles{display:flex;gap:3px;background:var(--inset);border-radius:9px;padding:3px;width:100%}
+.roles span{flex:1;text-align:center;padding:8px 2px;font-size:13px;font-weight:700;border-radius:7px}
+.roles .owned{background:#15665c;color:white}
+.roles .unowned{color:var(--muted);font-weight:400}
 .face{width:46px;height:46px;object-fit:contain;flex:none;border-radius:10px}
 .initials{display:inline-grid;place-items:center;background:var(--soft);color:var(--link)}
 .card:has(>.face){display:grid;grid-template-columns:54px 1fr;gap:4px}
