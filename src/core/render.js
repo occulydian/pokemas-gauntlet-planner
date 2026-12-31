@@ -40,10 +40,15 @@ function render(){
   if(tab===0)rosterButton()
   function card(x){
     if(x.bars)return '<button class="card"><small>Weakness by bar</small><b>'+esc(x.name)+'</b><span class="line"><span>'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span>↗</span></button>'
-    const team=assigned.get(allocationId(x)),meta=investment(x,false)
-    const profile=portrait(x)+'<span><b>'+esc(x.name)+'</b>'+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span>'
+    const team=assigned.get(allocationId(x))
+    const profile=portrait(x)+'<b>'+esc(x.name)+'</b>'
     if(!team)return '<button class="card">'+profile+'</button>'
-    return '<section class="card assignedCard"><button class="rosterProfile">'+profile+'</button>'+allocationButton(x,team)+'</section>'
+    const label=esc(allocationLabel(team)+' · View team for '+x.name)
+    const icon=arenaIcons[team.boss]
+    return '<section class="card assignedCard '+(team.status===2?'usedPair':'plannedPair')+'">'+
+      '<button class="rosterProfile">'+profile+'</button>'+
+      '<button class="arenaShortcut" data-view-team="'+esc(x.key)+'" aria-label="'+label+'" title="'+label+'">'+
+      (icon?'<img src="'+icon+'" alt="'+esc(team.boss)+'" width="40" height="30">':esc(team.boss))+'</button></section>'
   }
   const list=$('#list')
   const unfiltered=tab===0&&!$('#search').value&&!role&&!type&&!usage

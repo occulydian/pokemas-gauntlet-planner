@@ -779,8 +779,22 @@ def exercise(browser, route, width, directory):
       switchTab(0)
     }""")
     page.select_option("#usage","planned")
-    assert "Planned · Tornadus" in page.inner_text(".allocationLink")
-    page.click(".allocationLink")
+    shortcut=page.locator(".assignedCard.plannedPair .arenaShortcut")
+    assert "Planned · Tornadus" in shortcut.get_attribute("aria-label")
+    assert shortcut.locator("img").get_attribute("alt") == "Tornadus"
+    assert page.evaluate("""async () => {
+      for(const boss of bosses){
+        const img=new Image()
+        img.src=arenaIcons[boss]
+        await img.decode()
+        if(img.naturalWidth!==40 || img.naturalHeight!==30)return false
+      }
+      return true
+    }""")
+    page.select_option("#usage","used")
+    assert page.locator(".card.usedPair .arenaShortcut").count()==1
+    page.select_option("#usage","planned")
+    shortcut.click()
     assert page.evaluate("tab===3 && active===0 && !state.teamStatus")
     assert page.is_visible('.battle[data-row="0"] .slots')
     page.evaluate("picker(newTeams.Tornadus,0)")

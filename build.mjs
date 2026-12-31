@@ -12,6 +12,10 @@ const data=name=>JSON.parse(read('src/data/'+name+'.json'))
 // Only the type filter still needs the Eggmon reference data.
 const eggTypes=Object.fromEntries(Object.entries(data('egg-skills')).map(([key,row])=>[key,row.type]))
 const catalog={pairs:data('pairs'),eggs:data('eggs'),bosses:data('arenas'),eggTypes}
+// Generation VII menu icons from PokéAPI/sprites, embedded for offline roster use.
+const arenaIcons=Object.fromEntries(catalog.bosses.map(({name})=>[
+  name,'data:image/png;base64,'+readFileSync('src/arena-icons/'+name+'.png').toString('base64')
+]))
 const links=read('community/links.js')
 const sources=new Set()
 function collect(dir){
@@ -35,6 +39,7 @@ const page=read('src/index.html')
     }
     return text
   })
+  .replace('{{arenaIcons}}',()=>JSON.stringify(arenaIcons))
   .replace('{{catalog}}',()=>JSON.stringify(catalog).replace(/<(?=\/script|!--)/gi,'\\u003c'))
 assert(!sources.size,'Unreferenced files: '+[...sources].join(', '))
 assert(page.includes('<script>const catalog={')&&!page.includes('<!-- include '),'Incomplete template')
