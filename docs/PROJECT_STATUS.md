@@ -4,6 +4,8 @@
 
 ## Working features
 
+- Manual Drive sync is gated on a public OAuth client ID. See [owner setup](ARCHITECTURE.md#optional-google-drive-sync). Archived History remains device-local.
+
 - The roster introduction lets players plan with every sync pair at base investment and every Eggmon role. Use my roster restores the custom view. Editing or importing a roster also leaves this mode. Both rosters stay in the backup.
 
 - The desktop layout grows to 1600px. Desktop team slots scale up to 120px wide and roster portraits up to 72px. Planned arenas remain side by side above 900px. Roster and Solo grids fit more entries across, saved and community teams use up to three columns, and Gauge Viewer places battle controls beside setup on wide screens.
