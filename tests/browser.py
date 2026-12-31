@@ -336,6 +336,10 @@ def exercise(browser, route, width, directory):
     page.click("#list .hiddenList summary")
     page.wait_for_selector(".hiddenList .moreHidden")
     assert page.locator(".hiddenRow").count() == 48
+    assert page.evaluate("""()=>{
+      const x=sel=>document.querySelector(sel).getBoundingClientRect().left
+      return Math.abs(x('.hiddenRow .arenaSprite')-x('.myTeam .clearArena .arenaSprite'))<1
+    }""")
     assert page.locator(".hiddenPortraits .face").count() == 48
     assert not page.locator(".hiddenPortraits :is(.moveBadge,.exBadge)").count()
     page.click(".hiddenList .moreHidden")
@@ -1010,6 +1014,14 @@ def exercise(browser, route, width, directory):
     }""")
     solo=page.locator(".matrix .mUnit").first
     assert not solo.locator(".arenaSprite").count()
+    assert solo.evaluate("""button=>{
+      const pair=button.parentElement, box=pair.getBoundingClientRect()
+      const range=document.createRange()
+      range.selectNodeContents(pair.querySelector('.skipSolo'))
+      const left=button.querySelector('b').getBoundingClientRect().left-box.left
+      const right=box.right-range.getBoundingClientRect().right
+      return Math.abs(left-right)<1
+    }""")
     solo.click()
     assert page.locator(".matrix .arenaSprite:visible").count()==3
     assert not page.locator(".matrix .soloTitle,.matrix .soloNotes,.matrix .arenaName,.matrix .mHead>div:not(:first-child)").evaluate_all(

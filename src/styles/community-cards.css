@@ -1,7 +1,7 @@
 .mUnit{border:0;color:inherit;white-space:normal;min-width:0;background:var(--soft)}
 .mPair .mUnit.teamToggle{background:var(--soft);font-size:14px}
 .mRow.folded .mPair{grid-column:1/-1;flex-direction:row;padding:0 8px 0 0}
-.mRow.folded .mUnit{text-align:left}
+.mRow.folded .mUnit{text-align:left;padding-left:18px}
 .mRow.folded .mUnit b{text-align:left}
 .mPair:has([aria-expanded=false])~.mCell{display:none}
 .clearLevel,.lowerClear{display:block}
