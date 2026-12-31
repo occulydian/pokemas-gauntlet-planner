@@ -276,10 +276,7 @@ function showSolos(){
   setup()
   const board=$('#list')
   const arenas=filteredSoloArenas()
-  const multiple=arenas.length>1
-  $('#communitySortLabel').hidden=!multiple
-  const byArena=multiple&&state.soloSort==='arena'
-  if(byArena)arenas.sort()
+  $('#communitySortLabel').hidden=true
   $('#soloOptions')?.remove()
   const canBrowse=Boolean(state.roster||state.ignoreSoloInvestment)
   if(canBrowse)for(const boss of arenas){
@@ -321,12 +318,12 @@ function showSolos(){
   const messages=!arenas.length?'Choose an arena above or set your rotation in Teams.':
     !canBrowse?'Import your sync pairs or check Ignore roster investment to browse all pairs.':
     groups.filter(g=>g.status).map(g=>esc(g.boss)+' · '+g.status).join(' · ')
-  function soloMatrix(concealed,batch,columns=groups){
-    const wide=columns.length>3
-    const single=columns.length===1?columns[0].boss:''
+  function soloMatrix(concealed,batch){
+    const wide=groups.length>3
+    const single=groups.length===1?groups[0].boss:''
     if(!groups.length&&!concealed)return ''
     const rows=new Map()
-    for(const {boss,available} of columns){
+    for(const {boss,available} of groups){
       function add(pair,clear){
         if(!rows.has(pair.key))rows.set(pair.key,{pair,byBoss:new Map()})
         rows.get(pair.key).byBoss.set(boss,clear)
@@ -350,31 +347,32 @@ function showSolos(){
     const missing=concealed?batch.filter(key=>!rows.has(key)).map(key=>
       hiddenRow(skipped.filter(e=>e.key===key&&current(e)).map(e=>e.boss).join(' · '),[key],skipIndex.get(key),taken)).join(''):''
     if(!rows.size)return missing
-    const headers=columns.map(g=>'<div>'+compactArena(g.boss)+'</div>').join('')
-    const heading=byArena&&single?'<h3>'+arenaName(single)+'</h3>':
-      wide?'':'<div class="mRow mHead"><div>Sync pair</div>'+headers+'</div>'
-    return '<div class="matrix'+(wide?' allSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+columns.length+'">'+heading+
+    const heading=wide||single?'':'<div class="mRow mHead"><div>Sync pair</div>'+
+      groups.map(g=>'<div>'+compactArena(g.boss)+'</div>').join('')+'</div>'
+    return '<div class="matrix'+(wide?' allSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+groups.length+'">'+heading+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
         '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"></button>'+
         (concealed?'<button data-unhide="'+skipIndex.get(pair.key)+'" aria-label="Unhide '+esc(pair.name)+'">Unhide</button>':
           '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button>')+'</div>'+
-        (wide?[...byBoss.keys()]:columns.map(group=>group.boss)).map(boss=>{
+        (wide?[...byBoss.keys()]:groups.map(group=>group.boss)).map(boss=>{
           const clear=byBoss.get(boss)
           if(!clear)return '<div class="mCell"><span class="arenaName">'+compactArena(boss)+'</span><em>—</em></div>'
+          const sprite=single?'':compactArena(boss)
           const hasNotes=soloNotes(clear).length
           const start='<div class="mCell">'+(hasNotes?
             '<button class="soloNotes" data-card="'+cards.length+'" aria-haspopup="dialog" aria-label="Notes for '+esc(pair.name)+' · '+esc(boss)+'">'+
-            compactArena(boss)+notepadIcon+'</button>':
-            '<span class="soloTitle">'+compactArena(boss)+'</span>')
+            sprite+notepadIcon+'</button>':
+            sprite?'<span class="soloTitle">'+sprite+'</span>':'')
           cards.push({boss,pair,clear})
-          const blocked=!isOwned(pair)?'Not owned':taken.get(allocationId(pair))||
-            (!state.rotation.includes(boss)?'Outside rotation':'')
-          return start+clearInfo(clear)+'<div class="clearActions"><button class="addSolo" data-card="'+(cards.length-1)+'" '+
-            (blocked?'disabled>'+blocked:'aria-label="Add to plan · '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button>'+
+          const blocked=!isOwned(pair)?'Not owned':taken.get(allocationId(pair))
+          const add=state.rotation.includes(boss)?
+            '<button class="addSolo" data-card="'+(cards.length-1)+'" '+
+            (blocked?'disabled>'+blocked:'aria-label="Add to plan · '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button>':''
+          return start+clearInfo(clear)+'<div class="clearActions">'+add+
             '<button class="saveSolo" aria-haspopup="dialog" data-card="'+(cards.length-1)+'" aria-label="Save '+esc(pair.name)+' · '+esc(boss)+'">Save</button></div></div>'
         }).join('')+'</div>').join('')+'</div>'+missing
   }
-  const visible=byArena?groups.map(group=>soloMatrix(false,null,[group])).join(''):soloMatrix(false)
+  const visible=soloMatrix(false)
   board.innerHTML=visible+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
   function restoreSkipped(key){
     state.skippedSolos=skipped.filter(entry=>!current(entry)||!skipIndex.has(entry.key)||(key!==undefined&&entry.key!==key))

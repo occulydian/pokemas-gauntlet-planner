@@ -57,10 +57,11 @@ function switchTab(i){
     }
     arena.value=communityScopes.get(i)??(soloArenas().length?'rotation':'')
     arena.onchange=()=>{communityScopes.set(i,arena.value);render()}
-    const sort=$('#communitySort')
-    const sortKey=i===6?'soloSort':'communitySort'
-    sort.value=state[sortKey]==='arena'?'arena':'pair'
-    sort.onchange=()=>{state[sortKey]=sort.value;save();render()}
+    if(i===7){
+      const sort=$('#communitySort')
+      sort.value=state.communitySort==='arena'?'arena':'pair'
+      sort.onchange=()=>{state.communitySort=sort.value;save();render()}
+    }
     const showHidden=$('#showHiddenDuos')
     const unavailableKey=i===6?'showUnavailableSolos':'showHiddenDuos'
     showHidden.checked=state[unavailableKey]===true

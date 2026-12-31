@@ -93,4 +93,3 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .allSolos .soloTitle{display:grid;place-items:center;min-height:40px}
 .allSolos .soloNotes svg{position:absolute;right:0}
 .allSolos .mCell{border-top:1px solid var(--line)}
-.matrix h3{margin:6px 0}
