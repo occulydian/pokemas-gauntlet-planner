@@ -16,8 +16,10 @@ const catalog={pairs:data('pairs'),eggs:data('eggs'),bosses:data('arenas'),eggTy
 const arenaIcons=Object.fromEntries(catalog.bosses.map(({name})=>[
   name,'data:image/png;base64,'+readFileSync('src/arena-icons/'+name+'.png').toString('base64')
 ]))
+// Tracker's Bettie frames use A/B/C for Strike, Tech and Support.
+const eggPng=name=>'data:image/png;base64,'+readFileSync('src/egg-portraits/'+name+'.png').toString('base64')
 const eggPortraits=Object.fromEntries(['Abra','Igglybuff','Kakuna'].map(name=>[
-  name,'data:image/png;base64,'+readFileSync('src/egg-portraits/'+name+'.png').toString('base64')
+  name,{icon:eggPng(name),Strike:eggPng(name+'-A'),Tech:eggPng(name+'-B'),Support:eggPng(name+'-C')}
 ]))
 const links=read('community/links.js')
 const sources=new Set()

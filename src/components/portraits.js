@@ -21,6 +21,23 @@ function exBadge(x,unlocked){
     '<span aria-hidden="true">◆</span><img alt="" referrerpolicy="no-referrer" src="https://pomasters.github.io/SyncPairsTracker/images/'+file+'"></span>'
 }
 const eggStars='<span class="eggStars"><img alt="5 stars" loading="lazy" referrerpolicy="no-referrer" src="https://pomasters.github.io/SyncPairsTracker/images/star/5.png"></span>'
+// Keep the trainer, type frame and role badge intact. A single image also works in canvas exports.
+const eggFrames={Abra:'#e56495',Kakuna:'#7c973a',Igglybuff:'#ea84a9'}
+function eggPortrait(x){
+  if(!Object.hasOwn(eggPortraits,x.species))return ''
+  const art=eggPortraits[x.species]
+  if(!art[x.role])return ''
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">
+    <image href="${art[x.role]}" width="128" height="128"/>
+    <clipPath id="badge"><circle cx="96" cy="99" r="23"/></clipPath>
+    <circle cx="96" cy="99" r="25" fill="${eggFrames[x.species]}"/>
+    <g clip-path="url(#badge)">
+      <circle cx="96" cy="99" r="23" fill="white" opacity=".2"/>
+      <image href="${art.icon}" x="73" y="76" width="46" height="46"/>
+    </g>
+  </svg>`
+  return 'data:image/svg+xml;base64,'+btoa(svg)
+}
 const portraitCache=new WeakMap()
 function portrait(x,level=ratingFor(x)?.level,unlocked=ratingFor(x)?.role,ex,rating=ratingFor(x)){
   const cached=portraitCache.get(x)
@@ -38,7 +55,7 @@ function portrait(x,level=ratingFor(x)?.level,unlocked=ratingFor(x)?.role,ex,rat
     const target=original?.replace(/_(?:[1-5]|EX)\.png$/,ex?'_EX.png':'_5.png')
     if(x.data.images.includes(target))path=target
   }
-  const local=x.species&&Object.hasOwn(eggPortraits,x.species)?eggPortraits[x.species]:''
+  const local=x.species&&eggPortrait(x)
   const src=local||(path?.startsWith('icons/')&&!path.includes('..')?'https://pomasters.github.io/SyncPairsTracker/'+path.split('/').map(encodeURIComponent).join('/'):'')
   const html='<span class="face initials">'+label+(src?'<img loading="lazy" width="58" height="58" referrerpolicy="no-referrer" alt="" src="'+esc(src)+'">':'')+(x.species?eggStars:'')+exBadge(x,unlocked)+(x.species?'':moveBadge(level))+'</span>'
   portraitCache.set(x,{level,unlocked,ex,stars:rating?.stars,raw:rating?.raw,html})

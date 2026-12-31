@@ -672,7 +672,7 @@ def exercise(browser, route, width, directory):
         page.fill("#search", species+" tech")
         page.wait_for_function("s=>document.querySelector('#list .egg b')?.textContent===s",arg=species)
         assert eggs.locator(".eggToggle small").inner_text()=="Tech"
-        assert eggs.locator(".face > img").evaluate("async img=>{await img.decode();return img.src===eggPortraits[img.closest('.egg').querySelector('b').textContent]}")
+        assert eggs.locator(".face > img").evaluate("async img=>{await img.decode();const art=eggPortraits[img.closest('.egg').querySelector('b').textContent];const svg=atob(img.src.split(',')[1]);return svg.includes(art.icon)&&svg.includes(art.Tech)&&img.naturalWidth===128}")
         page.evaluate("window.testTeam=newTeam(state.rotation[0]);picker(window.testTeam,0)")
         page.select_option("#pickSource","egg")
         page.fill("#find",species+" tech")
