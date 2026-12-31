@@ -8,7 +8,16 @@ function archiveStore(action,value){
       const db=open.result
       const tx=db.transaction('streaks',action==='getAll'?'readonly':'readwrite')
       const store=tx.objectStore('streaks')
-      const request=value===undefined?store[action]():store[action](value)
+      // Compare and update inside one transaction so another tab's edits aren't lost.
+      const request=action==='edit'?store.get(value.id):value===undefined?store[action]():store[action](value)
+      if(action==='edit')request.onsuccess=()=>{
+        const current=request.result
+        if(!current||current.updated!==value.updated||current.revision!==value.revision){
+          reject(Error('This streak changed. Reopen History before editing it.'))
+          return
+        }
+        store.put({...value,revision:(value.revision||0)+1})
+      }
       tx.oncomplete=()=>resolve(request.result)
       tx.onabort=()=>reject(tx.error)
       db.close()
@@ -94,6 +103,7 @@ async function importHistory(event){
   if(tab===8)showHistory()
 }
 let historyRequest=0
+const historyArenas=new Map()
 async function showHistory(){
   const request=++historyRequest
   const list=$('#list')
@@ -119,7 +129,7 @@ async function showHistory(){
   const rows=entry.teams,done=rows.filter(t=>t.status===2).length
   const arenas=[...new Set([...entry.rotation.filter(b=>b!=='Unassigned'),...rows.map(t=>t.boss)])]
   list.innerHTML='<section id="archivePanel"><select id="historyChoice" aria-label="Gauntlet history"></select>'+
-    '<p>'+arenaNames(arenas)+'</p><b>'+done+' completed · '+(rows.length-done)+' planned · '+rows.length+' total</b>'+
+    '<p><b>'+done+' completed · '+(rows.length-done)+' planned · '+rows.length+' total</b></p>'+
     '<div class="line"><button id="historyExport">Share streak (.xlsx)</button><button class="destructive" id="historyDelete">Delete from history</button></div>'+
     '<input type="search" id="archiveSearch" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon in this gauntlet"></section>'
   const select=$('#historyChoice')
@@ -131,46 +141,107 @@ async function showHistory(){
     if(!await ask('Delete “'+entry.gauntletTitle+'” from History? Your active teams and saved teams will stay unchanged.','Delete'))return
     try{await archiveStore('delete',entry.id)}
     catch{return notify('Could not delete this history entry.')}
+    historyArenas.delete(entry.id)
     if(state.archiveId===entry.id){state.archiveId=null;save()}
     if(tab===8)showHistory()
   }
   addMissing(entry.extraCards)
-  const bind=foldControls(list,'history')
-  $('#archivePanel').after(list.querySelector('.foldControl'))
-  const sections=[]
-  for(const arena of arenas){
-    const group=rows.filter(t=>t.boss===arena)
-    if(!group.length)continue
-    const count=group.filter(t=>t.status===2).length
-    list.insertAdjacentHTML('beforeend','<h3 class="archiveArena">'+arenaName(arena)+' · '+count+'/'+group.length+'</h3>')
-    const section={heading:list.lastElementChild,cards:[]}
-    sections.push(section)
-    for(const t of group){
-      const card=document.createElement('section')
-      section.cards.push({card,t})
-      const cleared=t.status===2
-      card.className='team savedCard'+(cleared?' clearedArchive':'')
-      list.append(card)
-      const status=statusLabel(t)
-      foldTeam(bind,card,t,body=>{
-        const links=linkNames.filter(k=>t[k]).map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+teamLinkLabel(t,k)+' ↗</a>').join('')
-        body.innerHTML=savedUnits(t,true)+savedLinks(t,links)
-      },status,entry.id)
-    }
-  }
-  const empty=document.createElement('p')
-  empty.textContent='No matching teams.'
-  empty.hidden=true
-  list.append(empty)
+  const tabs=document.createElement('div')
+  tabs.className='laneTabs historyTabs'
+  tabs.setAttribute('role','group')
+  tabs.setAttribute('aria-label','History arenas')
+  const results=document.createElement('div')
+  results.id='historyTeams'
+  list.append(tabs,results)
   const search=$('#archiveSearch')
-  search.oninput=searchHandler(()=>{
-    const matches=teamMatcher(search.value)
-    let found=false
-    for(const {heading,cards} of sections){
-      for(const {card,t} of cards)card.hidden=!!matches&&!matches(t)
-      heading.hidden=cards.every(({card})=>card.hidden)
-      if(!heading.hidden)found=true
+  const groups=new Map(arenas.map(name=>[name,[]]))
+  rows.forEach((t,index)=>groups.get(t.boss).push(index))
+  const taken=assignments()
+  let selected=historyArenas.get(entry.id)
+  if(!groups.has(selected))selected=arenas.find(name=>groups.get(name).length)||arenas[0]
+  for(const name of arenas){
+    const button=document.createElement('button')
+    button.innerHTML=arenaSprite(name)+'<span>'+esc(name)+'</span><small></small>'
+    button.title=name
+    button.onclick=()=>{
+      if(selected===name)return
+      selected=name
+      const sticky=tabs.getBoundingClientRect().top<=0
+      display()
+      if(sticky)tabs.scrollIntoView({block:'start',behavior:'instant'})
     }
-    empty.hidden=found
-  })
+    tabs.append(button)
+  }
+  search.oninput=searchHandler(()=>display(true))
+  display()
+
+  function display(findMatch=false,depth=0){
+    const match=teamMatcher(search.value)
+    const filtered=arenas.map(name=>groups.get(name).filter(i=>!match||match(rows[i])))
+    if(findMatch&&!filtered[arenas.indexOf(selected)]?.length){
+      const first=filtered.findIndex(group=>group.length)
+      if(first>=0)selected=arenas[first]
+    }
+    historyArenas.set(entry.id,selected)
+    schedulePosition()
+    arenas.forEach((name,i)=>{
+      const button=tabs.children[i],group=filtered[i]
+      const count=group.filter(index=>rows[index].status===2).length
+      button.setAttribute('aria-pressed',String(selected===name))
+      button.setAttribute('aria-label',name+' · '+count+' completed of '+group.length)
+      button.querySelector('small').textContent=count+'/'+group.length
+    })
+    results.replaceChildren()
+    const indices=filtered[arenas.indexOf(selected)]||[]
+    if(!indices.length){
+      stopRoster?.()
+      results.innerHTML=match?'<p>No matching teams.</p>':'<p>No teams for this arena.</p>'
+      return
+    }
+    const bind=foldControls(results,'history')
+    mountSavedRows(results,indices,(card,index)=>{
+      const t=rows[index]
+      card.classList.add('myTeam','teamCard')
+      card.classList.toggle('clearedArchive',t.status===2)
+      foldTeam(bind,card,t,body=>{
+        bindSavedCard(body,t,null,taken,replaceHistoryTeam)
+      },statusLabel(t),entry.id+':'+index)
+    },depth)
+  }
+
+  async function replaceHistoryTeam(original,copy){
+    const index=rows.indexOf(original)
+    if(index<0||writingStreak)return
+    const used=new Set(rows.flatMap(t=>t===original?[]:t.keys.filter(Boolean).map(k=>allocationId(byKey.get(k)))))
+    for(const key of copy.keys.filter(Boolean)){
+      const pair=byKey.get(key),id=allocationId(pair)
+      if(id&&used.has(id)&&!original.keys.includes(key)){
+        storageWarning(pair.name+' is already in this streak.')
+        return
+      }
+      used.add(id)
+    }
+    const teams=rows.slice()
+    teams[index]=copy
+    const extras=new Map(entry.extraCards.map(x=>[x.dexNumber+'|'+x.pokemonNumber,x]))
+    for(const key of copy.keys.filter(Boolean)){
+      const x=byKey.get(key)
+      if(x?.data&&!originalKeys.has(key))extras.set(key,x.data)
+    }
+    const next={...entry,teams,extraCards:[...extras.values()]}
+    writingStreak=true
+    try{
+      await archiveStore('edit',next)
+    }catch(error){
+      storageWarning(error.name==='Error'?error.message:'Could not save history. Check browser storage.')
+      return
+    }finally{writingStreak=false}
+    rows[index]=copy
+    entry.extraCards=next.extraCards
+    entry.revision=(entry.revision||0)+1
+    // A later save of the active streak must not overwrite an independently edited archive.
+    if(state.archiveId===entry.id){state.archiveId=null;save()}
+    modal.close()
+    if(results.isConnected)display(false,results.querySelectorAll('.savedCard').length)
+  }
 }

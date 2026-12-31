@@ -85,18 +85,11 @@ function displaySaved(container,search,into){
   mountSavedRows(container,rows,(card,t)=>{
     if(!into)card.classList.add('myTeam','teamCard')
     foldTeam(bind,card,t,el=>{
-      el.innerHTML=savedCard(t,into,taken)
-      el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
+      bindSavedCard(el,t,into,taken)
       if(into)return
-      el.querySelectorAll('[data-saved-slot]').forEach(button=>{
-        const j=Number(button.dataset.savedSlot)
-        button.onclick=()=>editMember(t,j,true)
-      })
-      attachQuickLinks(el,()=>saveToLibrary(t,true))
       const share=el.querySelector('.shareSaved')
       if(share)share.onclick=()=>shareDuo(t)
       el.querySelector('.hideSaved').onclick=()=>hidden.hide(savedId(t))
-      el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
       el.querySelector('.deleteSaved').onclick=async()=>{
         const y=scrollY
         if(document.activeElement===search)search.blur()
@@ -120,4 +113,22 @@ function displaySaved(container,search,into){
       }
     })
   },depth)
+}
+
+function bindSavedCard(el,t,into,taken,archiveEdit){
+  el.innerHTML=savedCard(t,into,taken,!!archiveEdit)
+  const apply=el.querySelector('.applySaved')
+  if(apply)apply.onclick=()=>{
+    if(!archiveEdit)return loadTeam(t,into)
+    const planned={...t}
+    delete planned.customRank
+    return loadTeam(planned)
+  }
+  if(into)return
+  const edit=()=>archiveEdit?teamEditor(t,true,copy=>archiveEdit(t,copy),true):saveToLibrary(t,true)
+  el.querySelectorAll('[data-saved-slot]').forEach(button=>{
+    button.onclick=()=>editMember(t,Number(button.dataset.savedSlot),true,archiveEdit)
+  })
+  attachQuickLinks(el,edit)
+  el.querySelector('.editSaved').onclick=edit
 }

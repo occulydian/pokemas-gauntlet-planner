@@ -56,9 +56,35 @@ function saveToLibrary(t,existing=false,source="editor"){
   if(!t.keys.some(Boolean))return
   const title=existing?t.title:defaultSavedTitle(t)
   if(source!=="editor")return commit(structuredClone(t))
+  teamEditor(t,existing,existing?copy=>replaceSavedTeam(t,copy):commit)
+  async function commit(copy){
+    delete copy.customRank
+    copy.title=existing?title:title.slice(0,120)
+    copy.status=1
+    compactTargets(copy)
+    const index=state.library.findIndex(row=>teamIdentity(row)===teamIdentity(copy))
+    if(index>=0&&!await ask('This team is already saved for '+copy.boss+'. Replace “'+state.library[index].title+'” including its links and notes?','Replace'))return
+    if(index>=0&&!checkpoint('saved team replacement'))return
+    const library=state.library.slice()
+    if(index>=0)library[index]=copy
+    else library.push(copy)
+    const id=savedId(copy)
+    const hiddenTeams=(state.hiddenTeams||[]).filter(key=>key!==id)
+    if(!commitPlan({library,hiddenTeams}))return false
+    if(source==="draft")savedDraft={...newTeam(copy.boss),members:{},status:1}
+    if(source==="plan"){
+      displaySaved($('#list'),$('#search'))
+      return true
+    }
+    modal.close()
+    render()
+    return true
+  }
+}
+function teamEditor(t,existing,onSave,archived=false){
   const copy=structuredClone(t)
   let refresh=false
-  openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2>'+
+  openEditor('<h2>'+(archived?'Edit history team':existing?'Edit saved team':'Save team')+'</h2>'+
     (existing?'<div class="savedCard savedPreview"></div>':'<p>'+esc(savedSummary(t))+'</p>')+
     '<form>'+
     (existing?'<button type="button" id="refreshSaved">Update from roster</button><p id="refreshSummary" role="status"></p>':'')+
@@ -72,7 +98,7 @@ function saveToLibrary(t,existing=false,source="editor"){
       const keys=copy.keys.filter(key=>byKey.get(key)?.data)
       const available=keys.filter(savedRosterInvestment)
       if(refresh)for(const key of available)copy.members[key]=savedRosterInvestment(key)
-      preview.innerHTML=savedUnits(copy,false,'editor')
+      preview.innerHTML=savedUnits(copy,archived,'editor')
       $('article form .primary').disabled=!copy.keys.some(Boolean)
       update.hidden=!keys.length
       update.disabled=refresh||!state.roster
@@ -101,31 +127,7 @@ function saveToLibrary(t,existing=false,source="editor"){
     if(!copy.keys.some(Boolean))return
     copy.note=$('#savedNote').value
     for(const k of ['Grids','Reference'])copy[k]=normalizeTeamLink($('#saved'+k).value)
-    if(existing)return replaceSavedTeam(t,copy)
-    await commit(copy)
-  }
-  async function commit(copy){
-    delete copy.customRank
-    copy.title=existing?title:title.slice(0,120)
-    copy.status=1
-    compactTargets(copy)
-    const index=state.library.findIndex(row=>teamIdentity(row)===teamIdentity(copy))
-    if(index>=0&&!await ask('This team is already saved for '+copy.boss+'. Replace “'+state.library[index].title+'” including its links and notes?','Replace'))return
-    if(index>=0&&!checkpoint('saved team replacement'))return
-    const library=state.library.slice()
-    if(index>=0)library[index]=copy
-    else library.push(copy)
-    const id=savedId(copy)
-    const hiddenTeams=(state.hiddenTeams||[]).filter(key=>key!==id)
-    if(!commitPlan({library,hiddenTeams}))return false
-    if(source==="draft")savedDraft={...newTeam(copy.boss),members:{},status:1}
-    if(source==="plan"){
-      displaySaved($('#list'),$('#search'))
-      return true
-    }
-    modal.close()
-    render()
-    return true
+    await onSave(copy)
   }
 }
 function loadBlocker(t,except){

@@ -102,14 +102,13 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
   header.append(toggle)
   body.className='savedBody'
   card.append(header,body)
-  bind(card,scope+savedId(t),toggle,folded=>{
+  bind(card,scope||savedId(t),toggle,folded=>{
     const showNames=folded||separateActions
     header.className=showNames?'line':'run'
     header.replaceChildren(toggle)
     const detail=showNames?compactTeam(t):personal?'':esc(summary)
     toggle.innerHTML=disclosureArrow+(detail?'<span>'+detail+'</span>':'')
-    if(arenaCard)toggle.prepend(arena)
-    else if(folded)header.prepend(arena)
+    toggle.prepend(arena)
     body.replaceChildren()
     if(folded)return
     draw(body)
@@ -125,7 +124,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     const edit=body.querySelector('.editSaved')
     if(edit){
       edit.classList.add('edit')
-      edit.setAttribute('aria-label','Edit saved team')
+      edit.setAttribute('aria-label',scope?'Edit history team':'Edit saved team')
       edit.innerHTML=editIcon
       actions.append(edit)
     }
@@ -133,7 +132,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     if(personal)header.insertBefore(notes,edit)
     if(notes)notes.onclick=()=>{
       if(personal&&!t.note?.trim()){
-        saveToLibrary(t,true)
+        edit.click()
         $('#savedNote').focus({preventScroll:true})
         return
       }
@@ -145,7 +144,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     }
   })
 }
-function savedCard(t,into,taken){
+function savedCard(t,into,taken,archived=false){
   const {reason:blocked,warning:message}=loadIssues(t,into,taken)
   const warning=message?'<small>'+esc(message)+'</small>':''
   const apply='<button class="applySaved'+(into?' positive':' planAction')+'" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'
@@ -153,10 +152,12 @@ function savedCard(t,into,taken){
     const links=linkNames.filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' ')
     return savedUnits(t,false,'view',taken)+savedLinks(t,links)+warning+apply
   }
-  return savedUnits(t,false,'card',taken)+
-    '<div class="links">'+quickLinks(t)+apply+'</div>'+warning+
-    '<div class="savedActions">'+
+  const inRotation=t.boss!=='Unassigned'&&state.rotation.includes(t.boss)
+  const actions=archived?'':'<div class="savedActions">'+
     (bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
-    '<button class="hideSaved">Hide</button><button class="deleteSaved destructive">Delete</button></div>'+
-    teamNoteButton(t)+'<button class="editSaved">Edit</button>'
+    '<button class="hideSaved">Hide</button><button class="deleteSaved destructive">Delete</button></div>'
+  const canPlan=!archived||inRotation
+  return savedUnits(t,archived,'card',canPlan?taken:null)+
+    '<div class="links">'+quickLinks(t)+(canPlan?apply:'')+'</div>'+(canPlan?warning:'')+
+    actions+teamNoteButton(t)+'<button class="editSaved">Edit</button>'
 }

@@ -174,6 +174,55 @@ def exercise(browser, route, width, directory):
     page.set_input_files("#historyFile", xlsx)
     page.wait_for_selector("#historyExport")
     assert page.evaluate("JSON.stringify(state.teams)") == active_plan
+    # History uses independent, editable snapshots even when its teams are also in the plan.
+    arena_tabs=page.locator(".historyTabs button")
+    assert arena_tabs.count()==3
+    arena_tabs.nth(1).click()
+    history_card=page.locator("#historyTeams .savedCard")
+    assert history_card.count()==1 and "Completed" in history_card.inner_text()
+    history_card.locator(".teamToggle").click()
+    assert history_card.locator(".applySaved").is_disabled()
+    history_card.locator(".teamNotes").click()
+    assert "Round trip" in page.inner_text("article .note")
+    page.click("#close")
+    history_card.locator(".editSaved").click()
+    page.fill("#savedNote","History edit")
+    page.click("article form .primary")
+    page.wait_for_selector("dialog[open]",state="hidden")
+    history_card.locator("[data-saved-slot]").first.click()
+    assert page.is_visible("#level") and not page.locator("#updateRoster").count()
+    page.click("#level")
+    page.click('#levelOptions button[value="4"]')
+    page.click("article .primary")
+    page.wait_for_selector("dialog[open]",state="hidden")
+    assert page.evaluate("JSON.stringify(state.teams)") == active_plan
+    page.reload()
+    page.wait_for_selector(".historyTabs")
+    assert arena_tabs.nth(1).get_attribute("aria-pressed")=="true"
+    if not history_card.locator(".slots").count():
+        history_card.locator(".teamToggle").click()
+    history_card.locator(".teamNotes").click()
+    assert page.inner_text("article .note")=="History edit"
+    page.click("#close")
+    page.evaluate("""()=>{
+      window.beforeHistoryTest=structuredClone(state)
+      state.teams=[]
+      state.rotation[2]='Azelf'
+      switchTab(8)
+    }""")
+    arena_tabs.nth(2).click()
+    history_card.locator(".teamToggle").click()
+    assert not history_card.locator(".applySaved").count()
+    page.fill("#archiveSearch","no-such-sync-pair")
+    page.wait_for_selector("#historyTeams p")
+    page.fill("#archiveSearch","")
+    page.wait_for_selector("#historyTeams .savedCard")
+    arena_tabs.nth(1).click()
+    history_card.locator(".applySaved").click()
+    assert page.evaluate("tab===3 && active===1 && state.teams.length===1 && state.teams[0].status===1 && state.teams[0].note==='History edit'")
+    assert page.evaluate("Object.values(state.teams[0].members)[0].level==='4'")
+    assert page.evaluate("async()=> (await archiveStore('getAll'))[0].teams.some(t=>t.note==='History edit' && t.status===2)")
+    page.evaluate("state=window.beforeHistoryTest;delete window.beforeHistoryTest;save()")
     page.evaluate("switchTab(3)")
     # Save a different plan before importing so a no-op cannot pass the round trip.
     snapshot = """state.teams.map(t => ({

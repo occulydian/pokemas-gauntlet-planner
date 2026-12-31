@@ -9,9 +9,6 @@ function compactArena(name){
 function arenaName(name){
   return arenaSprite(name)+esc(name)
 }
-function arenaNames(names){
-  return names.map(name=>'<span class="arenaItem">'+arenaName(name)+'</span>').join(' · ')
-}
 function arenaShortcut(x,team){
   const label=esc(allocationLabel(team)+' · View team for '+x.name)
   const icon=arenaIcons[team.boss]

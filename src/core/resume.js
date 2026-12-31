@@ -40,6 +40,7 @@ function savePosition(){
   const view={tab,active,shared:viewingShared,communityTab,y:Math.max(0,scrollY),
     depth:tab===0?history.state?.rosterDepth:undefined,
     streak:tab===8?selectedStreak:undefined,
+    historyArena:tab===8?historyArenas.get(selectedStreak):undefined,
     battle:tab===3?visibleBattle():undefined}
   try{localStorage.setItem(resumeKey,JSON.stringify(view))}catch{}
 }
@@ -80,7 +81,10 @@ viewingShared=lastView?.shared===true
 const initialTab=Number.isInteger(lastView?.tab)&&lastView.tab!==9&&tabs[lastView.tab]?lastView.tab:(openGauge?5:3)
 const bookmarked=initialTab===3&&Number.isFinite(savedView?.battle?.top)&&state.teams.find(t=>teamBookmark(t)===savedView.battle.key)
 if(bookmarked&&savedView.battle.expanded!==(state.collapseTeams===false))teamExceptions.add(bookmarked)
-if(initialTab===8&&savedView?.streak)selectedStreak=savedView.streak
+if(initialTab===8&&savedView?.streak){
+  selectedStreak=savedView.streak
+  historyArenas.set(selectedStreak,savedView.historyArena)
+}
 switchTab(initialTab)
 if(savedView)history.scrollRestoration='manual'
 if(savedView)restorePosition(savedView,bookmarked)

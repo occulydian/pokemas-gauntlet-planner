@@ -10,7 +10,6 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #archivePanel .line{flex-wrap:wrap}
 #archivePanel p{margin:8px 0}
 .savedCard[hidden]{display:none}
-.archiveArena{grid-column:1/-1;margin:6px 0 0}
 .savedCard.clearedArchive{background:var(--used);border-color:#97cda1;color:var(--usedText)}
 #subtabs button{border-radius:9px;min-height:40px;box-shadow:none}
 #subtabs [aria-pressed=true]{color:white;background:#155651}
@@ -21,3 +20,15 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 }
 
 @media(max-width:650px){#arenaView{width:100%;font-size:16px}}
+#historyTeams{display:contents}
+#historyTeams .clearedArchive .run button{background:transparent}
+#historyTeams .teamToggle>b{flex:none;font-size:13px}
+.laneTabs.historyTabs{grid-template-columns:repeat(auto-fit,minmax(min(30%,220px),1fr));gap:6px}
+.historyTabs button{display:flex;justify-content:center;align-items:center;gap:5px;padding:5px 2px;min-height:44px}
+.historyTabs button[aria-pressed=true]{background:#155651;color:white}
+.historyTabs .arenaSprite{width:40px;height:30px;margin:0}
+.historyTabs button small{color:inherit;font-size:12px}
+@media(max-width:900px){
+  .historyTabs button:has(img) span{display:none}
+  .historyTabs button{flex-wrap:wrap;gap:2px}
+}

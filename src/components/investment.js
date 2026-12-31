@@ -37,7 +37,7 @@ function bindLevelPicker(trigger,rosterLevel,planned,preview){
   })
   return select
 }
-function editMember(t,j,saved=false){
+function editMember(t,j,saved=false,replace=replaceSavedTeam){
   const k=t.keys[j],x=byKey.get(k),v=ratingFor(x),m=t.members[k]||{}
   const canEX=x.data?.images.some(path=>path.endsWith('_EX.png'))
   const roster=saved&&savedRosterInvestment(k)
@@ -94,7 +94,7 @@ function editMember(t,j,saved=false){
     if(level)team.members[k]={level:level.value,ex:ex?.checked??m.ex??false,exr:exr?.checked??m.exr??false}
     const dest=t.targets.indexOf(Number($('#target').value))
     ;[team.keys[j],team.keys[dest]]=[team.keys[dest],team.keys[j]]
-    if(saved)return replaceSavedTeam(t,team)
+    if(saved)return replace(t,team)
     if(state.teams.includes(t))compactTargets(t)
     finish()
   }
