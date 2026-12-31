@@ -3,7 +3,7 @@ function stats(obj){
 }
 function details(x){
   const editable=x.data&&state.roster
-  let html='<h2>'+esc(x.name)+'</h2>'
+  let html='<h2>'+(x.bars?arenaName(x.name):esc(x.name))+'</h2>'
   if(x.bars){
     html+='<h3>Sync Move</h3>'+tag(x.sync_move.type+' · '+x.sync_move.category+' · '+x.sync_move.power+' BP')
     html+='<h3>Condition Mitigation</h3>'+stats(x.condition_mitigation)+'<h3>Stat Mitigation</h3>'+stats(x.stat_mitigation)

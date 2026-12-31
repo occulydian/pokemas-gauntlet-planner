@@ -66,7 +66,13 @@ async function streakImage(columns,part,pages,valid,groups){
         }
       }
       start+=c.across*500
-      label(c.boss,mid,145,35,450)
+      const sprite=await load(arenaIcons[c.boss])
+      if(sprite){
+        ctx.font='bold 35px system-ui, sans-serif'
+        const nameWidth=Math.min(390,ctx.measureText(c.boss).width)
+        ctx.drawImage(sprite,mid-nameWidth/2-30,110,56,42)
+      }
+      label(c.boss,mid+(sprite?30:0),145,35,sprite?390:450)
       label(counts(c.teams),mid,180,24,450)
       for(const [j,t] of c.slice.entries()){
         if(!valid())return

@@ -215,7 +215,7 @@ function teams(){
   const board=$('#list')
   if(!board.firstElementChild?.classList.contains('laneTabs')){
     board.innerHTML='<div class="laneTabs">'+state.rotation.map((boss,lane)=>
-      '<div class="boss"><button></button><span class="arenaLabel" aria-hidden="true"></span>'+
+      '<div class="boss"><span class="selectSprite"></span><button></button><span class="arenaLabel" aria-hidden="true"></span>'+
       '<select aria-label="Change arena '+(lane+1)+'">'+options(['Unassigned',...bosses],boss)+'</select></div>'
     ).join('')+'</div>'+
       '<div class="draftLane"></div>'.repeat(3)+
@@ -228,7 +228,7 @@ function teams(){
   if(tools.parentElement!==board)board.querySelector('.lane').before(tools,$('#teamOrder'))
   const others=board.querySelector('.others')
   others.style.display=hidden.length?'':'none'
-  others.innerHTML=hidden.length?'Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' '):''
+  others.innerHTML=hidden.length?'Other saved teams · '+hidden.map(b=>'<button>'+arenaName(b)+'</button>').join(' '):''
   board.querySelectorAll('.others button').forEach(b=>b.onclick=()=>{focusBoss(b.textContent);save();teams()})
   const headers=board.querySelectorAll('.boss'),draftLanes=board.querySelectorAll('.draftLane')
   board.querySelectorAll('.lane').forEach((el,i)=>{
@@ -254,8 +254,13 @@ function teams(){
       if(size)entries.push({t,i:index,size})
       else notes.push({t,i:index})
     })
-    b.textContent=boss
-    header.querySelector('.arenaLabel').textContent=boss
+    if(header.dataset.arena!==boss){
+      header.dataset.arena=boss
+      b.innerHTML=compactArena(boss)
+      header.querySelector('.arenaLabel').innerHTML=compactArena(boss)
+      arena.title=boss
+      header.querySelector('.selectSprite').innerHTML=arenaSprite(boss)
+    }
     if(singleLane.matches&&i!==active){
       editor.replaceChildren()
       container.replaceChildren()
@@ -272,7 +277,7 @@ function teams(){
 function bindTeam(el,t,creating){
     const library=t===savedDraft
     const arena=el.querySelector('#savedArena')
-    if(arena)arena.onchange=()=>{t.boss=arena.value;el.setAttribute('aria-label','New team for '+t.boss)}
+    if(arena)arena.onchange=()=>{t.boss=arena.value;arena.previousElementSibling.innerHTML=arenaSprite(t.boss);el.setAttribute('aria-label','New team for '+t.boss)}
     const handle=el.querySelector('.dragTeam')
     if(handle)bindDrag(handle,el)
     if(swapping?.t===t)el.querySelector('.swapPair[data-slot="'+swapping.from+'"]')?.setAttribute('aria-pressed','true')

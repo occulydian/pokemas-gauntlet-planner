@@ -15,7 +15,7 @@ function savedTeams(){
       groups.get(t.boss).push('<div class="sourceEntry" data-index="'+i+'"></div>')
     })
     const sections=Array.from(groups,([boss,buttons])=>
-      '<section class="sourceArena"><h3>'+esc(boss)+'</h3>'+buttons.join('')+'</section>')
+      '<section class="sourceArena"><h3>'+arenaName(boss)+'</h3>'+buttons.join('')+'</section>')
     const select='<select id="sourceFilter" aria-label="Filter plan by arena"><option value="">All arenas</option>'+options([...groups.keys()])+'</select>'
     openEditor('<h2>Save from plan</h2><div class="pickerBody">'+(sections.length?select+sections.join(''):'<p>Add pairs to a team first.</p>')+'</div>')
     if(sections.length)$('#sourceFilter').onchange=e=>{
@@ -66,7 +66,7 @@ function savedTeams(){
   }else refresh()
 }
 function chooseSaved(t){
-  openEditor('<h2>Load saved team</h2><div class="pickerBody"><p>The loaded team will face '+esc(t.boss)+'.</p><input type="search" maxlength="50" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><select id="loadFilters" aria-label="Filter saved teams by arena"></select><div id="savedChoices"></div></div>')
+  openEditor('<h2>Load saved team</h2><div class="pickerBody"><p>The loaded team will face '+arenaName(t.boss)+'.</p><input type="search" maxlength="50" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><select id="loadFilters" aria-label="Filter saved teams by arena"></select><div id="savedChoices"></div></div>')
   const search=$('#savedSearch')
   const refresh=()=>displaySaved($('#savedChoices'),search,t)
   search.oninput=searchHandler(refresh)

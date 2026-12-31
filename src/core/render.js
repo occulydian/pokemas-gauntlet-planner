@@ -1,3 +1,17 @@
+function arenaSprite(name){
+  const src=arenaIcons[name]
+  return src?'<img class="arenaSprite" alt="" width="40" height="30" src="'+src+'">':''
+}
+function compactArena(name){
+  const src=arenaIcons[name]
+  return src?'<img class="arenaSprite compactArena" alt="'+esc(name)+'" title="'+esc(name)+'" width="40" height="30" src="'+src+'">':esc(name)
+}
+function arenaName(name){
+  return arenaSprite(name)+esc(name)
+}
+function arenaNames(names){
+  return names.map(name=>'<span class="arenaItem">'+arenaName(name)+'</span>').join(' · ')
+}
 function arenaShortcut(x,team){
   const label=esc(allocationLabel(team)+' · View team for '+x.name)
   const icon=arenaIcons[team.boss]
@@ -45,7 +59,7 @@ function render(){
   $('#heading').innerHTML='<h2>'+[roster?'My roster':'All sync pairs','Eggmons','Legendary Arenas'][tab]+'</h2><small>'+rows.length+(rows.length===1?' result':' results')+'</small>'
   if(tab===0)rosterButton()
   function card(x){
-    if(x.bars)return '<button class="card"><small>Weakness by bar</small><b>'+esc(x.name)+'</b><span class="line"><span>'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span>↗</span></button>'
+    if(x.bars)return '<button class="card"><small>Weakness by bar</small><b>'+arenaName(x.name)+'</b><span class="line"><span>'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span>↗</span></button>'
     const team=assigned.get(allocationId(x))
     const profile=portrait(x)+'<b>'+esc(x.name)+'</b>'
     if(!team)return '<button class="card">'+profile+'</button>'

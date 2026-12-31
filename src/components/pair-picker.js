@@ -2,7 +2,7 @@ function picker(t,j,onPick){
   const libraryPicker=!!onPick||t===savedDraft
   if(!onPick&&t.boss==='Unassigned')return notify('Assign an arena in Edit team first.')
   const usageFilter=libraryPicker?'':'<select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select>'
-  openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2><div class="pickerBody"><input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokémon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select>'+usageFilter+'</div><select id="pickSource" aria-label="Pair source"><option value="">All sources</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div></div>')
+  openEditor('<h2>'+arenaName(t.boss)+' · Target '+t.targets[j]+'</h2><div class="pickerBody"><input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokémon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select>'+usageFilter+'</div><select id="pickSource" aria-label="Pair source"><option value="">All sources</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div></div>')
   if(!onPick&&t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
     $('.pickerBody').insertAdjacentHTML('afterbegin','<button class="destructive" id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
@@ -40,9 +40,16 @@ function picker(t,j,onPick){
       (usage!=='available'||isOwned(x))&&matchesUsage(statusFor(x),usage)&&matchesPair(x,role,type,terms))
     matches.sort(pickOrder)
     function choice(x){
-      const status=statusFor(x)
-      const meta=[x.species?(isOwned(x)?'Eggmon':'Not owned'):'',status&&!libraryPicker?allocationLabel(teamFor(x)):status,investment(x,false)].filter(Boolean).join(' · ')
-      return '<button'+(!isOwned(x)?' disabled class="notOwned"':status?' disabled':'')+(!isOwned(x)?'':status==='Used'?' class="usedPair"':status?' class="plannedPair"':'')+'>'+portrait(x)+'<span>'+esc(x.name)+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
+      const team=teamFor(x),status=allocationStatus(team),owned=isOwned(x)
+      const sprite=team&&!libraryPicker&&arenaIcons[team.boss]
+      const meta=[x.species?(owned?'Eggmon':'Not owned'):'',sprite&&owned?'':status,investment(x,false)].filter(Boolean).join(' · ')
+      const tint=!owned?'notOwned':status==='Used'?'usedPair':status?'plannedPair':''
+      const label=sprite?' aria-label="'+esc([x.name,meta,allocationLabel(team)].filter(Boolean).join(' · '))+'"':''
+      const button='<button'+(tint?' disabled class="'+tint+'"':'')+label+'>'+portrait(x)+'<span>'+esc(x.name)+
+        (meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
+      if(!sprite)return button
+      const icon=team===t?compactArena(team.boss):arenaShortcut(x,team)
+      return '<div class="assignedChoice">'+button+icon+'</div>'
     }
     stopPairPicker()
     stopPicker=pairList($('#choices'),matches,choice,(b,x)=>b.onclick=()=>{

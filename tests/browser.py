@@ -826,11 +826,16 @@ def exercise(browser, route, width, directory):
     shortcut.click()
     assert page.evaluate("tab===3 && active===0 && !state.teamStatus")
     assert page.is_visible('.battle[data-row="0"] .slots')
+    assert page.locator(".laneTabs .arenaSprite:visible").count()==3
     page.evaluate("picker(newTeams.Tornadus,0)")
     page.select_option("#pickSource","")
     page.select_option("#pickUsage","used")
-    assert "Used · Cresselia" in page.inner_text("#choices")
-    page.click("#close")
+    used_choice=page.locator("#choices .usedPair").first
+    assert "Used" not in used_choice.inner_text()
+    assert "Used ·" in used_choice.get_attribute("aria-label")
+    assert page.is_visible("article h2 .arenaSprite")
+    page.locator('#choices .arenaShortcut[aria-label*="Cresselia"]').first.click()
+    assert page.is_visible('.battle[data-row="1"] .slots')
     page.evaluate("switchTab(1)")
     page.select_option("#usage","used")
     assert page.locator(".egg").count()==1
@@ -874,6 +879,7 @@ def exercise(browser, route, width, directory):
     page.select_option("#communityArena","")
     if not page.locator(".duoDetails [data-show-allocation]").count():
         page.locator(".duo .listToggle").first.click()
+    assert page.locator(".duo .clearArena .arenaSprite").first.is_visible()
     page.locator(".duoDetails .slot[data-usage=Used]").first.click()
     assert "Used · Cresselia" in page.inner_text("article .allocationLink")
     page.click("article .allocationLink")

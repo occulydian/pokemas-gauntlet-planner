@@ -4,7 +4,7 @@ function shareDuo(team){
   compactTargets(t)
   const order=t.targets.map((rank,i)=>({rank,x:byKey.get(t.keys[i])})).filter(s=>s.x).sort((a,b)=>a.rank-b.rank)
   if(!bosses.includes(t.boss))return
-  const heading='<h2>Share clear · '+esc(t.boss)+'</h2>'
+  const heading='<h2>Share clear · '+arenaName(t.boss)+'</h2>'
   if(!order.length||order.length>3||order.length!==t.keys.filter(Boolean).length)
     return openEditor(heading+'<p>Check the saved pairs before sharing.</p>')
   const units=order.map(({x})=>{
@@ -354,7 +354,7 @@ function showAutos(){
       card.className='team arenaCard autoCard'
       card.innerHTML='<div class="line"><button type="button" class="teamToggle listToggle"></button></div><div class="duoDetails"></div>'
       const toggle=card.querySelector('button'),details=card.lastElementChild
-      const arena='<b class="clearArena">'+esc(r.boss)+'</b>'
+      const arena='<b class="clearArena">'+compactArena(r.boss)+'</b>'
       bind(card,JSON.stringify([r.source,r.consistency]),toggle,folded=>{
         toggle.innerHTML=arena+communityHeading(r,folded)
         if(folded){details.replaceChildren();return}
@@ -427,7 +427,6 @@ function showCommunity(keep=0){
       return compare(x[0],y[0])||compare(x[1],y[1])||arena
     })
   }
-  const showArena=matches.some(group=>group.boss!==matches[0].boss)
   $('#heading').innerHTML='<div><h2>Duos</h2><small role="status">'+
     (communityLoading?(communityRows?'Refreshing saved clears…':'Loading clears…'):communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
       matches.length+' '+(matches.length===1?'duo':'duos'))+'</small></div>'+
@@ -466,7 +465,7 @@ function showCommunity(keep=0){
     const {boss,versions}=group
     const card=document.createElement('div')
     card.className='team duo'
-    card.innerHTML='<div class="line">'+(concealed||showArena?'<b class="clearArena">'+esc(boss)+'</b>':'')+'<button type="button" class="teamToggle listToggle"></button></div>'
+    card.innerHTML='<div class="line"><b class="clearArena">'+compactArena(boss)+'</b><button type="button" class="teamToggle listToggle"></button></div>'
     const action=document.createElement('button')
     action.type='button'
     action.textContent=concealed?'Unhide':'Hide'

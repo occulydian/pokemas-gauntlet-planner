@@ -69,7 +69,7 @@ function battle(t,i){
     teamNoteButton(t)+
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit team '+names)+'">'+
     editIcon+'</button></div>'+
-    (library?'<select id="savedArena" aria-label="Saved team arena">'+options([...bosses].sort(),t.boss)+'</select>':'')+
+    (library?'<div class="draftArena"><span>'+arenaSprite(t.boss)+'</span><select id="savedArena" aria-label="Saved team arena">'+options([...bosses].sort(),t.boss)+'</select></div>':'')+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
     '<div class="links"><div class="battleTools">'+quickLinks(t)+'</div>'+
     (library?'':creating?'<button class="loadSaved">Load saved</button>':used)+'</div>'+

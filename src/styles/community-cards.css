@@ -80,3 +80,8 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 [data-theme="dark"] .duoStatus button{color:#71df95}
 .duoStatus button[aria-label="Unverified"]{color:var(--danger)}
 .duoStatus span{position:absolute;right:0;top:100%;z-index:5;width:min(235px,68vw);background:var(--surface);color:var(--text);padding:10px;border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 15px #0003;font-size:14px;line-height:1.4}
+.mHead>div:has(.arenaSprite){justify-content:center;gap:4px}
+.mCell .arenaSprite{display:none}
+@media(max-width:900px){
+  .mCell .arenaSprite{display:block;margin:auto}
+}

@@ -11,7 +11,6 @@
 .listToggle small,.mUnit small{display:block;color:var(--muted);font-weight:500}
 .savedCard,.team.duo{align-self:start}
 .team>.line>.clearArena{flex:none;text-align:center;max-width:40%;overflow-wrap:anywhere}
-.clearArena::before{content:var(--arena-labels);display:block;white-space:pre;visibility:hidden;height:0;overflow:hidden;width:max-content}
 .team>.line:has(.clearArena){flex-wrap:nowrap}
 .team>.line>.clearArena+.listToggle{min-width:0}
 .savedCard.folded,.team.folded{padding:5px 12px}
@@ -42,7 +41,6 @@
 .moreTeams{grid-column:1/-1;min-height:44px}
 .team.savedCard.myTeam{border-radius:10px;margin:0;padding:0 10px}
 .myTeam .run .teamToggle{min-width:0}
-.myTeam .clearArena::before{display:none}
 .myTeam .links .applySaved{min-height:44px}
 .myTeam .applySaved:disabled{opacity:.5;cursor:default}
 .sharedStatus{margin-right:auto}

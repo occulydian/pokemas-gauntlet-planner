@@ -4,8 +4,6 @@ const targets=[1,2,3]
 const legacyTargets=[2,1,3]
 let active=0
 const bosses=catalog.bosses.map(b=>b.name)
-// Size arena columns in the current font, even when the longest name is filtered out.
-document.documentElement.style.setProperty('--arena-labels',bosses.map(name=>JSON.stringify(name)).join(' "\\A " '))
 // Keep draft slots free while building. Compact by target rank, not screen position.
 function compactTargets(t){
   const ordered=targets.map(rank=>t.keys[t.targets.indexOf(rank)]).filter(Boolean)

@@ -119,7 +119,7 @@ async function showHistory(){
   const rows=entry.teams,done=rows.filter(t=>t.status===2).length
   const arenas=[...new Set([...entry.rotation.filter(b=>b!=='Unassigned'),...rows.map(t=>t.boss)])]
   list.innerHTML='<section id="archivePanel"><select id="historyChoice" aria-label="Gauntlet history"></select>'+
-    '<p>'+esc(arenas.join(' · '))+'</p><b>'+done+' completed · '+(rows.length-done)+' planned · '+rows.length+' total</b>'+
+    '<p>'+arenaNames(arenas)+'</p><b>'+done+' completed · '+(rows.length-done)+' planned · '+rows.length+' total</b>'+
     '<div class="line"><button id="historyExport">Share streak (.xlsx)</button><button class="destructive" id="historyDelete">Delete from history</button></div>'+
     '<input type="search" id="archiveSearch" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon in this gauntlet"></section>'
   const select=$('#historyChoice')
@@ -142,7 +142,7 @@ async function showHistory(){
     const group=rows.filter(t=>t.boss===arena)
     if(!group.length)continue
     const count=group.filter(t=>t.status===2).length
-    list.insertAdjacentHTML('beforeend','<h3 class="archiveArena">'+esc(arena)+' · '+count+'/'+group.length+'</h3>')
+    list.insertAdjacentHTML('beforeend','<h3 class="archiveArena">'+arenaName(arena)+' · '+count+'/'+group.length+'</h3>')
     const section={heading:list.lastElementChild,cards:[]}
     sections.push(section)
     for(const t of group){

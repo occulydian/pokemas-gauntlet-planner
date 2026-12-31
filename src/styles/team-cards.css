@@ -26,7 +26,6 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .hiddenList .duo>.line{margin:0}
 .hiddenList .duo [data-unhide]{padding-inline:7px;font-size:13px}
 .hiddenList .duo .clearArena{max-width:32%}
-.hiddenList .duo .clearArena::before{max-width:100%}
 .teamToggle svg{width:16px;height:16px;flex:none}
 .teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
 .compactRow{display:flex;align-items:center;gap:6px}

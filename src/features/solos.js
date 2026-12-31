@@ -330,7 +330,7 @@ function showSolos(){
     const missing=concealed?batch.filter(key=>!rows.has(key)).map(key=>
       hiddenRow(skipped.filter(e=>e.key===key&&current(e)).map(e=>e.boss).join(' · '),[key],skipIndex.get(key),taken)).join(''):''
     if(!rows.size)return missing
-    const headers=groups.map(g=>'<div>'+esc(g.boss)+'</div>').join('')
+    const headers=groups.map(g=>'<div>'+arenaName(g.boss)+'</div>').join('')
     return '<div class="matrix" style="--n:'+groups.length+'">'+
       '<div class="mRow mHead"><div>Sync pair</div>'+headers+'</div>'+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
@@ -339,12 +339,12 @@ function showSolos(){
           '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button>')+'</div>'+
         arenas.map(boss=>{
           const clear=byBoss.get(boss)
-          if(!clear)return '<div class="mCell"><span class="arenaName">'+esc(boss)+'</span><em>—</em></div>'
+          if(!clear)return '<div class="mCell"><span class="arenaName">'+arenaName(boss)+'</span><em>—</em></div>'
           const hasNotes=soloNotes(clear).length
           const start='<div class="mCell">'+(hasNotes?
             '<button class="soloNotes" data-card="'+cards.length+'" aria-haspopup="dialog" aria-label="Notes for '+esc(pair.name)+' · '+esc(boss)+'">'+
-            '<span style="--letters:'+boss.length+'">'+esc(boss)+'</span>'+notepadIcon+'</button>':
-            '<span class="soloTitle">'+esc(boss)+'</span>')
+            '<span style="--letters:'+boss.length+'">'+arenaName(boss)+'</span>'+notepadIcon+'</button>':
+            '<span class="soloTitle">'+arenaName(boss)+'</span>')
           cards.push({boss,pair,clear})
           const blocked=taken.get(allocationId(pair))
           return start+clearInfo(clear)+'<div class="clearActions"><button class="addSolo" data-card="'+(cards.length-1)+'" '+
@@ -365,8 +365,8 @@ function showSolos(){
       const pair=byKey.get(button.dataset.pair)
       bind(button.closest('.mRow'),pair.key,button,folded=>{
         button.innerHTML=folded&&root!==board?disclosureArrow+hiddenPortraits([pair.key],taken)+
-          '<small>'+esc(button.dataset.arenas)+'</small>':disclosureArrow+(folded?'':portrait(pair))+'<b>'+esc(pair.name)+
-          (folded?'<small>'+esc(button.dataset.arenas)+'</small>':'')+'</b>'
+          '<small>'+button.dataset.arenas.split(' · ').map(compactArena).join('')+'</small>':disclosureArrow+(folded?'':portrait(pair))+'<b>'+esc(pair.name)+
+          (folded?'<small>'+button.dataset.arenas.split(' · ').map(compactArena).join('')+'</small>':'')+'</b>'
       })
     })
     root.querySelectorAll('.skipSolo').forEach(button=>button.onclick=()=>{

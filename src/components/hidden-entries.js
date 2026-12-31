@@ -24,7 +24,7 @@ function hiddenPortraits(keys,taken,members){
   }).join('')+'</span>'
 }
 function hiddenRow(arena,keys,index,taken,members){
-  return '<div class="hiddenRow"><b>'+esc(arena)+'</b>'+hiddenPortraits(keys,taken,members)+
+  return '<div class="hiddenRow"><b>'+arena.split(' · ').map(compactArena).join('')+'</b>'+hiddenPortraits(keys,taken,members)+
     '<button data-unhide="'+index+'">Unhide</button></div>'
 }
 function hiddenDepth(container,label){

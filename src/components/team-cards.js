@@ -98,7 +98,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
   card.classList.toggle('arenaCard',arenaCard)
   const arena=document.createElement('b')
   arena.className=scope?'':'clearArena'
-  arena.textContent=summary
+  arena.innerHTML=arenaCard?compactArena(summary):esc(summary)
   header.append(toggle)
   body.className='savedBody'
   card.append(header,body)
