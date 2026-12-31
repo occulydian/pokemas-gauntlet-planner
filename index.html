@@ -141,18 +141,13 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 #tools{gap:6px}#search{flex-basis:100%}#role{flex:1}
 }
 .egg{align-items:flex-start;gap:14px}
-.egg .line{margin:0;min-height:34px;display:grid;grid-template-columns:minmax(46px,1fr) minmax(0,max-content) minmax(46px,1fr);gap:6px}
-.egg .line b{text-align:center}
-.egg .swap{justify-self:end;min-width:0;overflow-wrap:anywhere}
-.egg .swap{color:var(--link);padding:6px 10px;font-size:13px}
-.roles{display:flex;background:var(--inset);border-radius:9px;padding:3px;width:100%}
-.roles button{flex:1;border:0;background:none;color:var(--muted);padding:8px 2px;font-size:13px}
-.roles:not(:has([data-view-team])) [aria-pressed=true]{background:#15665c;color:white;border-radius:7px}
-.roles button[aria-pressed=false]:hover{background:var(--line)}
-.roles button[data-view-team]{display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;border-radius:7px;min-height:48px;padding:2px;overflow-wrap:anywhere}
-.roles button[data-view-team] span{grid-row:2}
-.roles button[data-view-team] small{grid-row:3;align-self:start;margin-top:2px;font-size:11px;font-weight:500;line-height:1.15}
-.roles button[data-view-team]:hover small{text-decoration:underline}
+.egg .line{margin:0;width:100%;display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:10px;align-items:center}
+.eggSpecies{display:grid;justify-items:start;gap:3px;overflow-wrap:anywhere}
+.egg .swap{max-width:100%;color:var(--link);padding:5px 8px;font-size:13px;overflow-wrap:anywhere}
+.roles{display:flex;gap:3px;background:var(--inset);border-radius:9px;padding:3px;width:100%}
+.roles span{flex:1;text-align:center;padding:8px 2px;font-size:13px;font-weight:700;border-radius:7px}
+.roles .owned{background:#15665c;color:white}
+.roles .unowned{color:var(--muted);font-weight:400}
 .face{width:46px;height:46px;object-fit:contain;flex:none;border-radius:10px}
 .initials{display:inline-grid;place-items:center;background:var(--soft);color:var(--link)}
 .card:has(>.face){display:grid;grid-template-columns:54px 1fr;gap:4px}
@@ -581,7 +576,7 @@ dialog,textarea{background:var(--surface)}
 .imports #allRoster{grid-column:1/-1}
 @media(max-width:370px){.imports{grid-template-columns:1fr}}
 .imports>*{width:100%;min-width:0;min-height:44px;margin:0;padding:8px;font-size:14px;align-self:stretch}
-.roles button:disabled,#choices button.notOwned{color:var(--muted);background:var(--soft);filter:grayscale(1);opacity:.52;cursor:default;-webkit-text-fill-color:currentColor}
+#choices button.notOwned{color:var(--muted);background:var(--soft);filter:grayscale(1);opacity:.52;cursor:default;-webkit-text-fill-color:currentColor}
 @media(max-width:680px){.imports{width:100%}.imports select{font-size:16px}}
 .imports select,.imports #allRoster{color:var(--text);background:var(--surface)}
 .assignmentCounts{width:100%;max-width:520px;margin:14px 0;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -1599,32 +1594,26 @@ function eggCard(family,variants,selected,team){
   const card=document.createElement('section')
   card.className='card egg'
   const assigned=team&&variants.find(v=>team.keys.includes(v.key))
-  function roleButton(v,current){
-    if(!isOwned(v))return '<button disabled>'+esc(v.role)+'</button>'
-    if(assigned?.role===v.role){
-      const label=esc(assigned.name+' · '+allocationLabel(team)+' · View team')
-      return '<button class="'+(team.status===2?'usedPair':'plannedPair')+'" data-view-team="'+esc(assigned.key)+
-        '" aria-label="'+label+'" title="'+label+'"><span>'+esc(v.role)+'</span><small>('+esc(team.boss)+')</small></button>'
-    }
-    return '<button aria-pressed="'+(v===current)+'">'+esc(v.role)+'</button>'
+  function roleLabel(v){
+    const owned=isOwned(v)
+    const status=assigned?.role===v.role?allocationLabel(team):''
+    const tint=status?(team.status===2?' usedPair':' plannedPair'):''
+    const label=v.role+' · '+(owned?'Owned':'Unowned')+(status?' · '+status:'')
+    return '<span class="'+(owned?'owned':'unowned')+tint+'" aria-label="'+esc(label)+'">'+esc(v.role)+'</span>'
   }
   function show(x){
     const roles=variants.filter(v=>v.species===x.species)
     const others=variants.filter(v=>v.species!==x.species&&isOwned(v))
     const alternate=others.find(v=>v.role===x.role)||others[0]
     const toggle=alternate?'<button class="swap" aria-label="Switch to '+esc(alternate.species)+'">⇄ '+esc(alternate.species)+'</button>':''
-    const controls='<div class="roles" role="group" aria-label="'+esc(x.species)+' role">'+
-      roles.map(v=>roleButton(v,x)).join('')+'</div>'
-    card.innerHTML='<div class="line">'+portrait(x)+'<b>'+esc(x.species)+'</b>'+toggle+'</div>'+controls
-    function choose(next,focus){
-      eggChoice.set(family,next)
-      show(next)
-      card.querySelector(focus).focus({preventScroll:true})
+    card.innerHTML='<div class="line">'+portrait(x)+'<div class="eggSpecies"><b>'+esc(x.species)+'</b>'+toggle+'</div>'+
+      (assigned?arenaShortcut(assigned,team):'')+'</div>'+
+      '<div class="roles" role="group" aria-label="'+esc(x.species)+' roles">'+roles.map(roleLabel).join('')+'</div>'
+    if(alternate)card.querySelector('.swap').onclick=()=>{
+      eggChoice.set(family,alternate)
+      show(alternate)
+      card.querySelector('.swap').focus({preventScroll:true})
     }
-    if(alternate)card.querySelector('.swap').onclick=()=>choose(alternate,'.swap')
-    card.querySelectorAll('.roles button').forEach((btn,i)=>{
-      if(btn.hasAttribute('aria-pressed'))btn.onclick=()=>choose(roles[i],'.roles [aria-pressed=true]')
-    })
   }
   show(selected)
   return card
@@ -2448,6 +2437,12 @@ function matchesPair(x,role,type,terms){
   return matchesFilters(x,role,type)&&terms.every(term=>searchText(x).includes(term))
 }
 let stopRoster,stopPicker
+function arenaShortcut(x,team){
+  const label=esc(allocationLabel(team)+' · View team for '+x.name)
+  const icon=arenaIcons[team.boss]
+  return '<button class="arenaShortcut" data-view-team="'+esc(x.key)+'" aria-label="'+label+'" title="'+label+'">'+
+    (icon?'<img src="'+icon+'" alt="'+esc(team.boss)+'" width="40" height="30">':esc(team.boss))+'</button>'
+}
 function render(){
   $('#savedBuilder')?.remove()
   stopRoster?.()
@@ -2493,12 +2488,9 @@ function render(){
     const team=assigned.get(allocationId(x))
     const profile=portrait(x)+'<b>'+esc(x.name)+'</b>'
     if(!team)return '<button class="card">'+profile+'</button>'
-    const label=esc(allocationLabel(team)+' · View team for '+x.name)
-    const icon=arenaIcons[team.boss]
     return '<section class="card assignedCard '+(team.status===2?'usedPair':'plannedPair')+'">'+
       '<button class="rosterProfile">'+profile+'</button>'+
-      '<button class="arenaShortcut" data-view-team="'+esc(x.key)+'" aria-label="'+label+'" title="'+label+'">'+
-      (icon?'<img src="'+icon+'" alt="'+esc(team.boss)+'" width="40" height="30">':esc(team.boss))+'</button></section>'
+      arenaShortcut(x,team)+'</section>'
   }
   const list=$('#list')
   const unfiltered=tab===0&&!$('#search').value&&!role&&!type&&!usage
