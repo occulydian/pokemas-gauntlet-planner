@@ -88,6 +88,19 @@ def exercise(browser, route, width, directory):
             Math.round(right-label.querySelector('input').getBoundingClientRect().left)]
         }""")
     assert not toggle.locator("svg").count()
+    # Solo names occupy the same column as numbered names, including wrapped lines.
+    assert toggle.evaluate("""button=>{
+      const solo=button.querySelector('.pairLine')
+      if(!solo||solo.querySelector('.targetRank'))return false
+      const group=solo.parentElement
+      group.insertAdjacentHTML('beforeend',compactPairs([{name:'First',rank:1},{name:'Second',rank:2}]))
+      const left=solo.lastElementChild.getBoundingClientRect().left
+      const ranks=group.querySelectorAll('.targetRank')
+      const aligned=ranks.length===2&&[...ranks].every(rank=>
+        Math.abs(rank.nextElementSibling.getBoundingClientRect().left-left)<1)
+      group.replaceChildren(solo)
+      return aligned
+    }""")
     collapsed = completed_layout()
     assert collapsed[0] == "12px"
     toggle.click()
