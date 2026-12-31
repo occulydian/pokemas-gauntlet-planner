@@ -24,3 +24,4 @@ const result=new Script(read('src/core/teams.js')+`
 assert.equal(result,'first,second,')
 execFileSync(process.execPath,['community/test.mjs'],{stdio:'inherit'})
 if(process.argv.includes('--browser'))execFileSync('python',['tests/browser.py'],{stdio:'inherit'})
+if(process.argv.includes('--browser'))execFileSync('python',['tests/drive.py'],{stdio:'inherit'})

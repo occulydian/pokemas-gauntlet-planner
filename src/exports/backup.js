@@ -3,6 +3,11 @@ function exportPlan(){
   writePlanCSV(state)
 }
 function writePlanCSV(plan){
+  const data=planCSV(plan)
+  const name=(plan.playerName||'').replace(/[\\/:*?"|]/g,'_').replace(/^\.+/,'_')
+  download('csv','\uFEFF'+data,(name?name+"'s-Gauntlet-Plan":undefined))
+}
+function planCSV(plan){
   const rows=[backupHeader]
   function addTeam(t,kind){
     const names=targets.map(rank=>{
@@ -34,8 +39,7 @@ function writePlanCSV(plan){
   })
   const quote=value=>'"'+String(value).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
   const data=rows.map(row=>row.map(quote).join(',')).join('\r\n')
-  const name=(plan.playerName||'').replace(/[\\/:*?"|]/g,'_').replace(/^\.+/,'_')
-  download('csv','\uFEFF'+data,(name?name+"'s-Gauntlet-Plan":undefined))
+  return data
 }
 function download(ext,data,name='gauntlet-plan'){
   const link=document.createElement('a')
