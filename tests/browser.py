@@ -270,6 +270,8 @@ def exercise(browser, route, width, directory):
     assert page.evaluate("async()=> (await archiveStore('getAll'))[0].teams.some(t=>t.note==='History edit' && t.status===2)")
     page.evaluate("state=window.beforeHistoryTest;delete window.beforeHistoryTest;save()")
     page.evaluate("switchTab(3)")
+    assert page.inner_text('#sections [data-tab="3"]')=="Teams"
+    assert page.inner_text('#subtabs [data-tab="3"]')=="Streak"
     # Save a different plan before importing so a no-op cannot pass the round trip.
     snapshot = """state.teams.map(t => ({
         boss:t.boss, keys:t.keys, targets:t.targets, members:t.members,
