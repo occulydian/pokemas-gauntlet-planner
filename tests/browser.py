@@ -1020,6 +1020,11 @@ def exercise(browser, route, width, directory):
     page.evaluate("""()=>{for(const boss of bosses)if(!state.rotation.includes(boss))
         soloIndex.set(boss,soloIndex.get('Terrakion'))}""")
     assert page.evaluate("Math.abs($('#heading').getBoundingClientRect().right-$('#retrieve').getBoundingClientRect().right)<2")
+    boxes=page.locator("#duoOptions input:visible")
+    assert boxes.count()==3
+    if width==375:
+        y=[box.bounding_box()["y"] for box in boxes.all()]
+        assert abs((y[2]-y[1])-(y[1]-y[0]))<1
     page.select_option("#communityArena","Azelf")
     assert not page.is_visible("#communitySortLabel") and not page.is_visible("#includeUnverified")
     if solo.get_attribute("aria-expanded")=="false": solo.click()

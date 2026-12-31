@@ -277,7 +277,9 @@ function showSolos(){
   const board=$('#list')
   const arenas=filteredSoloArenas()
   $('#communitySortLabel').hidden=true
-  $('#soloOptions')?.remove()
+  const controls=$('#duoOptions')
+  controls.querySelector('.foldControl')?.remove()
+  $('#ignoreLabel')?.remove()
   const canBrowse=Boolean(state.roster||state.ignoreSoloInvestment)
   if(canBrowse)for(const boss of arenas){
     if(!soloIndex.has(boss)&&!soloErrors.has(boss)&&!pendingSolos.has(boss))retrieveSolos(boss)
@@ -286,8 +288,8 @@ function showSolos(){
   $('#heading').innerHTML='<div><h2>Solos</h2>'+
     '<small><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small></div>'+
     '<button id="retrieve" '+(retrieving||!canBrowse||!arenas.length?'disabled':'')+'>Refresh</button>'+
-    '<div id="soloOptions"><label class="markUsed" id="ignoreLabel"><input id="ignoreInvestment" type="checkbox" '+(state.ignoreSoloInvestment?'checked':'')+'>Ignore roster investment</label></div>'
-  $('#tools').after($('#soloOptions'))
+    '<label class="markUsed" id="ignoreLabel"><input id="ignoreInvestment" type="checkbox" '+(state.ignoreSoloInvestment?'checked':'')+'>Ignore roster investment</label>'
+  $('#showHiddenDuos').closest('label').after($('#ignoreLabel'))
   $('#ignoreInvestment').onchange=e=>{
     state.ignoreSoloInvestment=e.target.checked
     save()
@@ -378,8 +380,7 @@ function showSolos(){
     state.skippedSolos=skipped.filter(entry=>!current(entry)||!skipIndex.has(entry.key)||(key!==undefined&&entry.key!==key))
     save();refreshVisibility(board,showSolos,false)
   }
-  const bind=foldControls($('#soloOptions'),'solos')
-  $('#soloOptions').prepend($('#ignoreLabel'))
+  const bind=foldControls(controls,'solos')
   $('#retrieve').onclick=()=>{arenas.forEach(retrieveSolos);showSolos()}
   function bindSolos(root){
     root.querySelectorAll('.mUnit').forEach(button=>{

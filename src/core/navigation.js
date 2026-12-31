@@ -71,7 +71,7 @@ function switchTab(i){
     include.checked=state.includeUnverified!==false
     include.onchange=()=>{state.includeUnverified=include.checked;save();render()}
   }
-  $('#soloOptions')?.remove()
+  $('#ignoreLabel')?.remove()
   const searchable=[3,4,6,7,10].includes(i)
   // Move reusable controls out before another view replaces the team board.
   $('#list').before($('#teamOrder'))

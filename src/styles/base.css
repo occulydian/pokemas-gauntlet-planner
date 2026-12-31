@@ -5,7 +5,6 @@ header{background:#103735;color:white}
 #archiveOption[hidden],#communityTabs[hidden],#resetOptions[hidden]{display:none}
 #archiveSearch{width:100%;margin-top:12px;font-size:16px}
 #tools.sectionSearch #search{font-size:16px}
-#ignoreLabel{font-size:14px;justify-content:flex-start}
 
 .top,strong,nav,#tools,#heading,.line{display:flex;align-items:center;gap:12px}
 .top,#heading,.line{justify-content:space-between}
