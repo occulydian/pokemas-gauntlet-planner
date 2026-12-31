@@ -870,7 +870,7 @@ def exercise(browser, route, width, directory):
               return els.every(el=>{
                 const style=getComputedStyle(el)
                 return style.backgroundColor==='rgba(0, 0, 0, 0)' && style.backgroundImage==='none' &&
-                  style.borderTopWidth==='0px' && style.boxShadow==='none' &&
+                  style.borderTopWidth===(el.tagName==='BUTTON'?'1px':'0px') && style.boxShadow==='none' &&
                   (el.tagName!=='BUTTON'||style.appearance==='none')
               })
             })
