@@ -45,13 +45,13 @@ Without imports, all sync pairs start at base investment and Eggmons are availab
 
 ## Optional Google Drive sync
 
-The public OAuth web client ID in `src/features/drive.js` defaults to empty. With no ID, Settings explains that sync is unavailable. No Google Identity script loads until the user selects Connect Google Drive. Sync now requests a short-lived token held in memory and uses only the Drive app data scope. Disconnect revokes authorization and keeps both copies. Reloading discards the token. The community script never receives tokens or backups.
+The public OAuth web client ID in `src/features/drive.js` is configured for the test build. With no ID, Settings explains that sync is unavailable. No Google Identity script loads until the user selects Connect Google Drive. Sync now requests a short-lived token held in memory and uses only the Drive app data scope. Disconnect revokes authorization and keeps both copies. Reloading discards the token. The community script never receives tokens or backups.
 
 ### Owner setup
 
 1. Create a dedicated [Google Cloud project](https://console.cloud.google.com/) and enable Google Drive API. Keep this project for future releases because Drive app data belongs to the app.
 2. In Google Auth Platform configure Branding and Audience. For external testing, add your Google account under Test users. Under Data Access add only `https://www.googleapis.com/auth/drive.appdata`.
-3. Create a Web application client in Clients. Add the authorized JavaScript origin `https://occulydian.github.io` and optionally `http://localhost:8989` for testing. Origins exclude the repository path. Only use a shared origin if all scripts hosted there are trusted.
+3. Create a Web application client in Clients. Add the authorized JavaScript origin `https://occulydian.github.io` and, for the organization build, `https://pomaslgcomp.github.io`. Optionally add `http://localhost:8989` for testing. Origins exclude the repository path. Only use a shared origin if all scripts hosted there are trusted.
 4. Paste the public client ID ending in `.apps.googleusercontent.com` into `driveClientId`. Never add a client secret. Run `node build.mjs` and serve the repository with `python -m http.server 8989 --bind 127.0.0.1`. Visit http://localhost:8989/ and use Settings → Cloud sync.
 5. Test with disposable data across two browser profiles on the same Google account. Save on one, use the Drive copy on the other, then test cancellation and revocation. Complete Google’s consent and production requirements before public use.
 

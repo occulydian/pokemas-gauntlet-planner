@@ -20,6 +20,7 @@ def exercise(browser, width):
             return route.fulfill(content_type="application/javascript", body="""
               window.google={accounts:{oauth2:{
                 initTokenClient(opts){
+                  if(!opts.client_id.endsWith('.apps.googleusercontent.com')&&opts.client_id!=='test')throw Error()
                   if(opts.scope!=='https://www.googleapis.com/auth/drive.appdata')throw Error()
                   return {requestAccessToken:()=>opts.callback({access_token:'mock',expires_in:3600})}
                 },hasGrantedAllScopes:()=>true,revoke:(token,cb)=>cb({success:true})

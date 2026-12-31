@@ -1,5 +1,5 @@
 // Public OAuth web client ID. No secret or refresh token belongs in this app.
-const driveClientId=''
+const driveClientId='800046234163-kjiqrhvuh14rgd7ee4etqvoi85adqf63.apps.googleusercontent.com'
 const driveScope='https://www.googleapis.com/auth/drive.appdata'
 const driveStamp=storageKey+'.drive'
 let driveSession=null,driveBusy=false
