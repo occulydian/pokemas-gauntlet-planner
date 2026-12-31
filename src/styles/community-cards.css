@@ -64,8 +64,9 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 /* Keep the collapsed names in layout so wrapped lines set the same header height in both states. */
 .duo>.line>.listToggle>.duoHeading{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-width:0;align-items:center}
 .duoHeading>*{grid-area:1/1;min-width:0}
-/* Let the hidden names keep their original wrapping behind the expanded badge. */
-.duo:not(.folded) .duoNames{visibility:hidden;margin-right:calc(-1 * (36px + var(--duo-gap)))}
+/* Preserve collapsed name wrapping behind the expanded chevron and badge. */
+.autoCard:not(.folded) .duoNames{margin-right:-34px}
+.duo:not(.folded) .duoNames{visibility:hidden;margin-right:calc(-1 * (22px + 36px + var(--duo-gap)))}
 .duo>.line:has(.clearArena)>.hideDuo{width:56px;flex:none}
 .duo>.line{position:relative;--duo-gap:5px;gap:var(--duo-gap)}
 .duoStatus{flex:none}

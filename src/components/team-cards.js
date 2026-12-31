@@ -106,7 +106,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     header.className=showNames?'line':'run'
     header.replaceChildren(toggle)
     const detail=showNames?compactTeam(t):''
-    toggle.innerHTML=arena+disclosureArrow+(detail?'<span>'+detail+'</span>':'')
+    toggle.innerHTML=arena+(folded&&arenaCard?'':disclosureArrow)+(detail?'<span>'+detail+'</span>':'')
     body.replaceChildren()
     if(folded)return
     draw(body)

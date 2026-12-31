@@ -313,7 +313,7 @@ function communityHeading(clear,folded){
   const names='<span class="duoNames">'+compactPairs(members,clear.uncertain)+'</span>'
   const status=clear.verified===undefined?'':'<br>'+(clear.verified?'✓ Verified':'Unverified')+
     (clear.consistency?'<br><span class="autoRating">'+esc(clear.consistency)+'</span>':'')
-  return disclosureArrow+'<span class="duoHeading">'+names+
+  return (folded?'':disclosureArrow)+'<span class="duoHeading">'+names+
     (folded?'':'<small>By '+esc(clear.credit)+status+'</small>')+'</span>'
 }
 function communityPortraits(clear,taken){
@@ -503,7 +503,7 @@ function showCommunity(keep=0){
       tip.textContent=unverified?$('#unverifiedHelp').textContent:
         'Verified — A moderator has reviewed and approved this clear for the database.'
       const folded=card.classList.contains('folded')
-      toggle.innerHTML=concealed&&folded?disclosureArrow+hiddenPortraits(c.units.map(u=>u.key||u.name),taken):communityHeading(c,folded)
+      toggle.innerHTML=concealed&&folded?hiddenPortraits(c.units.map(u=>u.key||u.name),taken):communityHeading(c,folded)
       status.hidden=folded
       if(folded){details.replaceChildren();return}
       details.innerHTML=communityPortraits(c,taken)+clearLinksHTML(c)+

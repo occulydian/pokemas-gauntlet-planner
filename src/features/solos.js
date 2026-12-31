@@ -364,8 +364,8 @@ function showSolos(){
     root.querySelectorAll('.mUnit').forEach(button=>{
       const pair=byKey.get(button.dataset.pair)
       bind(button.closest('.mRow'),pair.key,button,folded=>{
-        button.innerHTML=folded&&root!==board?disclosureArrow+hiddenPortraits([pair.key],taken)+
-          '<small>'+button.dataset.arenas.split(' · ').map(compactArena).join('')+'</small>':disclosureArrow+(folded?'':portrait(pair))+'<b>'+esc(pair.name)+
+        button.innerHTML=folded&&root!==board?hiddenPortraits([pair.key],taken)+
+          '<small>'+button.dataset.arenas.split(' · ').map(compactArena).join('')+'</small>':(folded?'':disclosureArrow+portrait(pair))+'<b>'+esc(pair.name)+
           (folded?'<small>'+button.dataset.arenas.split(' · ').map(compactArena).join('')+'</small>':'')+'</b>'
       })
     })

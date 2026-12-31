@@ -39,8 +39,8 @@ function savedTeams(){
         }
         card.append(toggle,action)
         bind(card,savedId(t),toggle,folded=>{
-          toggle.innerHTML=disclosureArrow+(folded?'<span>'+compactTeam(t)+'</span>':
-            '<span class="sourceTeam">'+portraitSlots(t)+'</span>')
+          toggle.innerHTML=folded?'<span>'+compactTeam(t)+'</span>':
+            disclosureArrow+'<span class="sourceTeam">'+portraitSlots(t)+'</span>'
           action.hidden=folded
         })
       })

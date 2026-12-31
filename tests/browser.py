@@ -101,6 +101,8 @@ def exercise(browser, route, width, directory):
       group.replaceChildren(solo)
       return aligned
     }""")
+    assert toggle.evaluate("""el=>Math.abs(el.getBoundingClientRect().left-
+        el.closest('.collapsedTeam').getBoundingClientRect().left)<1""")
     collapsed = completed_layout()
     assert collapsed[0] == "12px"
     toggle.click()
@@ -314,7 +316,9 @@ def exercise(browser, route, width, directory):
     assert cards.count() == 1
     page.select_option("#libraryFilters", "")
     first = cards.first
+    assert not first.locator(".teamToggle > svg").count()
     first.locator(".clearArena").click()
+    assert first.locator(".teamToggle > svg").is_visible()
     assert first.locator(".pairLine").count() == 0
     assert first.locator(".slots .slot").count() == 3
     assert first.locator(".links .applySaved").is_disabled()
@@ -982,8 +986,12 @@ def exercise(browser, route, width, directory):
       switchTab(7)
     }""")
     page.select_option("#communityArena","")
-    if not page.locator(".duoDetails [data-show-allocation]").count():
-        page.locator(".duo .listToggle").first.click()
+    duo_toggle=page.locator(".duo .listToggle").first
+    if duo_toggle.get_attribute("aria-expanded")=="true":
+        duo_toggle.click()
+    assert not duo_toggle.locator(":scope > svg").count()
+    duo_toggle.click()
+    assert duo_toggle.locator(":scope > svg").is_visible()
     assert page.locator(".duo .clearArena .arenaSprite").first.is_visible()
     page.locator(".duoDetails .slot[data-usage=Used]").first.click()
     assert "Used · Cresselia" in page.inner_text("article .allocationLink")

@@ -36,6 +36,7 @@
 .savedCard .run .applySaved{flex:none}
 .team.savedCard.arenaCard{padding:5px 12px;container-type:inline-size}
 .arenaCard .teamToggle{gap:12px}
+.arenaCard.folded .teamToggle{gap:6px}
 .arenaCard .clearArena{flex:none;max-width:40cqi;text-align:center;font-size:16px;line-height:1.5}
 .arenaCard .run{justify-content:flex-end}
 .moreTeams{grid-column:1/-1;min-height:44px}
