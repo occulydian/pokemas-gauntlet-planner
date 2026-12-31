@@ -54,8 +54,9 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .complete .run::before{content:"";position:absolute;inset:4px 4px 0;background:var(--usedHeader);border-radius:6px;z-index:-1;pointer-events:none}
 .complete .run .teamNotes,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
 .complete .slot{background:var(--usedSlot);border-color:#abd8b3}
-.card.plannedPair,.roles .plannedPair,.allocationLink.plannedPair,#choices .plannedPair{background:var(--warning);border-color:#d5ad36;color:var(--amber)}
-.card.usedPair,.roles .usedPair,.allocationLink.usedPair,#choices .usedPair{background:color-mix(in srgb,var(--danger) 12%,var(--surface));border-color:var(--danger);color:var(--danger)}
+.card.plannedPair,.allocationLink.plannedPair,#choices .plannedPair{background:var(--warning);border-color:#d5ad36;color:var(--amber)}
+.card.usedPair,.allocationLink.usedPair,#choices .usedPair{background:color-mix(in srgb,var(--danger) 12%,var(--surface));border-color:var(--danger);color:var(--danger)}
+.card.egg{color:var(--text)}
 .card.assignedCard{display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center;gap:6px;padding:17px 9px 17px 17px;color:var(--text)}
 .arenaShortcut{display:grid;place-items:center;min-height:46px;padding:0;background:transparent;border:0;font-size:11px;overflow-wrap:anywhere}
 .arenaShortcut:hover,.rosterProfile:hover{background:color-mix(in srgb,var(--surface) 50%,transparent)}

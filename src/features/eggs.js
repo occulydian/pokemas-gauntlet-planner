@@ -1,14 +1,12 @@
 const eggChoice=new Map()
 function eggCard(family,variants,selected,team){
   const card=document.createElement('section')
-  card.className='card egg'
   const assigned=team&&variants.find(v=>team.keys.includes(v.key))
+  card.className='card egg'+(team?(team.status===2?' usedPair':' plannedPair'):'')
   function roleLabel(v){
     const owned=isOwned(v)
-    const status=assigned?.role===v.role?allocationLabel(team):''
-    const tint=status?(team.status===2?' usedPair':' plannedPair'):''
-    const label=v.role+' · '+(owned?'Owned':'Unowned')+(status?' · '+status:'')
-    return '<span class="'+(owned?'owned':'unowned')+tint+'" aria-label="'+esc(label)+'">'+esc(v.role)+'</span>'
+    const label=v.role+' · '+(owned?'Owned':'Unowned')
+    return '<span class="'+(owned?'owned':'unowned')+'" aria-label="'+esc(label)+'">'+esc(v.role)+'</span>'
   }
   function show(x){
     const roles=variants.filter(v=>v.species===x.species)

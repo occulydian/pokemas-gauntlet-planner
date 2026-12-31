@@ -806,11 +806,11 @@ def exercise(browser, route, width, directory):
     page.select_option("#usage","used")
     assert page.locator(".egg").count()==1
     page.click(".egg .swap")
-    used_role = page.locator(".egg .roles .usedPair")
-    assert used_role.inner_text() == "Support"
-    assert "Used · Entei" in used_role.get_attribute("aria-label")
-    assert page.locator(".egg .roles .owned").count()==3
+    assert page.locator(".egg.usedPair").count()==1
+    assert page.locator(".egg .roles .owned").evaluate_all(
+        "els=>els.length===3 && new Set(els.map(el=>getComputedStyle(el).backgroundColor)).size===1")
     shortcut=page.locator(".egg .arenaShortcut")
+    assert "Used · Entei" in shortcut.get_attribute("aria-label")
     assert shortcut.locator("img").get_attribute("alt")=="Entei"
     assert page.locator(".egg").evaluate("""el=>{
       const rect=q=>el.querySelector(q).getBoundingClientRect()
@@ -822,9 +822,8 @@ def exercise(browser, route, width, directory):
     assert page.is_visible('.battle[data-row="2"] .slots')
     page.evaluate("state.teams[2].status=1;switchTab(1)")
     page.select_option("#usage","planned")
-    planned_role = page.locator(".egg .roles .plannedPair")
-    assert planned_role.inner_text() == "Support"
-    assert "Planned · Entei" in planned_role.get_attribute("aria-label")
+    planned=page.locator(".egg.plannedPair .arenaShortcut")
+    assert "Planned · Entei" in planned.get_attribute("aria-label")
     page.select_option("#usage","available")
     assert not page.locator(".egg [data-view-team]").count()
     page.evaluate("switchTab(4)")
