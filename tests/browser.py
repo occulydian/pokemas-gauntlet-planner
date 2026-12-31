@@ -1091,6 +1091,17 @@ def exercise(browser, route, width, directory):
     assert page.inner_text("#gAmount") == "2.75"
     assert "Confusion" in page.inner_text("#gMove")
     page.select_option("#gArena",label="Tapu Bulu")
+    assert page.locator("#gStatus option").all_text_contents() == ["1×", "1.5×", "2×"]
+    for pace, seconds in [("1", "4.42"), ("1.5", "2.95"), ("2", "2.21")]:
+        page.select_option("#gStatus", pace)
+        assert page.inner_text("#gTime").startswith(seconds)
+        assert page.inner_text("#gAmount") == "1.50"
+    page.select_option("#gStatus", "1.5")
+    page.check("#gBoost")
+    page.evaluate("gauge.started=performance.now()-10000; pauseGauge(); updateGauge()")
+    assert page.inner_text("#gRemaining") == "35s"
+    page.select_option("#gStatus", "1")
+    page.click("#gReset")
     page.select_option("#gCount","1")
     page.evaluate("gauge.amount=4.1")
     page.click("#gPlay")
