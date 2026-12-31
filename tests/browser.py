@@ -844,6 +844,14 @@ def exercise(browser, route, width, directory):
     assert page.locator(".egg .roles").is_hidden()
     assert page.locator(".egg .roles .owned").evaluate_all(
         "els=>els.length===3 && new Set(els.map(el=>getComputedStyle(el).backgroundColor)).size===1")
+    def check_egg_transparency():
+        for selector in [".egg .swap", ".egg .arenaShortcut", ".egg .arenaShortcut img"]:
+            assert page.locator(selector).first.evaluate("""el=>{
+              const style=getComputedStyle(el)
+              return style.backgroundColor==='rgba(0, 0, 0, 0)' && style.backgroundImage==='none' &&
+                (el.tagName!=='BUTTON'||style.appearance==='none')
+            }""")
+    check_egg_transparency()
     shortcut=page.locator(".egg .arenaShortcut")
     assert "Used · Entei" in shortcut.get_attribute("aria-label")
     assert shortcut.locator("img").get_attribute("alt")=="Entei"
@@ -859,6 +867,7 @@ def exercise(browser, route, width, directory):
     assert page.is_visible('.battle[data-row="2"] .slots')
     page.evaluate("state.teams[2].status=1;switchTab(1)")
     page.select_option("#usage","planned")
+    check_egg_transparency()
     planned=page.locator(".egg.plannedPair .arenaShortcut")
     assert "Planned · Entei" in planned.get_attribute("aria-label")
     page.select_option("#usage","available")
