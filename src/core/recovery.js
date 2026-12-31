@@ -40,7 +40,7 @@ async function recover(kind){
     const {teams,skippedSolos,hiddenTeams=[],hiddenDuos=[],rotation,gauntletTitle,archiveId}=point.data
     next={...state,teams,skippedSolos,hiddenTeams,hiddenDuos,rotation,gauntletTitle,archiveId}
   }else{
-    next=point.data
+    next=upgradeEggOwnership(point.data)
     delete next.drafts
   }
   if(!restorePlan(next,'recovery'))return

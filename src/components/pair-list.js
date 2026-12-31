@@ -5,7 +5,7 @@ function investment(x,showRating=true){
 const rosterText=new WeakMap()
 function searchText(x){
   if(copyNumbers.has(x.key))return x.name.toLowerCase()
-  if(!rosterText.has(x))rosterText.set(x,(x.species||x.name).toLowerCase())
+  if(!rosterText.has(x))rosterText.set(x,x.name.toLowerCase())
   return rosterText.get(x)
 }
 // Filter and sort the whole catalog first. Only mount the next batch of portraits on demand.

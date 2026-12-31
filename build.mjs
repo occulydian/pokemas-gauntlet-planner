@@ -16,6 +16,9 @@ const catalog={pairs:data('pairs'),eggs:data('eggs'),bosses:data('arenas'),eggTy
 const arenaIcons=Object.fromEntries(catalog.bosses.map(({name})=>[
   name,'data:image/png;base64,'+readFileSync('src/arena-icons/'+name+'.png').toString('base64')
 ]))
+const eggPortraits=Object.fromEntries(['Abra','Igglybuff','Kakuna'].map(name=>[
+  name,'data:image/png;base64,'+readFileSync('src/egg-portraits/'+name+'.png').toString('base64')
+]))
 const links=read('community/links.js')
 const sources=new Set()
 function collect(dir){
@@ -39,6 +42,7 @@ const page=read('src/index.html')
     }
     return text
   })
+  .replace('{{eggPortraits}}',()=>JSON.stringify(eggPortraits))
   .replace('{{arenaIcons}}',()=>JSON.stringify(arenaIcons))
   .replace('{{catalog}}',()=>JSON.stringify(catalog).replace(/<(?=\/script|!--)/gi,'\\u003c'))
 assert(!sources.size,'Unreferenced files: '+[...sources].join(', '))

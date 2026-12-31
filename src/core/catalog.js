@@ -17,12 +17,12 @@ function simplify(x){
   if(x.data)x.data.syncPairRoleEX=simpleRole(x.data.syncPairRoleEX)
   else x.name=x.species+' ('+x.role+')'
 }
-// Abra shares the corresponding Alakazam role's ownership and allocation.
+// Abra shares Alakazam’s Tracker entry and family allocation. Manual ownership is per stage.
 function includeAbra(eggs){
   const keys=new Set(eggs.map(x=>x.key))
   for(const x of eggs.filter(x=>x.species==='Alakazam')){
     const key=x.key.replace('egg-alakazam-','egg-abra-')
-    if(!keys.has(key))eggs.push({...x,key,species:'Abra'})
+    if(!keys.has(key))eggs.push({...x,key,id:key,species:'Abra',type:x.type??catalog.eggTypes?.[x.key]})
   }
   return eggs
 }

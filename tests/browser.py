@@ -624,7 +624,7 @@ def exercise(browser, route, width, directory):
     assert page.evaluate("!state.teams.length && Object.values(state.roster).some(v=>v.level===9)")
     page.evaluate("""() => {
       const egg=catalog.eggs.find(x=>x.species==='Alakazam'&&x.role==='Support')
-      state.eggRoster={[egg.id]:true}
+      state.eggRoster=upgradeEggOwnership({eggRoster:{[egg.id]:true}}).eggRoster
       switchTab(1)
     }""")
     eggs = page.locator("#list .egg")
@@ -636,6 +636,8 @@ def exercise(browser, route, width, directory):
     assert not eggs.locator(".inspect, a").count()
     eggs.locator(".swap").click()
     assert eggs.locator("b").inner_text() == "Abra" and roles.is_visible()
+    assert eggs.locator(".eggToggle small").inner_text()=="Support"
+    assert eggs.locator(".face > img").evaluate("img=>img.naturalWidth===128")
     eggs.locator(".eggToggle").press("Enter")
     assert roles.is_hidden()
     eggs.locator("b").click()
@@ -654,11 +656,29 @@ def exercise(browser, route, width, directory):
     page.locator(".rosterRow").filter(has_text="Arbok").first.click()
     assert page.input_value("#rosterQuery") == "Arbok"
     assert "Added Arbok" in page.inner_text("#rosterCount")
-    assert page.evaluate("Object.keys(state.eggRoster).length") == 2
+    assert page.evaluate("Object.keys(state.eggRoster).length") == 3
     page.click("#close")
     page.reload()
     page.evaluate("switchTab(1)")
     assert eggs.filter(has_text="Arbok").count() == 1
+    page.evaluate("""() => {
+      state.eggRoster={'egg-abra-tech':true,'egg-alakazam-support':true,
+        'egg-kakuna-tech':true,'egg-igglybuff-tech':true}
+      save()
+    }""")
+    page.reload()
+    page.evaluate("switchTab(1)")
+    for species in ["Abra","Kakuna","Igglybuff"]:
+        page.fill("#search", species+" tech")
+        page.wait_for_function("s=>document.querySelector('#list .egg b')?.textContent===s",arg=species)
+        assert eggs.locator(".eggToggle small").inner_text()=="Tech"
+        assert eggs.locator(".face > img").evaluate("async img=>{await img.decode();return img.src===eggPortraits[img.closest('.egg').querySelector('b').textContent]}")
+        page.evaluate("window.testTeam=newTeam(state.rotation[0]);picker(window.testTeam,0)")
+        page.select_option("#pickSource","egg")
+        page.fill("#find",species+" tech")
+        page.locator("#choices button").filter(has_text=species+" (Tech)").click()
+        assert page.evaluate("window.testTeam.keys[0]")=="egg-"+species.lower()+"-tech"
+    page.fill("#search","")
     page.evaluate("state.eggRoster={};switchTab(1)")
     assert not eggs.count() and page.is_visible("#editRoster")
     page.evaluate("state.eggRoster=null;switchTab(1)")

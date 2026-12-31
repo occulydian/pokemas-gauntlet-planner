@@ -43,6 +43,6 @@ $('#forget').onclick=async()=>{
     listOverrides.clear()
     rememberStreak(null)
     localStorage.removeItem(sharedKey);sharedRows=[];resetSharedFilters();viewingShared=false
-    savedDraft=null;newTeams={};state={roster:null,teams:[]};active=0;notify('');save();switchTab(0)
+    savedDraft=null;newTeams={};state={roster:null,teams:[],separateEggStages:true};active=0;notify('');save();switchTab(0)
   }
 }

@@ -21,7 +21,8 @@ function eggCard(family,variants,selected,team){
     const alternate=others.find(v=>v.role===x.role)||others[0]
     const toggle=alternate?'<button class="swap" title="Switch to '+esc(alternate.species)+'" aria-label="Switch to '+esc(alternate.species)+'">⇄<span> '+esc(alternate.species)+'</span></button>':''
     card.innerHTML='<div class="line"><div class="eggSwitch">'+portrait(x)+toggle+'</div>'+
-      '<button class="eggToggle" aria-expanded="'+expanded+'" aria-label="'+esc(x.species)+' roles"><b>'+esc(x.species)+'</b></button>'+
+      '<button class="eggToggle" aria-expanded="'+expanded+'" aria-label="'+esc(x.species)+' roles"><b>'+esc(x.species)+'</b>'+
+        (state.eggRoster&&x.species!==family?'<small>'+roles.filter(isOwned).map(v=>esc(v.role)).join(' · ')+'</small>':'')+'</button>'+
       (assigned?arenaShortcut(assigned,team):'')+'</div>'+
       '<div class="roles" '+(expanded?'':'hidden ')+'role="group" aria-label="'+esc(x.species)+' roles">'+roles.map(roleLabel).join('')+'</div>'
     if(alternate)card.querySelector('.swap').onclick=()=>{
@@ -41,9 +42,13 @@ function renderEggs(terms){
     const team=assigned.get(allocationId(variants[0]))
     if(!matchesUsage(allocationStatus(team),usage))continue
     variants.sort((a,b)=>['Support','Tech','Strike'].indexOf(a.role)-['Support','Tech','Strike'].indexOf(b.role))
-    const matches=variants.filter(x=>{
-      const hay=[x.species,...x.forms].join(' ').toLowerCase()
-      return isOwned(x)&&terms.every(t=>hay.includes(t))
+    // Tracker lists the same form aliases on every stage. Prefer the actual species.
+    const owned=variants.filter(isOwned)
+    const direct=owned.filter(x=>terms.every(t=>searchText(x).includes(t)))
+    const matches=direct.length?direct:owned.filter(x=>{
+      const aliases=x.forms.filter(name=>!variants.some(v=>v.species===name))
+      const hay=[x.name,...aliases].join(' ').toLowerCase()
+      return terms.every(t=>hay.includes(t))
     })
     if(!matches.length)continue
     const saved=eggChoice.get(family)

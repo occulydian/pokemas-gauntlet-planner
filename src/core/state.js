@@ -3,11 +3,21 @@ const storageKey='pokemas-gauntlet-planner.v1'
 let savedDraft=null
 const foldedDrafts=new Set()
 let newTeams={}
-let state={roster:null,teams:[]},tab=0
+// Older rosters stored each Abra role under the corresponding Alakazam key.
+function upgradeEggOwnership(plan){
+  if(!plan.separateEggStages&&plan.eggRoster){
+    for(const key of Object.keys(plan.eggRoster)){
+      if(key.startsWith('egg-alakazam-'))plan.eggRoster[key.replace('egg-alakazam-','egg-abra-')]=true
+    }
+  }
+  plan.separateEggStages=true
+  return plan
+}
+let state={roster:null,teams:[],separateEggStages:true},tab=0
 try {
   const saved=JSON.parse(localStorage.getItem(storageKey))
   if(saved){
-    state=saved
+    state=upgradeEggOwnership(saved)
     if(state.drafts){
       // Offer pre-update drafts once without persisting them again.
       newTeams=state.drafts

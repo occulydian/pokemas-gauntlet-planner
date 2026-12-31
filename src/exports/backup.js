@@ -25,7 +25,7 @@ function writePlanCSV(plan){
   for(const key of Object.keys(plan.eggRoster||{}))add('Eggmon',byKey.get(key)?.name||key,'',{key})
   for(const card of plan.extraCards||[])add('Catalog pair',card.trainerName,card.pokemonName,card)
   add('Backup','Gauntlet Companion','',{
-    version:3,purpose:'backup',gauntletTitle:plan.gauntletTitle||'',rotation:plan.rotation,defaultTargets:plan.defaultTargets,
+    version:3,purpose:'backup',separateEggStages:true,gauntletTitle:plan.gauntletTitle||'',rotation:plan.rotation,defaultTargets:plan.defaultTargets,
     hiddenTeams:plan.hiddenTeams||[],hiddenDuos:plan.hiddenDuos||[],
     ignoreSoloInvestment:!!plan.ignoreSoloInvestment,
     collapsedLists:plan.collapsedLists||{},collapseTeams:plan.collapseTeams!==false,
@@ -139,7 +139,8 @@ function readBackupCSV(text,check){
       default:check(false)
     }
   }
-  return plan
+  plan.separateEggStages=config.separateEggStages===true
+  return upgradeEggOwnership(plan)
 }
 function teamReader(check,index,full){
   const validBoss=b=>bosses.includes(b)||b==='Unassigned'

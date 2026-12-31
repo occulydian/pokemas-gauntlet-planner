@@ -38,7 +38,8 @@ function portrait(x,level=ratingFor(x)?.level,unlocked=ratingFor(x)?.role,ex,rat
     const target=original?.replace(/_(?:[1-5]|EX)\.png$/,ex?'_EX.png':'_5.png')
     if(x.data.images.includes(target))path=target
   }
-  const src=path?.startsWith('icons/')&&!path.includes('..')?'https://pomasters.github.io/SyncPairsTracker/'+path.split('/').map(encodeURIComponent).join('/'):''
+  const local=x.species&&Object.hasOwn(eggPortraits,x.species)?eggPortraits[x.species]:''
+  const src=local||(path?.startsWith('icons/')&&!path.includes('..')?'https://pomasters.github.io/SyncPairsTracker/'+path.split('/').map(encodeURIComponent).join('/'):'')
   const html='<span class="face initials">'+label+(src?'<img loading="lazy" width="58" height="58" referrerpolicy="no-referrer" alt="" src="'+esc(src)+'">':'')+(x.species?eggStars:'')+exBadge(x,unlocked)+(x.species?'':moveBadge(level))+'</span>'
   portraitCache.set(x,{level,unlocked,ex,stars:rating?.stars,raw:rating?.raw,html})
   return html
