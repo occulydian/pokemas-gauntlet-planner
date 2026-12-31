@@ -202,7 +202,7 @@ async function showHistory(){
     mountSavedRows(results,indices,(card,index)=>{
       const t=rows[index]
       card.classList.add('myTeam','teamCard')
-      card.classList.toggle('clearedArchive',t.status===2)
+      card.classList.add(t.status===2?'clearedArchive':'plannedArchive')
       foldTeam(bind,card,t,body=>{
         bindSavedCard(body,t,null,taken,replaceHistoryTeam)
       },statusLabel(t),entry.id+':'+index)

@@ -55,11 +55,12 @@ function battle(t,i){
   const names=collapsible?esc(savedSummary(t)):''
   const drag=collapsible&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
   const used=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Completed</label>'
+  const arrow=compact&&!library?'':disclosureArrow
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
-    disclosureArrow+
+    arrow+
     '<span>'+(compact?compactTeam(t):statusLabel(t))+'</span></button>':
-    creating?'<button class="teamToggle" aria-expanded="'+!compact+'">'+disclosureArrow+'<span>'+(library?'New saved team':'New team')+'</span></button>':'<strong>Draft</strong>'
+    creating?'<button class="teamToggle" aria-expanded="'+!compact+'">'+arrow+'<span>'+(library?'New saved team':'New team')+'</span></button>':'<strong>Draft</strong>'
   if(compact){
     const row='<div class="compactRow">'+drag+heading+'</div>'
     return start+(creating?row:'<div class="collapsedTeam">'+row+used+'</div>')+'</section>'

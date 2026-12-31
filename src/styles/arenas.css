@@ -21,8 +21,8 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 
 @media(max-width:650px){#arenaView{width:100%;font-size:16px}}
 #historyTeams{display:contents}
-#historyTeams .clearedArchive .run button{background:transparent}
-#historyTeams .teamToggle>b{flex:none;font-size:13px}
+.savedCard.plannedArchive{background:var(--warning);border-color:#d5ad36}
+#historyTeams .run button,#historyTeams .links button{background:transparent}
 .laneTabs.historyTabs{grid-template-columns:repeat(auto-fit,minmax(min(30%,220px),1fr));gap:6px}
 .historyTabs button{display:flex;justify-content:center;align-items:center;gap:5px;padding:5px 2px;min-height:44px}
 .historyTabs button[aria-pressed=true]{background:#155651;color:white}

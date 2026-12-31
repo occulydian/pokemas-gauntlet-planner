@@ -87,9 +87,11 @@ def exercise(browser, route, width, directory):
             Math.round(right-label.getBoundingClientRect().right),
             Math.round(right-label.querySelector('input').getBoundingClientRect().left)]
         }""")
+    assert not toggle.locator("svg").count()
     collapsed = completed_layout()
     assert collapsed[0] == "12px"
     toggle.click()
+    assert toggle.locator("svg").is_visible()
     assert completed_layout() == collapsed, (collapsed, completed_layout())
     assert toggle.evaluate("""button=>{
       const card=button.closest('.battle')
@@ -177,10 +179,24 @@ def exercise(browser, route, width, directory):
     # History uses independent, editable snapshots even when its teams are also in the plan.
     arena_tabs=page.locator(".historyTabs button")
     assert arena_tabs.count()==3
-    arena_tabs.nth(1).click()
     history_card=page.locator("#historyTeams .savedCard")
-    assert history_card.count()==1 and "Completed" in history_card.inner_text()
+    def check_history_status(status, color):
+        assert history_card.count()==1 and status not in history_card.inner_text()
+        assert status in history_card.locator(".teamToggle").get_attribute("aria-label")
+        assert history_card.evaluate("""(card,color)=>{
+          const probe=document.createElement('span')
+          probe.style.backgroundColor='var('+color+')'
+          card.append(probe)
+          const matches=getComputedStyle(card).backgroundColor===getComputedStyle(probe).backgroundColor
+          probe.remove()
+          return matches
+        }""",color)
+    arena_tabs.first.click()
+    check_history_status("Planned","--warning")
+    arena_tabs.nth(1).click()
+    check_history_status("Completed","--used")
     history_card.locator(".teamToggle").click()
+    check_history_status("Completed","--used")
     assert history_card.locator(".applySaved").is_disabled()
     history_card.locator(".teamNotes").click()
     assert "Round trip" in page.inner_text("article .note")

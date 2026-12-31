@@ -96,9 +96,8 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
   const arenaCard=!scope
   const separateActions=arenaCard&&!personal
   card.classList.toggle('arenaCard',arenaCard)
-  const arena=document.createElement('b')
-  arena.className=scope?'':'clearArena'
-  arena.innerHTML=arenaCard?compactArena(summary):esc(summary)
+  const arena=arenaCard?'<b class="clearArena">'+compactArena(summary)+'</b>':''
+  if(scope)toggle.setAttribute('aria-label',summary+' · '+savedSummary(t))
   header.append(toggle)
   body.className='savedBody'
   card.append(header,body)
@@ -106,9 +105,8 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     const showNames=folded||separateActions
     header.className=showNames?'line':'run'
     header.replaceChildren(toggle)
-    const detail=showNames?compactTeam(t):personal?'':esc(summary)
-    toggle.innerHTML=disclosureArrow+(detail?'<span>'+detail+'</span>':'')
-    toggle.prepend(arena)
+    const detail=showNames?compactTeam(t):''
+    toggle.innerHTML=arena+disclosureArrow+(detail?'<span>'+detail+'</span>':'')
     body.replaceChildren()
     if(folded)return
     draw(body)
