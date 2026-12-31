@@ -4,6 +4,7 @@
 
 ## Working features
 
+- Mobile Teams tabs and compact clear headers use arena sprites with accessible names. Arena references, history and streak PNGs keep written names. In the pair picker, tinted rows use an outlined sprite to open a different assigned team. Draft reservations have no shortcut.
 - Roster, Eggmon and picker filters use All pairs, Available, Planned and Used. Yellow means planned and red means used. Select the arena sprite on a tinted roster card to open its team. The pair portrait and name open the profile. Generation VII icons are embedded from src/arena-icons. Eggmon roles and evolutions share the family allocation. The entire Eggmon card shows the family status color and the arena sprite opens the team. Team status is Planned or Completed.
 - Shared controls in styles/actions.css use green for primary actions, neutral controls for editing and replacement, and red for destructive actions. Spreadsheet tips are collapsed under Teams.
 - Roster profiles show investment controls directly for a local roster. The roster cannot add pairs to the plan. Eggmons groups owned species by family. The species switch sits beside the portrait. Tap an Eggmon card to reveal or hide owned roles. Cards start collapsed. Switching species keeps the current expansion state. In Edit roster → Add Eggmon, tapping a species and role saves it immediately and keeps the list open.
