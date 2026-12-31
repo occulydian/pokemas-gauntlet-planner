@@ -814,7 +814,9 @@ def exercise(browser, route, width, directory):
     assert shortcut.locator("img").get_attribute("alt")=="Entei"
     assert page.locator(".egg").evaluate("""el=>{
       const rect=q=>el.querySelector(q).getBoundingClientRect()
-      return rect('.face').right<=rect('.swap').left &&
+      const name=rect('b'),card=el.getBoundingClientRect()
+      return Math.abs(name.left+name.right-card.left-card.right)<1 &&
+        rect('.face').right<=rect('.swap').left && rect('.swap').right<=name.left &&
         rect('.swap').right<=rect('.arenaShortcut').left && el.scrollWidth<=el.clientWidth
     }""")
     shortcut.click()

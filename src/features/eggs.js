@@ -12,8 +12,8 @@ function eggCard(family,variants,selected,team){
     const roles=variants.filter(v=>v.species===x.species)
     const others=variants.filter(v=>v.species!==x.species&&isOwned(v))
     const alternate=others.find(v=>v.role===x.role)||others[0]
-    const toggle=alternate?'<button class="swap" aria-label="Switch to '+esc(alternate.species)+'">⇄ '+esc(alternate.species)+'</button>':''
-    card.innerHTML='<div class="line">'+portrait(x)+'<div class="eggSpecies"><b>'+esc(x.species)+'</b>'+toggle+'</div>'+
+    const toggle=alternate?'<button class="swap" title="Switch to '+esc(alternate.species)+'" aria-label="Switch to '+esc(alternate.species)+'">⇄<span> '+esc(alternate.species)+'</span></button>':''
+    card.innerHTML='<div class="line"><div class="eggSwitch">'+portrait(x)+toggle+'</div><b>'+esc(x.species)+'</b>'+
       (assigned?arenaShortcut(assigned,team):'')+'</div>'+
       '<div class="roles" role="group" aria-label="'+esc(x.species)+' roles">'+roles.map(roleLabel).join('')+'</div>'
     if(alternate)card.querySelector('.swap').onclick=()=>{
