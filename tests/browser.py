@@ -636,7 +636,8 @@ def exercise(browser, route, width, directory):
     assert not eggs.locator(".inspect, a").count()
     eggs.locator(".swap").click()
     assert eggs.locator("b").inner_text() == "Abra" and roles.is_visible()
-    assert eggs.locator(".eggToggle small").inner_text()=="Support"
+    assert eggs.locator(".eggToggle").inner_text()=="Abra"
+    assert roles.locator(".owned").inner_text()=="Support"
     assert eggs.locator(".face > img").evaluate("img=>img.naturalWidth===128")
     eggs.locator(".eggToggle").press("Enter")
     assert roles.is_hidden()
@@ -671,7 +672,9 @@ def exercise(browser, route, width, directory):
     for species in ["Abra","Kakuna","Igglybuff"]:
         page.fill("#search", species+" tech")
         page.wait_for_function("s=>document.querySelector('#list .egg b')?.textContent===s",arg=species)
-        assert eggs.locator(".eggToggle small").inner_text()=="Tech"
+        assert eggs.locator(".eggToggle").inner_text()==species
+        eggs.locator(".eggToggle").click()
+        assert roles.is_visible() and roles.locator(".owned").inner_text()=="Tech"
         assert eggs.locator(".face > img").evaluate("async img=>{await img.decode();const art=eggPortraits[img.closest('.egg').querySelector('b').textContent];const svg=atob(img.src.split(',')[1]);return svg.includes(art.icon)&&svg.includes(art.Tech)&&img.naturalWidth===128}")
         page.evaluate("window.testTeam=newTeam(state.rotation[0]);picker(window.testTeam,0)")
         page.select_option("#pickSource","egg")
