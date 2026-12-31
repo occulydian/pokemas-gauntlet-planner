@@ -332,7 +332,9 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .pairLine+.pairLine{margin-top:3px}
 .targetRank{display:grid;place-items:center;color:var(--muted);font-size:11px;line-height:1;width:16px;height:16px;margin-top:1px;border:1px solid currentColor;border-radius:50%}
 .targetRank.unknown{border:none;font-size:16px}
-.hiddenList .team.duo{margin:8px -7px 0;padding:5px 6px}
+/* The hidden panel adds 11px. Offset 4px of visible card padding after the negative margin. */
+.hiddenList .team.duo,.hiddenRow{margin:8px -7px 0}
+.hiddenList .team.duo,.hiddenList[data-section=duos] .hiddenRow{padding:5px 8px}
 .hiddenList .duo>.line{margin:0}
 .hiddenList .duo [data-unhide]{padding-inline:7px;font-size:13px}
 .hiddenList .duo .clearArena{max-width:32%}
@@ -406,8 +408,8 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
   background:var(--usage-tint);opacity:.28
 }
 
-.hiddenRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,144px) auto;align-items:center;gap:6px;margin-top:8px;padding:5px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-.hiddenRow b{font-size:14px;text-align:center;overflow-wrap:anywhere}
+.hiddenRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,144px) auto;align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.hiddenRow b{font-size:14px;text-align:left;overflow-wrap:anywhere}
 .hiddenRow [data-unhide]{font-size:13px;padding-inline:7px;min-height:44px}
 .hiddenPortraits{display:flex;gap:4px;min-width:0;align-items:center;justify-content:center}
 .hiddenPortraits .slot{flex:0 1 44px;min-width:0;min-height:0;aspect-ratio:1;padding:0;border:1px solid var(--line);border-radius:8px}
@@ -416,7 +418,7 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 .hiddenList .listToggle .hiddenPortraits{flex:1}
 .hiddenList .mUnit .hiddenPortraits{width:44px;flex:none}
 .moreHidden{display:block;margin:10px auto 0}
-@media(max-width:400px){.hiddenRow{grid-template-columns:minmax(0,1fr) 46% auto;margin-inline:-7px}}
+@media(max-width:400px){.hiddenRow{grid-template-columns:minmax(0,1fr) 46% auto}}
 .saveTeam:disabled,.savedActions button:disabled{opacity:.5;cursor:default}
 .nestedViews:not([hidden]){display:flex;gap:4px;margin:18px auto 12px;max-width:440px}
 .nestedViews button{flex:1;padding-inline:6px}
@@ -689,7 +691,7 @@ dialog,textarea{background:var(--surface)}
 .mUnit{border:0;color:inherit;white-space:normal;min-width:0;background:var(--soft)}
 .mPair .mUnit.teamToggle{background:var(--soft);font-size:14px}
 .mRow.folded .mPair{grid-column:1/-1;flex-direction:row;padding:0 8px 0 0}
-.mRow.folded .mUnit{text-align:left}
+.mRow.folded .mUnit{text-align:left;padding-left:18px}
 .mRow.folded .mUnit b{text-align:left}
 .mPair:has([aria-expanded=false])~.mCell{display:none}
 .clearLevel,.lowerClear{display:block}
