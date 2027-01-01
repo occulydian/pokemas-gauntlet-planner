@@ -5,7 +5,6 @@
 #sharedPanel{padding:6px 14px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 #sharedFilters:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #sharedFilters input[type=search],#sharedArena{flex:1 1 180px;font-size:16px}
-#sharedPanel .markUsed{font-size:14px}
 .foldControl.markUsed{grid-column:1/-1;justify-content:flex-start;margin:0;font-size:14px}
 .listToggle.teamToggle{width:100%;flex:none}
 .listToggle small,.mUnit small{display:block;color:var(--muted);font-weight:500}

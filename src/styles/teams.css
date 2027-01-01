@@ -4,7 +4,6 @@
   border-image:linear-gradient(var(--page) calc(100% - 1px),var(--line) calc(100% - 1px)) 0 fill / 0 / 0 100vw}
 .laneTabs button,.boss .arenaLabel{display:none}
 .streakFilters{display:contents}
-@media(max-width:900px){.streakChecks,#sharedChecks{display:contents}}
 #list .streakFilters #tools,#list .streakFilters #teamOrder{grid-column:1/-1;margin:0}
 .draftLane .teamCard{margin:0;border-radius:10px}
 .teamRows .battle{border-radius:10px}

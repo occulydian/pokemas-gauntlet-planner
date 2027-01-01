@@ -108,6 +108,17 @@ def exercise(browser, route, width, directory):
             icon.right<name.left && Math.abs(icon.top+icon.height/2-name.top-name.height/2)<1
         })""")
     check_arena_names(".boss .selectSprite")
+    def check_filter_spacing(selector,count):
+        boxes=[label.bounding_box() for label in page.locator(selector+' .markUsed:visible').all()]
+        assert len(boxes)==count
+        boxes.sort(key=lambda b:(b['y'],b['x']))
+        for a,b in zip(boxes,boxes[1:]):
+            assert a['height']==b['height']==34
+            if width<=700:
+                assert a['x']==b['x'] and b['y']-a['y']-a['height']==2
+            else:
+                assert a['y']==b['y'] and b['x']-a['x']-a['width']==14
+    check_filter_spacing('.streakChecks',3)
     def check_filter_row(selector):
         assert page.locator(selector).evaluate_all('''els=>{
           const centers=els.filter(e=>e.offsetWidth).map(e=>{
@@ -428,12 +439,7 @@ def exercise(browser, route, width, directory):
     def saved_at(index):
         columns=page.locator('#list .clearGrid > div').count()
         return page.locator('#list .clearGrid > div').nth(index%columns).locator('.myTeam').nth(index//columns)
-    expand, unplanned = page.locator("#savedUsage label").all()
-    a, b = expand.bounding_box(), unplanned.bounding_box()
-    if width < 700:
-        assert a["x"] == b["x"] and b["y"] - a["y"] - a["height"] == 2
-    else:
-        assert a["y"] == b["y"] and b["x"] - a["x"] - a["width"] == 14
+    check_filter_spacing('#savedUsage',2)
     page.check("#unplannedOnly")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.evaluate("save()")
@@ -1176,11 +1182,7 @@ def exercise(browser, route, width, directory):
     page.evaluate("""()=>{for(const boss of bosses)if(!state.rotation.includes(boss))
         soloIndex.set(boss,soloIndex.get('Terrakion'))}""")
     assert page.evaluate("Math.abs($('#heading').getBoundingClientRect().right-$('#retrieve').getBoundingClientRect().right)<2")
-    boxes=page.locator("#duoOptions input:visible")
-    assert boxes.count()==3
-    if width==375:
-        y=[box.bounding_box()["y"] for box in boxes.all()]
-        assert abs((y[2]-y[1])-(y[1]-y[0]))<1
+    check_filter_spacing('#duoOptions',3)
     page.select_option("#communityArena","Azelf")
     assert not page.is_visible("#communitySortLabel") and not page.is_visible("#includeUnverified")
     if solo.get_attribute("aria-expanded")=="false": solo.click()
@@ -1455,6 +1457,7 @@ def exercise(browser, route, width, directory):
     for view in ['#myTeams','#viewShared']:
         page.click(view)
         if view=='#myTeams': page.uncheck('#unplannedOnly')
+        else: check_filter_spacing('#sharedChecks',2)
         assert not page.get_by_text('Save from plan',exact=True).count()
         assert page.locator('.clearGrid .savedCard').count()==12
         if width>900:

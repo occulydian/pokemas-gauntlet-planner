@@ -77,11 +77,9 @@
   .streakFilters #tools{flex:1 1 172px;min-width:0}
   #tools:has(#libraryFilters) #search{flex:1 1 260px}
   .streakFilters #teamOrder:not([hidden]){display:contents}
-  .streakChecks{display:flex;gap:14px;align-items:center;font-size:14px}
-  #tools #savedUsage:not([hidden]){flex:0 0 auto}
+  :is(#teamOrder .streakChecks,#tools #savedUsage,#sharedFilters #sharedChecks):not([hidden]){flex:0 0 auto}
   .streakFilters :is(select,#search,#reverseTeams),#tools:has(#libraryFilters) :is(#libraryFilters,#search){height:44px}
   #sharedFilters:not([hidden]){align-items:center;gap:14px}
-  #sharedChecks{display:flex;align-items:center;gap:14px}
   #sharedFilters #sharedSearch{flex-basis:260px}
   #sharedFilters #sharedArena{flex:0 0 auto}
   #sharedFilters .foldControl{order:1}
