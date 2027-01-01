@@ -6,7 +6,7 @@
 
 - Desktop Streak defaults to Current rotation. Select an arena beside the status filter to spread its teams across three independent columns in row order while keeping all arena headers and draft editors visible. Mobile uses the arena tabs.
 
-- Single-arena Solos shows the portrait on the left, investment, level and links stacked on the right, and notes in the upper right below the pair name. Independent desktop columns expand separately. Single arenas show two cards across above 900px, three from 1080px and four from 1280px. Multi-arena comparisons show two across above 900px and three from 1320px. Solos shows one selected arena or up to three arenas in the current rotation. Desktop Duos uses the single-arena Solos column counts and wraps its checkboxes together below the filters when needed. Duos retains All arenas.
+- Single-arena Solos shows the portrait on the left, investment, level and links stacked on the right, and notes in the upper right below the pair name. Independent desktop columns expand separately. Single arenas show two cards across above 900px, three from 1080px and four from 1280px. Multi-arena comparisons show two across above 900px and three from 1320px. Solos shows one selected arena or up to three arenas in the current rotation. Desktop My Teams, View Shared and Duos use the single-arena Solos column counts and independent columns. Duos wraps its checkboxes together below the filters when needed. Duos retains All arenas.
 
 - Manual Drive sync is configured for Google OAuth test users. See [owner setup](ARCHITECTURE.md#optional-google-drive-sync). Archived History remains device-local.
 
@@ -38,7 +38,7 @@
 - Edit roster manages local sync pair investments and Eggmon roles. Start empty, keep the current catalog, or import from Sync Pairs Tracker. Team edits update ownership and investment only when “Also update my roster” is selected. Reimports replace the selected roster after confirmation. Export backup CSV backs up both rosters. Share streak (.xlsx) shares battles and their notes without the rosters.
 
 - Manual planning across up to three arenas, target order, swaps, custom sorting, ownership and allocation filters, completion tracking, notes, links and optional Commander.
-- Independent My Teams builder, Save from plan, shared XLSX preview, streak history, recovery, CSV backup and transparent streak PNG export with up to three arenas per page, including arenas outside the rotation.
+- Independent My Teams builder, saving directly from Streak cards, shared XLSX preview, streak history, recovery, CSV backup and transparent streak PNG export with up to three arenas per page, including arenas outside the rotation.
 - Tracker sync pairs and Eggmon imports, catalog fallback, arena reference and gauge viewer. The Companion intentionally leaves collection management to Tracker.
 - Community Solos and Duos support filtering, hiding, planning and saving. The source investment stays in Notes while portraits follow the roster. Autos shares the compact team layout with Duos and has its own Expand all preference, arena and consistency filters.
 - Submission and report forms place required-field guidance below inputs. Auto battle sits below Video. Manual sharing is duo-only. Autos allow one to three pairs and require a consistency rating. No rating is preselected. The Autos list can filter by rating.

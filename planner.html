@@ -466,7 +466,6 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 .duoDetails:empty{display:none}
 .team .line .listToggle{flex:1;overflow-wrap:anywhere}
 .team .listToggle small{font-size:12px}
-.sourceEntry{border:2px solid var(--muted);border-radius:10px;padding:0 8px;margin:6px 0}
 .savedCard p{font-size:14px;margin:0}
 .savedCard .savedLinks,.savedCard .savedActions{margin:0}
 .team.savedCard:not(.folded){padding:0 10px;gap:0}
@@ -492,7 +491,7 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 .savedCard .note{margin:6px 0}
 .savedLinks,.savedActions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .savedActions button{padding:10px}
-#savedSearch,.saveSource{width:100%;margin:6px 0}
+#savedSearch{width:100%;margin:6px 0}
 #savedChoices{display:grid;gap:12px;margin-top:12px}
 @media(max-width:650px){
  nav button{max-width:23%;line-height:1.2;padding:10px 1px;min-height:54px}
@@ -505,13 +504,6 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
  .teamCard .run{gap:0}
  .run .saveTeam{font-size:12px}
 }
-.sourceArena h3{background:#155651;color:white;padding:8px 12px;border-radius:8px;margin:14px 0 4px}
-.sourceTeam{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px 3px}
-.sourceTeam .slot{--portrait-size:min(60px,90%);min-width:0;padding:4px 0;min-height:0;background:transparent}
-.sourceTeam .face{width:var(--portrait-size)}
-/* The straight portrait frame spans 107 of the 128 artwork pixels. */
-.sourceTeam .vacant{width:calc(var(--portrait-size) * 107 / 128);aspect-ratio:1;border-radius:6px}
-.sourceTeam .badge{top:0;left:0;z-index:1}
 #libraryFilters,#loadFilters{max-width:100%;min-height:42px}
 #loadFilters{width:100%;margin-left:0}
 @media(max-width:500px){#tools #libraryFilters,#loadFilters{width:100%;flex-basis:100%;font-size:16px}}
@@ -687,8 +679,6 @@ dialog,textarea{background:var(--surface)}
 .fileActions button{flex:1 1 145px;min-height:44px;margin:0}
 @media(max-width:420px){#filesDialog{padding:16px}}
 @media(max-height:600px){#filesDialog h3{margin-top:10px;padding-top:10px}}
-#sourceFilter{width:100%;margin-left:0}
-.saveSource{margin-top:0;min-height:44px}
 .dragTeam{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;
   position:absolute;left:0;top:50%;transform:translateY(-50%);display:grid;place-items:center;
   width:var(--grip-width);height:44px;padding:0;border:0;background:transparent;color:inherit;z-index:1}
@@ -797,8 +787,8 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .soloActions .soloNotes svg{position:static}
 .soloActions .clearActions{grid-column:1/-1}
 .soloActions .clearActions button{min-height:40px;padding:6px 10px;font-size:13px}
-.duoGrid{grid-column:1/-1}
-@media(max-width:900px){.duoGrid>div{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}}
+.clearGrid{grid-column:1/-1}
+@media(max-width:900px){.clearGrid>div{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}}
 /* Keep action colors independent of the containing card or dialog. */
 :root{--action:#176249;--action-hover:#104d39;--control-height:44px}
 button:is(.primary,.positive),.teamActions button.positive{
@@ -865,8 +855,8 @@ button.planAction:disabled{color:var(--muted);cursor:default}
   #list.pairGrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
   #list.teamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   /* Each card keeps its own arena labels when neighboring pairs are folded. */
-  :is(.matrix,.duoGrid){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;align-items:start}
-  :is(.matrix,.duoGrid)>div{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+  :is(.matrix,.clearGrid){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;align-items:start}
+  :is(.matrix,.clearGrid)>div{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
   .matrix .mRow{margin:0}
   .matrix .mCell{padding:4px 7px 8px}
   .matrix .mPair+.mCell{border-left:0}
@@ -899,6 +889,7 @@ button.planAction:disabled{color:var(--muted);cursor:default}
   #communityFilters.duoFilters:not([hidden]){display:contents}
   #communityFilters.duoFilters #duoOptions{flex:0 0 auto;flex-wrap:nowrap}
 }
+@media(min-width:901px){#libraryMode{max-width:none;padding-inline:4px}}
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
@@ -2393,7 +2384,7 @@ function syncCards(container,items,bind,empty=''){
 // Keep sort order across the screen, with independent stacks below each card.
 const clearRows=new WeakMap()
 function arrangeClears(matrix){
-  const single=matrix.matches('.singleSolos,.duoGrid')
+  const single=matrix.matches('.singleSolos,.clearGrid')
   const count=singleLane.matches?1:single?(innerWidth>=1280?4:innerWidth>=1080?3:2):innerWidth>=1320?3:2
   if(matrix.dataset.columns===String(count))return
   const rows=clearRows.get(matrix)||Array.from(matrix.children)
@@ -2406,8 +2397,21 @@ function arrangeClears(matrix){
   focused?.focus({preventScroll:true})
 }
 window.addEventListener('resize',()=>{
-  if(tab===6||tab===7)document.querySelectorAll('#list .matrix,#list .duoGrid').forEach(arrangeClears)
+  if(tab===4||tab===6||tab===7)document.querySelectorAll('#list .matrix,#list .clearGrid').forEach(arrangeClears)
 })
+
+function createClearGrid(list){
+  const grid=document.createElement('div')
+  grid.className='clearGrid'
+  list.append(grid)
+  const cards=[]
+  clearRows.set(grid,cards)
+  arrangeClears(grid)
+  return card=>{
+    grid.children[cards.length%grid.children.length].append(card)
+    cards.push(card)
+  }
+}
 // Retain history navigation as a fallback when device storage is unavailable.
 function rememberView(){
   schedulePosition()
@@ -2953,10 +2957,6 @@ function saveToLibrary(t,existing=false,source="editor"){
     const hiddenTeams=(state.hiddenTeams||[]).filter(key=>key!==id)
     if(!commitPlan({library,hiddenTeams}))return false
     if(source==="draft")savedDraft={...newTeam(copy.boss),members:{},status:1}
-    if(source==="plan"){
-      displaySaved($('#list'),$('#search'))
-      return true
-    }
     modal.close()
     render()
     return true
@@ -3061,13 +3061,6 @@ async function loadTeam(t,into){
   focusBoss(copy.boss)
   modal.close()
   save();switchTab(3)
-}
-function portraitSlots(t){
-  return t.targets.map((rank,j)=>{
-    const key=t.keys[j],x=byKey.get(key),m=t.members[key]
-    return '<span class="slot"><span class="badge">'+rank+'</span>'+
-      (x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'<span class="vacant"></span>')+'</span>'
-  }).join('')
 }
 function portraitBox(rank,label,content,slot,remove='',usage,key){
   const text=esc(label+(usage?' · Already '+usage.toLowerCase():''))
@@ -3330,6 +3323,7 @@ function mountSavedRows(container,rows,draw,depth=0,stops=null){
   if(root)stopPairPicker()
   else if(!stops)stopRoster?.()
   if(!rows.length)return
+  const appendCard=container===$('#list')?createClearGrid(container):null
   const more=document.createElement('button')
   more.className='moreTeams'
   more.textContent='Show more teams'
@@ -3350,7 +3344,8 @@ function mountSavedRows(container,rows,draw,depth=0,stops=null){
       const card=document.createElement('section')
       card.className='team savedCard'
       draw(card,team)
-      batch.append(card)
+      if(appendCard)appendCard(card)
+      else batch.append(card)
       offset++
     }
     more.before(batch)
@@ -3393,7 +3388,7 @@ function displaySaved(container,search,into){
   const controls=into?container:$('#savedUsage')
   const depth=controls.querySelector('.foldControl')?.dataset.filter===filter?
     container.querySelectorAll('.savedCard').length:0
-  container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>No saved teams yet. Choose Save from plan or create a team here.</p>')
+  container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>No saved teams yet. Create a team here or save one from Streak.</p>')
   const matchingIds=[...hidden.ids].filter(id=>{
     if(hiddenTeams.has(id))return !!hiddenTeams.get(id)
     const [boss,keys]=JSON.parse(id)
@@ -3560,48 +3555,9 @@ function savedTeams(){
   $('#myTeams').setAttribute('aria-pressed',String(!viewingShared))
   $('#viewShared').setAttribute('aria-pressed',String(viewingShared))
   if(viewingShared)return showShared()
-  $('#heading').innerHTML='<h2>Saved Teams</h2><button id="chooseBattle">Save from plan</button>'
+  $('#heading').innerHTML='<h2>Saved Teams</h2>'
   if(new Set(state.library.map(teamIdentity)).size<state.library.length){
     $('#heading').insertAdjacentHTML('beforeend','<small>Older duplicate teams found. Both versions will be included in the CSV.</small>')
-  }
-  $('#chooseBattle').onclick=()=>{
-    const rows=state.teams.filter(t=>t.keys.some(Boolean))
-    const groups=new Map()
-    rows.forEach((t,i)=>{
-      if(!groups.has(t.boss))groups.set(t.boss,[])
-      groups.get(t.boss).push('<div class="sourceEntry" data-index="'+i+'"></div>')
-    })
-    const sections=Array.from(groups,([boss,buttons])=>
-      '<section class="sourceArena"><h3>'+arenaName(boss)+'</h3>'+buttons.join('')+'</section>')
-    const select='<select id="sourceFilter" aria-label="Filter plan by arena"><option value="">All arenas</option>'+options([...groups.keys()])+'</select>'
-    openEditor('<h2>Save from plan</h2><div class="pickerBody">'+(sections.length?select+sections.join(''):'<p>Add pairs to a team first.</p>')+'</div>')
-    if(sections.length)$('#sourceFilter').onchange=e=>{
-      for(const section of document.querySelectorAll('.sourceArena'))
-        section.hidden=!!e.target.value&&section.querySelector('h3').textContent!==e.target.value
-    }
-    if(sections.length){
-      const bind=foldControls($('.pickerBody'),'source')
-      document.querySelectorAll('.sourceEntry').forEach(card=>{
-        const t=rows[card.dataset.index]
-        const toggle=document.createElement('button')
-        toggle.className='teamToggle listToggle'
-        toggle.setAttribute('aria-label',savedSummary(t))
-        const action=document.createElement('button')
-        action.className='saveSource'
-        action.textContent='Save team'
-        action.onclick=async()=>{
-          action.disabled=true
-          if(await saveToLibrary(t,false,"plan"))action.textContent='Saved'
-          else action.disabled=false
-        }
-        card.append(toggle,action)
-        bind(card,savedId(t),toggle,folded=>{
-          toggle.innerHTML=folded?'<span>'+compactTeam(t)+'</span>':
-            disclosureArrow+'<span class="sourceTeam">'+portraitSlots(t)+'</span>'
-          action.hidden=folded
-        })
-      })
-    }
   }
   savedDraft??={...newTeam(bosses.includes(state.rotation[active])?state.rotation[active]:state.rotation.find(b=>bosses.includes(b))||bosses[0]),members:{},status:1}
   applyTargetOrder(savedDraft)
@@ -5009,18 +4965,11 @@ function showCommunity(keep=0){
     return card
   }
   if(!matches.length)return
-  const grid=document.createElement('div')
-  grid.className='duoGrid'
-  list.append(grid)
-  const cards=[]
-  clearRows.set(grid,cards)
-  arrangeClears(grid)
+  const appendCard=createClearGrid(list)
   function more(){
     $('#moreClears')?.remove()
     for(const group of matches.slice(shown,Math.max(shown+24,keep))){
-      const card=duoCard(group)
-      cards.push(card)
-      grid.children[shown%grid.children.length].append(card)
+      appendCard(duoCard(group))
       shown++
     }
     if(shown<matches.length){
