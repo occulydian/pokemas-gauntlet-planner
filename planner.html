@@ -839,6 +839,20 @@ button.planAction:enabled:hover{text-decoration:underline;background:transparent
 button.planAction:disabled{color:var(--muted);cursor:default}
 .gSetup,.gBattle{display:contents}
 @media(min-width:901px){
+  /* Equal side columns keep the name centered independently of the icon and count. */
+  .boss .selectSprite,.historyTabs button{
+    display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;text-align:center
+  }
+  .boss .selectSprite{width:100%;min-height:36px;font-size:18px}
+  .laneTabs .arenaSprite{justify-self:end}
+  .boss .selectSprite b,.historyTabs button span{grid-column:2}
+  .historyTabs button small{justify-self:start}
+  .boss .selectSprite::after{
+    content:"";grid-column:3;justify-self:end;width:7px;height:7px;margin-right:4px;
+    border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)
+  }
+  .boss select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+  .boss:focus-within{outline:2px solid var(--link);outline-offset:2px}
   #list{--team-slot:clamp(80px,8vw,120px);--profile-size:clamp(58px,5vw,72px)}
   #list.pairGrid :is(.card:has(>.face),.rosterProfile){
     grid-template-columns:var(--profile-size) minmax(0,1fr);gap:10px
@@ -5612,7 +5626,7 @@ function teams(){
   const board=$('#list')
   if(!board.firstElementChild?.classList.contains('laneTabs')){
     board.innerHTML='<div class="laneTabs">'+state.rotation.map((boss,lane)=>
-      '<div class="boss"><span class="selectSprite"></span><button></button><span class="arenaLabel" aria-hidden="true"></span>'+
+      '<div class="boss"><span class="selectSprite" aria-hidden="true"></span><button></button><span class="arenaLabel" aria-hidden="true"></span>'+
       '<select aria-label="Change arena '+(lane+1)+'">'+options(['Unassigned',...bosses],boss)+'</select></div>'
     ).join('')+'</div>'+
       '<div class="draftLane"></div>'.repeat(3)+
@@ -5656,7 +5670,7 @@ function teams(){
       b.innerHTML=compactArena(boss)
       header.querySelector('.arenaLabel').innerHTML=compactArena(boss)
       arena.title=boss
-      header.querySelector('.selectSprite').innerHTML=arenaSprite(boss)
+      header.querySelector('.selectSprite').innerHTML=arenaSprite(boss)+'<b>'+esc(boss)+'</b>'
     }
     if(singleLane.matches&&i!==active){
       editor.replaceChildren()
