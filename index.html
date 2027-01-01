@@ -561,7 +561,7 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 .gMeter{background:var(--inset);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:18px;margin-top:18px;font-size:14px}
 #gAmount{display:block;font-size:48px;line-height:1.3;color:var(--text)}
 #gProgress{display:flex;gap:4px;height:44px;padding:10px 0;cursor:ew-resize;touch-action:none;user-select:none;position:relative}
-#gProgress:focus-visible{outline:2px solid var(--swap-active);outline-offset:3px}
+#gProgress:focus-visible{outline:2px solid var(--link);outline-offset:3px}
 #gProgress::after{content:"";position:absolute;top:6px;bottom:6px;left:var(--position);transform:translateX(-50%);width:5px;border-radius:4px;background:white;box-shadow:0 0 3px #103735}
 #gProgress span{flex:1;background:#244d59;border:1px solid #60909b;border-radius:5px;overflow:hidden}
 #gProgress span::before{content:"";display:block;height:100%;background:linear-gradient(#b5ecff,#65caff);transform-origin:left;transform:scaleX(var(--fill,0))}
@@ -570,7 +570,7 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 .gActions button{padding:12px 4px}
 .gActions button:disabled{opacity:.5;cursor:default}
 #gProgress .cost{background:repeating-linear-gradient(135deg,#426981 0 5px,#365772 5px 10px);border-color:#b5ecff}
-#gMove{color:var(--swap-active);font-size:17px}
+#gMove{font-size:17px}
 #gLast{color:var(--muted);margin-top:6px}
 #gauge label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:600}
 #gArena{font-size:17px;font-weight:700;flex:1;max-width:260px}
@@ -579,7 +579,6 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #gSides,.gRanks{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
 #gauge [data-rank]{padding:8px 4px;min-height:40px}
 #gSides .line{flex-wrap:wrap;gap:4px 10px}
-#gauge input[type=checkbox]{accent-color:var(--swap-active);width:20px;height:20px;margin:0}
 #gStatus{flex-shrink:0;padding-inline:10px;font-weight:650}
 #gToggles{display:flex;flex-wrap:wrap;gap:0 20px;margin:10px 0}
 #gToggles label{cursor:pointer}
@@ -623,7 +622,7 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 @media(max-width:420px){.quickLink a,.quickLink button{font-size:11px}}
 
 .themeControl{display:flex;align-items:center;gap:8px;margin:14px 0}
-.themeControl input{cursor:pointer;width:20px;height:20px;margin:0;accent-color:#168471}
+.themeControl input,#gauge input[type=checkbox]{cursor:pointer;width:20px;height:20px;margin:0;accent-color:#168471}
 dialog,textarea{background:var(--surface)}
 .pairSort:not([hidden]){display:flex;align-items:center;gap:6px}
 .pairSort select{margin:0;flex:1;padding-inline:9px}
