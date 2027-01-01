@@ -74,7 +74,7 @@
 
 @media(min-width:901px){
   .streakFilters{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
-  .streakFilters #tools{flex:1 1 248px;min-width:0}
+  .streakFilters #tools{flex:1 1 172px;min-width:0}
   #tools:has(#libraryFilters) #search{flex:1 1 260px}
   .streakFilters #teamOrder:not([hidden]){display:contents}
   .streakChecks{display:flex;gap:14px;align-items:center;font-size:14px}
