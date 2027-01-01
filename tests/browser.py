@@ -1209,6 +1209,11 @@ def exercise(browser, route, width, directory):
     def check_move_order(wide):
         order=page.locator("#gOrder").bounding_box()
         controls=page.locator("#gControls").bounding_box()
+        half=page.locator("#gHalf").bounding_box()
+        skip=page.locator("#gSkip").bounding_box()
+        countdown=page.locator("#gCount").bounding_box()
+        assert abs(half["y"]-skip["y"])<1 and half["x"]<skip["x"]
+        assert countdown["y"]>=skip["y"]+skip["height"]
         if wide:
             setup=page.locator(".gSetup").bounding_box()
             assert abs(order["x"]-setup["x"])<1 and order["x"]+order["width"]<=controls["x"]
@@ -1261,8 +1266,21 @@ def exercise(browser, route, width, directory):
     assert "Brutal Swing" in page.inner_text("#gMove")
     page.uncheck("#gAuto")
     page.select_option("#gArena",label="Uxie")
-    page.click("#gAdd")
-    page.click("#gAdd")
+    assert page.locator("#gAdd, #gSpend").count()==0
+    slider=page.locator("#gProgress")
+    slider.scroll_into_view_if_needed()
+    box=slider.bounding_box()
+    x,y=box["x"]+box["width"]/2,box["y"]+box["height"]/2
+    if width<600:
+        page.touchscreen.tap(x,y)
+    else:
+        page.mouse.move(box["x"]+10,y)
+        page.mouse.down()
+        page.mouse.move(x,y)
+        page.mouse.up()
+    assert page.inner_text("#gAmount")=="3.00"
+    slider.press("ArrowRight")
+    assert page.inner_text("#gAmount")=="3.05"
     page.select_option("#gCount","0")
     page.select_option("#gCount","1")
     page.click("#gQueue")
