@@ -356,8 +356,7 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
 .compactRow{display:flex;align-items:center;gap:6px}
 /* Keep Completed centered on the final slot even when the portraits are folded. */
-.teamCard.battle{--end-track:max(92px,var(--team-slot,80px));padding-inline:6px}
-.battle:has(>.dragTeam){padding-left:24px}
+.teamCard.battle{--end-track:max(92px,var(--team-slot,80px));--grip-width:24px;padding-inline:var(--grip-width)}
 .battle.teamCard>.slots,.battle.teamCard>.links{
   grid-template-columns:repeat(2,minmax(0,var(--end-track))) var(--end-track);
   justify-content:space-between;max-width:none
@@ -692,7 +691,7 @@ dialog,textarea{background:var(--surface)}
 .saveSource{margin-top:0;min-height:44px}
 .dragTeam{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;
   position:absolute;left:0;top:50%;transform:translateY(-50%);display:grid;place-items:center;
-  width:24px;height:44px;padding:0;border:0;background:transparent;color:inherit;z-index:1}
+  width:var(--grip-width);height:44px;padding:0;border:0;background:transparent;color:inherit;z-index:1}
 .dragging{opacity:.45}
 .battle{position:relative}
 .dropLine{position:absolute;left:0;right:0;pointer-events:none;height:4px;background:var(--link);border-radius:3px;z-index:1}
