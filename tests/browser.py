@@ -1575,9 +1575,21 @@ def exercise(browser, route, width, directory):
         field=page.locator(f'.battle[data-row="{row}"] .finishOrder')
         field.fill(str(n))
         field.press("Enter")
+    card=page.locator('.battle[data-row="3"]')
+    if card.locator('.teamToggle').get_attribute('aria-expanded')=='true':
+        card.locator('.teamToggle').click()
+    assert card.locator('.collapsedTeam .finishOrder').is_visible()
     change_finish(3,1)
     assert page.evaluate('state.teams.map(t=>t.finishOrder)')==[2,None,3,1,None]
     page.locator('.battle[data-row="3"] .teamToggle').click()
+    assert card.evaluate("""card=>{
+        const box=selector=>card.querySelector(selector).getBoundingClientRect()
+        const arrow=box('.run .teamToggle svg'), number=box('.run .finishOrder')
+        const inset=arrow.left-card.getBoundingClientRect().left
+        return inset>0 && inset<16 && number.left>arrow.right && number.left-arrow.right<40 &&
+          Math.abs((number.top+number.bottom-arrow.top-arrow.bottom)/2)<2 &&
+          number.right<=box('.saveTeam').left && box('.edit').right<=card.getBoundingClientRect().right
+    }""")
     change_finish(3,3)
     change_finish(2,4)
     assert page.evaluate('state.teams.map(t=>t.finishOrder)')==[1,None,4,2,None]

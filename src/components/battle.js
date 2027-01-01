@@ -55,19 +55,20 @@ function battle(t,i){
   const names=collapsible?esc(savedSummary(t)):''
   const drag=collapsible&&!(state.completionOrder&&t.status===2)&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="currentColor"><circle cx="3" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="3" cy="10" r="1.8"/><circle cx="9" cy="10" r="1.8"/><circle cx="3" cy="17" r="1.8"/><circle cx="9" cy="17" r="1.8"/></svg></button>':''
   const completed=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Completed</label>'
-  const used=state.completionOrder&&t.status===2&&!creating?
-    '<div class="finishControl">'+completed+'<label>#<input class="finishOrder" inputmode="numeric" enterkeyhint="done" aria-label="Clear number for '+names+'" value="'+(t.finishOrder||'')+'"></label></div>':completed
+  const number=state.completionOrder&&t.status===2&&collapsible?
+    '<label class="clearNumber">#<input class="finishOrder" inputmode="numeric" enterkeyhint="done" aria-label="Clear number for '+names+'" value="'+(t.finishOrder||'')+'"></label>':''
+  const used=compact&&number?'<div class="finishControl">'+completed+number+'</div>':completed
   const arrow=compact?'':disclosureArrow
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
     arrow+
-    '<span>'+(compact?compactTeam(t):statusLabel(t))+'</span></button>':
+    (number&&!compact?'':'<span>'+(compact?compactTeam(t):statusLabel(t))+'</span>')+'</button>':
     creating?'<button class="teamToggle" aria-expanded="'+!compact+'">'+arrow+'<span>'+(library?'New saved team':'New team')+'</span></button>':'<strong>Draft</strong>'
   if(compact){
     const row='<div class="compactRow">'+heading+'</div>'
     return start+drag+(creating?row:'<div class="collapsedTeam">'+row+used+'</div>')+'</section>'
   }
-  return start+drag+'<div class="run">'+heading+
+  return start+drag+'<div class="run">'+heading+number+
     (creating?'':'<button class="saveTeam" '+(populated?'':'disabled')+'>Save team</button>')+
     teamNoteButton(t)+
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit team '+names)+'">'+
