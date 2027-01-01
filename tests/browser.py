@@ -1094,7 +1094,7 @@ def exercise(browser, route, width, directory):
     page.select_option("#communityArena","Azelf")
     assert not page.is_visible("#communitySortLabel") and not page.is_visible("#includeUnverified")
     if solo.get_attribute("aria-expanded")=="false": solo.click()
-    assert solo.locator('.soloRating').is_visible()
+    assert page.locator('.matrix .soloActions .soloRating').first.is_visible()
     assert page.evaluate("""()=>{
         const edges=id=>[...document.querySelectorAll(id+' button')].filter(b=>b.offsetWidth).map(b=>b.getBoundingClientRect())
         const a=edges('#subtabs'), b=edges('#communityTabs')
@@ -1244,7 +1244,7 @@ def exercise(browser, route, width, directory):
                     assert row.locator('.mCell:visible').count()==3
                     assert row.locator('.mCell b').first.inner_text()=='3/5 EX R'
                 else:
-                    assert row.locator('.soloRating').inner_text()=='3/5 EX R · Lv. 150'
+                    assert row.locator('.soloActions .soloRating').inner_text()=='3/5 EX R · Lv. 150'
                     assert row.locator('.soloActions').is_visible()
                 assert page.evaluate("soloRequirement('3 EX + EX Role').role===1 && soloInvestmentLabel('3 EX')==='3 EX'")
                 assert page.evaluate("""()=>document.documentElement.scrollWidth<=innerWidth &&

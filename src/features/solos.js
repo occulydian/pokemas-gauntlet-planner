@@ -367,7 +367,7 @@ function showSolos(){
     if(!rows.size)return missing
     return '<div class="matrix'+(single?' singleSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+groups.length+'">'+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
-        '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"'+(single?' data-card="'+cards.length+'"':'')+'></button>'+
+        '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"></button>'+
         (concealed?'<button data-unhide="'+skipIndex.get(pair.key)+'" aria-label="Unhide '+esc(pair.name)+'">Unhide</button>':
           '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button>')+'</div>'+
         groups.map(({boss})=>{
@@ -385,7 +385,7 @@ function showSolos(){
             '<button class="addSolo" data-card="'+(cards.length-1)+'" '+
             (blocked?'disabled>'+blocked:'aria-label="Add to plan · '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button>':''
           const saveButton='<button class="saveSolo" aria-haspopup="dialog" data-card="'+(cards.length-1)+'" aria-label="Save '+esc(pair.name)+' · '+esc(boss)+'">Save</button>'
-          if(single)return '<div class="soloActions">'+(clear.grid||clear.video?clearLinksHTML(clear):'')+
+          if(single)return '<div class="soloActions">'+clearInfo(clear,true)+(clear.grid||clear.video?clearLinksHTML(clear):'')+
             notes+'<div class="clearActions">'+saveButton+add+'</div></div>'
           return '<div class="mCell">'+notes+clearInfo(clear)+'<div class="clearActions">'+add+saveButton+'</div></div>'
         }).join('')+'</div>').join('')+'</div>'+missing
@@ -404,12 +404,8 @@ function showSolos(){
       const pair=byKey.get(button.dataset.pair)
       const arena=button.closest('.matrix').dataset.arena
       bind(button.closest('.mRow'),(root===board?'':'hidden:')+arena+'|'+pair.key,button,folded=>{
-        if(arena&&!folded){
-          button.innerHTML=portrait(pair)+'<span><b>'+esc(pair.name)+'</b>'+clearInfo(cards[button.dataset.card].clear,true)+'</span>'
-          return
-        }
         button.innerHTML=folded&&root!==board?hiddenPortraits([pair.key],taken):
-          (folded?'':disclosureArrow+portrait(pair))+'<b>'+esc(pair.name)+'</b>'
+          (folded?'':(arena?'':disclosureArrow)+portrait(pair))+'<b>'+esc(pair.name)+'</b>'
       })
     })
     root.querySelectorAll('.skipSolo').forEach(button=>button.onclick=()=>{
