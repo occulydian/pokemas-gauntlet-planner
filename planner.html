@@ -844,6 +844,10 @@ button.planAction:enabled:hover{text-decoration:underline;background:transparent
 button.planAction:disabled{color:var(--muted);cursor:default}
 .gSetup,.gBattle{display:contents}
 @media(min-width:901px){
+  .streakSummary{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;margin:14px 0}
+  .streakSummary .arenaHeading{text-align:center;margin:0}
+  .streakSummary .clearCounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));text-align:center;margin:8px 0 0}
+  .streakSummary .assignmentCounts{max-width:none;margin:0;table-layout:fixed}
   /* Equal side columns keep the name centered independently of the icon and count. */
   .boss .selectSprite,.historyTabs button{
     display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;text-align:center
@@ -1221,9 +1225,9 @@ function dashboard(){
     save()
   }
   details.innerHTML=
-    '<h3 class="arenaHeading">Completed / Total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
+    '<div class="streakSummary"><div><h3 class="arenaHeading">Completed / Total</h3><div class="clearCounts">'+counts.join(' ')+'</div></div>'+
     '<table class="assignmentCounts" aria-label="Team assignments"><thead><tr><th></th><th scope="col">Available</th><th scope="col">Assigned</th></tr></thead><tbody>'+
-    assignmentRow('Sync pairs',catalog.pairs)+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table>'+
+    assignmentRow('Sync pairs',catalog.pairs)+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table></div>'+
     (state.roster&&!state.planAll?'':'<small>Sync pairs at base investment</small>')+
     (missing.length?'<details class="missing"><summary>'+missing.length+' unavailable in Streak or Saved Teams</summary>'+esc(missing.map(k=>byKey.get(k)?.name||k).join(', '))+'</details>':'')
 }
@@ -1254,7 +1258,7 @@ function recoveryControls(){
       '<details><summary>Export</summary><div><button id="shareStreak">Share streak (.xlsx)</button><button id="streakPNG">Streak PNG</button></div></details>'+
       '<details><summary>Restore</summary><div><button class="positive" id="importStreak">Replace active streak (.xlsx)</button>'+restoreControls+'</div></details><button class="destructive" id="resetGauntlet">Reset streak</button>'
   $('#runDetails').insertAdjacentHTML('beforeend',actions+
-    '</div><small>Choose Add team to keep a draft before leaving Teams.</small>'+
+    '</div><small>Choose Add team to keep a draft before leaving Streak.</small>'+
     '<details class="streakHelp"><summary>Spreadsheet and backup tips</summary>'+
     '<p>Share streak (.xlsx) exports teams, links and notes. For a full backup, use Menu → Import / Export.</p>'+
     '<p>Keep sheet tabs and headers. Put pair names and investments on separate lines. Copy the formatting of a completed or planned team to change its status. The first filled pair determines the status.</p></details>')
@@ -5626,7 +5630,7 @@ function teams(){
   $('#runDetails').append(streakName)
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
-  if(!$('#teamCount'))$('#heading').innerHTML='<h2>Teams</h2><small id="teamCount"></small>'
+  if(!$('#teamCount'))$('#heading').innerHTML='<h2>Streak</h2><small id="teamCount"></small>'
   titleInput.value=state.gauntletTitle||''
   archiveButton.disabled=writingStreak||!state.teams.some(t=>t.keys.some(Boolean))
   $('#teamCount').textContent=done+' completed · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total'
