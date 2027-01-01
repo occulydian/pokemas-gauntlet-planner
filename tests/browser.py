@@ -1590,6 +1590,10 @@ def exercise(browser, route, width, directory):
           Math.abs((number.top+number.bottom-arrow.top-arrow.bottom)/2)<2 &&
           number.right<=box('.saveTeam').left && box('.edit').right<=card.getBoundingClientRect().right
     }""")
+    assert card.locator('.finishOrder').get_attribute('maxlength')=='4'
+    change_finish(3,9999)
+    change_finish(2,9999)
+    assert page.evaluate('state.teams.map(t=>t.finishOrder)')==[1,None,2,9999,None]
     change_finish(3,3)
     change_finish(2,4)
     assert page.evaluate('state.teams.map(t=>t.finishOrder)')==[1,None,4,2,None]

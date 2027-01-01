@@ -403,12 +403,23 @@ function bindTeam(el,t,creating){
       }
       order.onchange=()=>{
         const n=Number(order.value)
-        if(!/^\d+$/.test(order.value)||!Number.isSafeInteger(n)||n<1||n>999999){
+        if(!/^\d{1,4}$/.test(order.value)||n<1){
           order.value=t.finishOrder||''
-          notify('Enter a clear number from 1 to 999999.')
+          notify('Enter a clear number from 1 to 9999.')
           return
         }
         if(n===t.finishOrder){order.value=n;return}
+        // A forward move must leave space for any clears it displaces.
+        if(n>t.finishOrder){
+          const slots=finishSlots(t)
+          let free=n
+          while(slots.has(free))free++
+          if(free>9999){
+            order.value=t.finishOrder
+            notify('That would push another clear past 9999.')
+            return
+          }
+        }
         setFinishOrder(t,n)
         save()
         teams()

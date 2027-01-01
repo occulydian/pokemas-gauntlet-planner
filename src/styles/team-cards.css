@@ -117,9 +117,8 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 .finishControl{display:grid;justify-items:center;padding:3px 0 6px}
 .teamCard .finishControl .markUsed{min-height:32px}
 .clearNumber{display:flex;align-items:center;gap:4px;font-weight:650;font-size:13px}
-.finishOrder{width:72px;text-align:center;padding:4px;font-size:16px;font-variant-numeric:tabular-nums}
+.finishOrder{width:56px;text-align:center;padding:4px 2px;font-size:16px;font-variant-numeric:tabular-nums}
 
 .battle>.run{margin-inline:-18px;padding-inline:4px}
 .battle>.run:has(.clearNumber) .teamToggle{flex:0 0 32px;margin-left:-8px;padding-left:8px}
 .run .clearNumber{margin-right:auto}
-.run .finishOrder{width:56px}
