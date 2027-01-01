@@ -171,7 +171,9 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .laneTabs::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
   border-image:linear-gradient(var(--page) calc(100% - 1px),var(--line) calc(100% - 1px)) 0 fill / 0 / 0 100vw}
 .laneTabs button,.boss .arenaLabel{display:none}
-#list>#tools,#list>#teamOrder{grid-column:1/-1;margin:0}
+.streakFilters{display:contents}
+@media(max-width:900px){.streakChecks,#sharedChecks{display:contents}}
+#list .streakFilters #tools,#list .streakFilters #teamOrder{grid-column:1/-1;margin:0}
 .draftLane .teamCard{margin:0;border-radius:10px}
 .teamRows .battle{border-radius:10px}
 .boss,.run,.links,.legend,.others{display:flex;align-items:center;gap:8px}
@@ -914,6 +916,20 @@ button.planAction:disabled{color:var(--muted);cursor:default}
   #communityFilters.duoFilters #duoOptions{flex:0 0 auto;flex-wrap:nowrap}
 }
 @media(min-width:901px){#libraryMode{max-width:none;padding-inline:4px}}
+
+@media(min-width:901px){
+  .streakFilters{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  .streakFilters #tools,#tools:has(#libraryFilters) #search{flex:1 1 260px}
+  .streakFilters #teamOrder:not([hidden]){display:contents}
+  .streakChecks{display:flex;gap:14px;align-items:center;font-size:14px}
+  #tools #savedUsage:not([hidden]){flex:0 0 auto}
+  .streakFilters :is(select,#search,#reverseTeams),#tools:has(#libraryFilters) :is(#libraryFilters,#search){height:44px}
+  #sharedFilters:not([hidden]){align-items:center;gap:14px}
+  #sharedChecks{display:flex;align-items:center;gap:14px}
+  #sharedFilters #sharedSearch{flex-basis:260px}
+  #sharedFilters #sharedArena{flex:0 0 auto}
+  #sharedFilters .foldControl{order:1}
+}
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
@@ -943,7 +959,7 @@ button.planAction:disabled{color:var(--muted);cursor:default}
 <div id="sharedFilters" hidden>
 <input id="sharedSearch" type="search" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search shared trainers or Pokémon">
 <select id="sharedArena" aria-label="Filter shared battles by arena"></select>
-<label class="markUsed"><input type="checkbox" id="sharedDone">Completed only</label>
+<div id="sharedChecks"><label class="markUsed"><input type="checkbox" id="sharedDone">Completed only</label></div>
 </div></section>
 <div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><div id="duoOptions"><label class="markUsed"><input type="checkbox" id="showHiddenDuos"> Show unavailable clears</label><div class="unverifiedOption"><label class="markUsed"><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label><button type="button" class="linkInfo" aria-label="About unverified clears" popovertarget="unverifiedHelp"><span aria-hidden="true">i</span></button><div id="unverifiedHelp" popover>Unverified — This submission is awaiting moderator approval. Its grid and video links have not been reviewed. Open at your own risk.</div></div></div></div><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section>
@@ -955,8 +971,10 @@ button.planAction:disabled{color:var(--muted);cursor:default}
     <select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
     <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
   </div>
-  <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed teams to bottom</label>
-  <label class="markUsed"><input type="checkbox" id="expandTeams"> Expand all</label>
+  <div class="streakChecks">
+    <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed teams to bottom</label>
+    <label class="markUsed"><input type="checkbox" id="expandTeams"> Expand all</label>
+  </div>
 </div>
 <div id="list"></div>
 <template id="creditText">
@@ -2407,6 +2425,7 @@ function syncCards(container,items,bind,empty=''){
 }
 
 // Keep sort order across the screen, with independent stacks below each card.
+const singleLane=matchMedia('(max-width:900px)')
 const clearRows=new WeakMap()
 function arrangeClears(matrix){
   const single=matrix.matches('.singleSolos,.clearGrid')
@@ -3504,6 +3523,13 @@ function resetSharedFilters(){
   $('#sharedDone').checked=false
   $('#sharedArena').innerHTML='<option value="">All arenas</option>'+options([...new Set(sharedRows.map(t=>t.boss))].sort())
 }
+function positionSharedToggle(){
+  const toggle=$('.foldControl:has([data-list="shared"])')
+  if(toggle)(singleLane.matches?$('#list'):$('#sharedChecks')).prepend(toggle)
+}
+singleLane.addEventListener('change',()=>{
+  if(tab===4&&viewingShared)positionSharedToggle()
+})
 function showShared(){
   const loaded=sharedRows.length>0
   $('#sharedClear').hidden=$('#sharedFilters').hidden=!loaded
@@ -3523,7 +3549,9 @@ function showShared(){
   $('#heading').innerHTML='<h2>Shared Teams</h2><small role="status">'+(loaded?rows.length+' of '+sharedRows.length+' teams':'Read only')+'</small>'
   const list=$('#list')
   list.innerHTML=rows.length?'':(loaded?'<p>No matching teams.</p>':'')
+  $('#sharedFilters .foldControl')?.remove()
   const bind=foldControls(list,'shared')
+  positionSharedToggle()
   const taken=assignments()
   mountSavedRows(list,rows,(card,t)=>{
     foldTeam(bind,card,t,body=>{
@@ -5570,7 +5598,6 @@ function exchangePairs(team,from,other,dest){
   if(!team.keys.some(Boolean))team.status=1
   for(const row of new Set([team,other]))if(state.teams.includes(row))compactTargets(row)
 }
-const singleLane=matchMedia('(max-width:900px)')
 singleLane.addEventListener('change',()=>{if(tab===3)teams()})
 let swapping=null
 function startSwap(card,t,source){
@@ -5692,13 +5719,14 @@ function teams(){
       '<select aria-label="Change arena '+(lane+1)+'">'+options(['Unassigned',...bosses],boss)+'</select></div>'
     ).join('')+'</div>'+
       '<div class="draftLane"></div>'.repeat(3)+
+      '<div class="streakFilters"></div>'+
       '<div class="lane"><div class="teamRows"></div></div>'.repeat(3)+
       '<div class="others"></div>'+
       '<div class="legend">'+
       '<p>Select a portrait to edit</p></div>'
   }
   const tools=$('#tools')
-  if(tools.parentElement!==board)board.querySelector('.lane').before(tools,$('#teamOrder'))
+  if(!board.contains(tools))board.querySelector('.streakFilters').append(tools,$('#teamOrder'))
   const others=board.querySelector('.others')
   others.style.display=hidden.length?'':'none'
   others.innerHTML=hidden.length?'Other saved teams · '+hidden.map(b=>'<button>'+arenaName(b)+'</button>').join(' '):''
