@@ -40,7 +40,7 @@ function syncCards(container,items,bind,empty=''){
 // Keep sort order across the screen, with independent stacks below each card.
 const clearRows=new WeakMap()
 function arrangeClears(matrix){
-  const single=matrix.matches('.singleSolos,.duoGrid')
+  const single=matrix.matches('.singleSolos,.clearGrid')
   const count=singleLane.matches?1:single?(innerWidth>=1280?4:innerWidth>=1080?3:2):innerWidth>=1320?3:2
   if(matrix.dataset.columns===String(count))return
   const rows=clearRows.get(matrix)||Array.from(matrix.children)
@@ -53,5 +53,18 @@ function arrangeClears(matrix){
   focused?.focus({preventScroll:true})
 }
 window.addEventListener('resize',()=>{
-  if(tab===6||tab===7)document.querySelectorAll('#list .matrix,#list .duoGrid').forEach(arrangeClears)
+  if(tab===4||tab===6||tab===7)document.querySelectorAll('#list .matrix,#list .clearGrid').forEach(arrangeClears)
 })
+
+function createClearGrid(list){
+  const grid=document.createElement('div')
+  grid.className='clearGrid'
+  list.append(grid)
+  const cards=[]
+  clearRows.set(grid,cards)
+  arrangeClears(grid)
+  return card=>{
+    grid.children[cards.length%grid.children.length].append(card)
+    cards.push(card)
+  }
+}

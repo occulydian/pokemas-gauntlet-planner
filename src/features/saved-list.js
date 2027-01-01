@@ -4,6 +4,7 @@ function mountSavedRows(container,rows,draw,depth=0,stops=null){
   if(root)stopPairPicker()
   else if(!stops)stopRoster?.()
   if(!rows.length)return
+  const appendCard=container===$('#list')?createClearGrid(container):null
   const more=document.createElement('button')
   more.className='moreTeams'
   more.textContent='Show more teams'
@@ -24,7 +25,8 @@ function mountSavedRows(container,rows,draw,depth=0,stops=null){
       const card=document.createElement('section')
       card.className='team savedCard'
       draw(card,team)
-      batch.append(card)
+      if(appendCard)appendCard(card)
+      else batch.append(card)
       offset++
     }
     more.before(batch)
@@ -67,7 +69,7 @@ function displaySaved(container,search,into){
   const controls=into?container:$('#savedUsage')
   const depth=controls.querySelector('.foldControl')?.dataset.filter===filter?
     container.querySelectorAll('.savedCard').length:0
-  container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>No saved teams yet. Choose Save from plan or create a team here.</p>')
+  container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>No saved teams yet. Create a team here or save one from Streak.</p>')
   const matchingIds=[...hidden.ids].filter(id=>{
     if(hiddenTeams.has(id))return !!hiddenTeams.get(id)
     const [boss,keys]=JSON.parse(id)

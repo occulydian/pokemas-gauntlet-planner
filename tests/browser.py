@@ -381,6 +381,10 @@ def exercise(browser, route, width, directory):
       return document.querySelectorAll('#list .myTeam').length
     }""")
     assert 0 < initial < 120
+    assert not page.locator('#chooseBattle').count()
+    def saved_at(index):
+        columns=page.locator('#list .clearGrid > div').count()
+        return page.locator('#list .clearGrid > div').nth(index%columns).locator('.myTeam').nth(index//columns)
     expand, unplanned = page.locator("#savedUsage label").all()
     a, b = expand.bounding_box(), unplanned.bounding_box()
     if width < 700:
@@ -433,11 +437,11 @@ def exercise(browser, route, width, directory):
     assert not page.locator(".hiddenPortraits :is(.moveBadge,.exBadge)").count()
     page.click(".hiddenList .moreHidden")
     page.wait_for_selector("[data-unhide='51']")
-    cards.nth(25).locator(".clearArena").click()
-    anchor = cards.nth(24)
+    saved_at(25).locator(".clearArena").click()
+    anchor = saved_at(24)
     anchor.evaluate("el=>el.scrollIntoView({block:'center'})")
     top = anchor.bounding_box()["y"]
-    cards.nth(25).locator(".hideSaved").click()
+    saved_at(25).locator(".hideSaved").click()
     page.wait_for_selector("[data-unhide='52']")
     assert abs(anchor.bounding_box()["y"] - top) < 2
     restore = page.locator("[data-unhide='52']")
@@ -460,8 +464,8 @@ def exercise(browser, route, width, directory):
     page.click("#list .hiddenList summary")
     if cards.count() <= 25:
         page.locator("#list .moreTeams").scroll_into_view_if_needed()
-    cards.nth(25).locator(".clearArena").click()
-    later = cards.nth(25)
+    saved_at(25).locator(".clearArena").click()
+    later = saved_at(25)
     later.locator(".clearArena").click()
     later.evaluate("el=>el.scrollIntoView({block:'center'})")
     saved_y = page.evaluate("scrollY")
@@ -483,14 +487,14 @@ def exercise(browser, route, width, directory):
     assert page.evaluate("state.library[25].note") == "Edited later team"
     assert abs(page.evaluate("scrollY") - saved_y) < 2
     # Hiding with a closed panel must also keep the loaded part of the list in place.
-    cards.nth(26).locator(".clearArena").click()
-    cards.nth(26).evaluate("el=>el.scrollIntoView({block:'center'})")
+    saved_at(26).locator(".clearArena").click()
+    saved_at(26).evaluate("el=>el.scrollIntoView({block:'center'})")
     before_hide = page.evaluate("scrollY")
-    cards.nth(26).locator(".hideSaved").click()
+    saved_at(26).locator(".hideSaved").click()
     assert abs(page.evaluate("scrollY") - before_hide) < 2
     assert page.evaluate("state.hiddenTeams.length") == 1
     # The delete confirmation is separate from the editor dialog.
-    victim = cards.nth(27)
+    victim = saved_at(27)
     victim.locator(".clearArena").click()
     victim.evaluate("el=>el.scrollIntoView({block:'center'})")
     delete_y = page.evaluate("scrollY")
@@ -934,8 +938,8 @@ def exercise(browser, route, width, directory):
       switchTab(4)
     }""")
     query=page.evaluate("state.library[5].title")
-    cards.nth(5).locator(".clearArena").click()
-    cards.nth(5).locator(".hideSaved").click()
+    saved_at(5).locator(".clearArena").click()
+    saved_at(5).locator(".hideSaved").click()
     page.fill("#search",query)
     page.wait_for_function("document.querySelectorAll('#list .myTeam').length<10")
     if not page.locator(".hiddenList[open]").count():
@@ -1328,8 +1332,8 @@ def exercise(browser, route, width, directory):
         page.click('#moreClears')
         for viewport, columns in [(901,2),(1080,3),(1280,4),(1600,4)]:
             page.set_viewport_size({"width":viewport,"height":790})
-            page.wait_for_function("n=>document.querySelector('.duoGrid').children.length===n",arg=columns)
-            assert page.locator('.duoGrid .duo').count()==28
+            page.wait_for_function("n=>document.querySelector('.clearGrid').children.length===n",arg=columns)
+            assert page.locator('.clearGrid .duo').count()==28
             assert page.evaluate("""()=>{
               const mid=el=>el.getBoundingClientRect().top+el.offsetHeight/2
               const checks=[...document.querySelectorAll('#duoOptions input')]
@@ -1338,7 +1342,7 @@ def exercise(browser, route, width, directory):
                 filters.every(el=>Math.abs(mid(el)-mid(filters[0]))<1) &&
                 (innerWidth<=1080?mid(checks[0])>mid(filters[0]):Math.abs(mid(checks[0])-mid(filters[0]))<1)
             }""")
-            assert page.locator('.duoGrid').evaluate("""grid=>{
+            assert page.locator('.clearGrid').evaluate("""grid=>{
               const top=i=>grid.children[i].children[1].getBoundingClientRect().top-grid.getBoundingClientRect().top
               const a=top(0), b=top(1), toggle=grid.querySelector('.listToggle')
               toggle.click()
@@ -1346,6 +1350,37 @@ def exercise(browser, route, width, directory):
               toggle.click()
               return ok
             }""")
+    page.evaluate("""()=>{
+      state.library=catalog.pairs.slice(0,12).map(pair=>({
+        ...newTeam('Tornadus'),keys:[pair.key,null,null],members:{},title:pair.name,status:1
+      }))
+      state.hiddenTeams=[]
+      sharedRows=state.library.slice()
+      resetSharedFilters()
+      switchTab(4)
+    }""")
+    for view in ['#myTeams','#viewShared']:
+        page.click(view)
+        if view=='#myTeams': page.uncheck('#unplannedOnly')
+        assert not page.get_by_text('Save from plan',exact=True).count()
+        assert page.locator('.clearGrid .savedCard').count()==12
+        if width>900:
+            assert page.evaluate("""()=>{
+              const box=id=>document.querySelector(id).getBoundingClientRect()
+              return Math.abs(box('#myTeams').left-box('#subtabs button').left)<1 &&
+                Math.abs(box('#viewShared').right-box('#subtabs button:last-child').right)<1
+            }""")
+            for viewport, count in [(901,2),(1100,3),(1280,4)]:
+                page.set_viewport_size({"width":viewport,"height":790})
+                page.wait_for_function("n=>document.querySelector('.clearGrid').children.length===n",arg=count)
+                assert page.locator('.clearGrid').evaluate("""grid=>{
+                  const top=i=>grid.children[i].children[1].getBoundingClientRect().top-grid.getBoundingClientRect().top
+                  const a=top(0), b=top(1), toggle=grid.querySelector('.listToggle')
+                  toggle.click()
+                  const ok=top(0)!==a && top(1)===b && grid.scrollWidth<=grid.clientWidth+1
+                  toggle.click()
+                  return ok
+                }""")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

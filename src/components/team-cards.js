@@ -1,10 +1,3 @@
-function portraitSlots(t){
-  return t.targets.map((rank,j)=>{
-    const key=t.keys[j],x=byKey.get(key),m=t.members[key]
-    return '<span class="slot"><span class="badge">'+rank+'</span>'+
-      (x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'<span class="vacant"></span>')+'</span>'
-  }).join('')
-}
 function portraitBox(rank,label,content,slot,remove='',usage,key){
   const text=esc(label+(usage?' · Already '+usage.toLowerCase():''))
   const tint=usage?' data-usage="'+usage+'"':''

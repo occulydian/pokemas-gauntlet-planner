@@ -26,7 +26,6 @@
 .duoDetails:empty{display:none}
 .team .line .listToggle{flex:1;overflow-wrap:anywhere}
 .team .listToggle small{font-size:12px}
-.sourceEntry{border:2px solid var(--muted);border-radius:10px;padding:0 8px;margin:6px 0}
 .savedCard p{font-size:14px;margin:0}
 .savedCard .savedLinks,.savedCard .savedActions{margin:0}
 .team.savedCard:not(.folded){padding:0 10px;gap:0}
@@ -52,7 +51,7 @@
 .savedCard .note{margin:6px 0}
 .savedLinks,.savedActions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .savedActions button{padding:10px}
-#savedSearch,.saveSource{width:100%;margin:6px 0}
+#savedSearch{width:100%;margin:6px 0}
 #savedChoices{display:grid;gap:12px;margin-top:12px}
 @media(max-width:650px){
  nav button{max-width:23%;line-height:1.2;padding:10px 1px;min-height:54px}
@@ -65,13 +64,6 @@
  .teamCard .run{gap:0}
  .run .saveTeam{font-size:12px}
 }
-.sourceArena h3{background:#155651;color:white;padding:8px 12px;border-radius:8px;margin:14px 0 4px}
-.sourceTeam{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px 3px}
-.sourceTeam .slot{--portrait-size:min(60px,90%);min-width:0;padding:4px 0;min-height:0;background:transparent}
-.sourceTeam .face{width:var(--portrait-size)}
-/* The straight portrait frame spans 107 of the 128 artwork pixels. */
-.sourceTeam .vacant{width:calc(var(--portrait-size) * 107 / 128);aspect-ratio:1;border-radius:6px}
-.sourceTeam .badge{top:0;left:0;z-index:1}
 #libraryFilters,#loadFilters{max-width:100%;min-height:42px}
 #loadFilters{width:100%;margin-left:0}
 @media(max-width:500px){#tools #libraryFilters,#loadFilters{width:100%;flex-basis:100%;font-size:16px}}

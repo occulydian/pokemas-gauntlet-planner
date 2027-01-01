@@ -93,5 +93,5 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .soloActions .soloNotes svg{position:static}
 .soloActions .clearActions{grid-column:1/-1}
 .soloActions .clearActions button{min-height:40px;padding:6px 10px;font-size:13px}
-.duoGrid{grid-column:1/-1}
-@media(max-width:900px){.duoGrid>div{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}}
+.clearGrid{grid-column:1/-1}
+@media(max-width:900px){.clearGrid>div{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}}

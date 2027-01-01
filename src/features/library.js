@@ -72,10 +72,6 @@ function saveToLibrary(t,existing=false,source="editor"){
     const hiddenTeams=(state.hiddenTeams||[]).filter(key=>key!==id)
     if(!commitPlan({library,hiddenTeams}))return false
     if(source==="draft")savedDraft={...newTeam(copy.boss),members:{},status:1}
-    if(source==="plan"){
-      displaySaved($('#list'),$('#search'))
-      return true
-    }
     modal.close()
     render()
     return true
