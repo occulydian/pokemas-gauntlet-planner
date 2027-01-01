@@ -11,10 +11,11 @@ function settings(){
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<p id="settingsMessage" role="status"></p>'+
-    '<p><a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>'+
     '<section id="driveSync"></section>'+
     '<h3>Tracker Catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
-    '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Use Edit roster for individual changes or import a Sync Pairs Tracker export.</p>')
+    '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Use Edit roster for individual changes or import a Sync Pairs Tracker export.</p>'+
+    '<p><button class="destructive" id="forget">Clear local data</button></p>')
+  $('#forget').onclick=clearLocalData
   driveSettings()
   const playerName=$('#playerName'),info=$('#nameInfo'),hint=info.textContent
   playerName.value=state.playerName||''

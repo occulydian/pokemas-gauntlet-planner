@@ -45,6 +45,8 @@ def exercise(browser, width):
     page.goto(url)
     page.evaluate("settings()")
     status = page.locator("#driveStatus")
+    assert page.locator('#driveSync p:has(a[href="privacy.html"]) + #driveActions button').inner_text() == "Connect Google Drive"
+    assert page.locator("article > p:last-child #forget").count() == 1
     def click(label):
         page.get_by_role("button", name=label, exact=True).click()
     page.evaluate("state.commanderKey=catalog.pairs[0].key")

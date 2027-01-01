@@ -40,7 +40,9 @@ function driveSettings(){
   const panel=$('#driveSync')
   panel.innerHTML='<h3>Cloud sync</h3><p>Optional · Sync both rosters, active streak, Saved Teams and settings (including your name) with Google Drive. History, shared teams and drafts stay on this device.</p>'+
     '<p>Only this app’s private Drive folder is accessible. Nothing is sent to community spreadsheets. Sync manually before switching devices.</p>'+
-    '<p role="status" id="driveStatus"></p><div class="fileActions" id="driveActions"></div>'
+    '<p role="status" id="driveStatus"></p>'+
+    '<p><a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>'+
+    '<div class="fileActions" id="driveActions"></div>'
   const status=$('#driveStatus'),actions=$('#driveActions')
   if(!driveClientId){
     status.textContent='Google Drive sync is unavailable on this installation.'

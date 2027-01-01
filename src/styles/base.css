@@ -20,7 +20,7 @@ small{font-size:12px;color:var(--muted);font-weight:650}
 h1,h2,h3,p{margin:5px 0}h1{font-size:clamp(26px,4vw,43px);letter-spacing:-1.6px;line-height:1.22}
 #hero p{color:#d3eeea;font-size:14px}
 nav{border-bottom:1px solid var(--line);gap:25px}
-nav button,#forget{border:none;background:none;border-radius:0;padding:16px 2px;color:var(--muted)}
+nav button{border:none;background:none;border-radius:0;padding:16px 2px;color:var(--muted)}
 nav [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px #008875}
 #tools.sectionSearch{margin:0 0 14px}
 #tools{margin-top:24px;flex-wrap:wrap}#search{flex:1;min-width:180px}
@@ -37,8 +37,7 @@ nav [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px #008875}
 #notice:empty{display:none}
 #notice>div{display:flex;align-items:center;gap:8px;padding:12px;background:var(--warning);border-radius:10px;overflow-wrap:anywhere}
 #notice button{flex:none;margin:-8px -8px -8px auto;width:44px;height:44px;padding:0;background:transparent;border:0;font-size:22px}
-footer{margin:40px 0;padding:18px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
-#forget,a{color:var(--link);text-decoration:underline}
+a{color:var(--link);text-decoration:underline}
 html:has(dialog[open],#mainMenu[open]){overflow:hidden;overscroll-behavior:none}
 /* Stop edge bounce and scroll chaining without blocking long lists. */
 dialog,.menuPanel,.pickerBody,[popover],#notice{overscroll-behavior:none}
@@ -74,7 +73,7 @@ summary{font-weight:700;cursor:pointer}
 li{margin:6px 0}ul{padding-left:19px}
 article p{white-space:pre-line}
 .team select{width:100%}
-button.destructive,#forget.destructive{color:var(--danger);border-color:var(--danger)}
+button.destructive{color:var(--danger);border-color:var(--danger)}
 button.destructive:hover{background:color-mix(in srgb,var(--danger) 10%,var(--surface))}
 #confirmation.deleting #acceptAction{background:#bd323b;border-color:#bd323b;color:white}
 #confirmation.deleting #acceptAction:hover{background:#991c2c;border-color:#991c2c}

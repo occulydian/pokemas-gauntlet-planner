@@ -36,11 +36,12 @@ function ask(message,label,reset=false){
     $('#question').scrollTop=0
   })
 }
-$('#forget').onclick=async()=>{
+async function clearLocalData(){
   if(await ask('Clear the saved roster, active teams, Saved Teams, shared teams and gauntlet history on this browser?','Clear data')){
-    try{await archiveStore('clear')}catch{notify('Could not clear gauntlet history. Other data was kept.');return}
+    try{await archiveStore('clear')}catch{storageWarning('Could not clear gauntlet history. Other data was kept.');return}
     driveSession=null
     localStorage.removeItem(driveStamp)
+    modal.close()
     for(const kind of ['undo','backup'])localStorage.removeItem(recoveryKey(kind))
     listOverrides.clear()
     rememberStreak(null)
