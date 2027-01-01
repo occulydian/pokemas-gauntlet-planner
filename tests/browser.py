@@ -113,6 +113,14 @@ def exercise(browser, route, width, directory):
         }''')
     if width>900:
         check_filter_row('.streakFilters :is(input,select,button)')
+        page.set_viewport_size({"width":901,"height":790})
+        check_filter_row('.streakFilters :is(input[type=search],select,button)')
+        assert page.evaluate('''()=>{
+            const box=id=>document.querySelector(id).getBoundingClientRect()
+            return box('#completedLast').top>=box('#search').bottom &&
+                box('#completedLast').top===box('#expandTeams').top
+        }''')
+        page.set_viewport_size({"width":width,"height":790})
     assert page.is_visible("#streakArena") == (width>900)
     if width>900:
         assert page.input_value("#streakArena")==""

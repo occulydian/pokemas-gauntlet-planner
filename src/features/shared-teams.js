@@ -23,7 +23,7 @@ function resetSharedFilters(){
 }
 function positionSharedToggle(){
   const toggle=$('.foldControl:has([data-list="shared"])')
-  if(toggle)(singleLane.matches?$('#list'):$('#sharedFilters')).prepend(toggle)
+  if(toggle)(singleLane.matches?$('#list'):$('#sharedChecks')).prepend(toggle)
 }
 singleLane.addEventListener('change',()=>{
   if(tab===4&&viewingShared)positionSharedToggle()

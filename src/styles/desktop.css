@@ -73,27 +73,15 @@
 @media(min-width:901px){#libraryMode{max-width:none;padding-inline:4px}}
 
 @media(min-width:901px){
-  .streakFilters{grid-column:1/-1;display:flex;align-items:center;gap:12px}
-  .streakFilters #tools{flex:1;min-width:0}
-  .streakFilters #search{min-width:0}
-  .streakFilters #teamOrder:not([hidden]),#tools:has(#libraryFilters){flex-wrap:nowrap}
-  .streakFilters .markUsed{font-size:14px}
+  .streakFilters{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  .streakFilters #tools,#tools:has(#libraryFilters) #search{flex:1 1 260px}
+  .streakFilters #teamOrder:not([hidden]){display:contents}
+  .streakChecks{display:flex;gap:14px;align-items:center;font-size:14px}
   #tools #savedUsage:not([hidden]){flex:0 0 auto}
-}
-@media(min-width:901px) and (max-width:1099px){
-  .streakFilters,.streakFilters #teamOrder:not([hidden]){gap:8px}
-  .streakFilters .markUsed,.streakFilters select{font-size:13px}
-  .streakFilters select{padding-inline:3px}
-}
-.completedOrderShort{display:none}
-@media(min-width:901px) and (max-width:1199px){
-  .completedOrderShort{display:inline}
-  .completedOrderFull{display:none}
-  .streakFilters #tools.sectionSearch #search{font-size:14px;padding-inline:8px}
-}
-@media(min-width:901px){
   .streakFilters :is(select,#search,#reverseTeams),#tools:has(#libraryFilters) :is(#libraryFilters,#search){height:44px}
-  #sharedFilters:not([hidden]){flex-wrap:nowrap;align-items:center;gap:14px}
+  #sharedFilters:not([hidden]){align-items:center;gap:14px}
+  #sharedChecks{display:flex;align-items:center;gap:14px}
+  #sharedFilters #sharedSearch{flex-basis:260px}
   #sharedFilters #sharedArena{flex:0 0 auto}
   #sharedFilters .foldControl{order:1}
 }
