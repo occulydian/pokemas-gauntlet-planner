@@ -922,7 +922,8 @@ button.planAction:disabled{color:var(--muted);cursor:default}
 
 @media(min-width:901px){
   .streakFilters{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
-  .streakFilters #tools,#tools:has(#libraryFilters) #search{flex:1 1 260px}
+  .streakFilters #tools{flex:1 1 248px;min-width:0}
+  #tools:has(#libraryFilters) #search{flex:1 1 260px}
   .streakFilters #teamOrder:not([hidden]){display:contents}
   .streakChecks{display:flex;gap:14px;align-items:center;font-size:14px}
   #tools #savedUsage:not([hidden]){flex:0 0 auto}
@@ -976,6 +977,7 @@ button.planAction:disabled{color:var(--muted);cursor:default}
   </div>
   <div class="streakChecks">
     <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed teams to bottom</label>
+    <label class="markUsed" title="Sort completed teams by finish order within each arena"><input type="checkbox" id="completionOrder"> Completion order</label>
     <label class="markUsed"><input type="checkbox" id="expandTeams"> Expand all</label>
   </div>
 </div>
@@ -2993,6 +2995,7 @@ function saveToLibrary(t,existing=false,source="editor"){
   teamEditor(t,existing,existing?copy=>replaceSavedTeam(t,copy):commit)
   async function commit(copy){
     delete copy.customRank
+    delete copy.finishOrder
     copy.title=existing?title:title.slice(0,120)
     copy.status=1
     compactTargets(copy)
@@ -3092,6 +3095,7 @@ async function loadTeam(t,into){
   const copy=structuredClone(t)
   compactTargets(copy)
   delete copy.title
+  delete copy.finishOrder
   if(into?.customRank!=null)copy.customRank=into.customRank
   copy.status=1
   if(into&&newTeams[into.boss]===into){
@@ -3669,6 +3673,7 @@ function setup(){
   state.rotation??=Array(3).fill('Unassigned')
   for(const t of state.teams){
     t.status=t.status===2&&t.keys.some(Boolean)?2:1
+    if(t.status!==2)delete t.finishOrder
     t.members??={}
   }
   for(const t of [...state.teams,...state.library,...Object.values(newTeams)]){
@@ -3805,7 +3810,7 @@ function battle(t,i){
   const attrs=creating?'aria-label="New team for '+esc(t.boss)+'"':'data-row="'+i+'"'
   const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
   const names=collapsible?esc(savedSummary(t)):''
-  const drag=collapsible&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="currentColor"><circle cx="3" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="3" cy="10" r="1.8"/><circle cx="9" cy="10" r="1.8"/><circle cx="3" cy="17" r="1.8"/><circle cx="9" cy="17" r="1.8"/></svg></button>':''
+  const drag=collapsible&&!(state.completionOrder&&t.status===2)&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="currentColor"><circle cx="3" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="3" cy="10" r="1.8"/><circle cx="9" cy="10" r="1.8"/><circle cx="3" cy="17" r="1.8"/><circle cx="9" cy="17" r="1.8"/></svg></button>':''
   const used=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Completed</label>'
   const arrow=compact?'':disclosureArrow
   const heading=collapsible?
@@ -5479,6 +5484,16 @@ function compareTeams(a,b){
   if(state.teamSort==='size'&&a.size!==b.size)return direction*(a.size-b.size)
   return direction*(a.i-b.i)
 }
+function orderArenaTeams(entries){
+  entries.sort(compareTeams)
+  if(!state.completionOrder)return
+  // Only reorder completed slots. Older clears without a recorded order stay together.
+  const finished=entries.filter(row=>row.t.status===2)
+  const direction=state.reverseTeams?-1:1
+  finished.sort((a,b)=>direction*((a.t.finishOrder||0)-(b.t.finishOrder||0)))
+  let next=0
+  entries.forEach((row,i)=>{if(row.t.status===2)entries[i]=finished[next++]})
+}
 function bindDrag(handle,card){
   const team=node=>state.teams[Number(node.dataset.row)]
   function orderedCards(){
@@ -5505,7 +5520,14 @@ function bindDrag(handle,card){
     let next=0
     const lane=ordered.map(node=>!state.completedLast||team(node).status===team(card).status?nodes[next++]:node)
     if(state.reverseTeams)lane.reverse()
-    lane.forEach((node,i)=>team(node).customRank=i)
+    // When completed teams are locked to finish order, retain their custom slots.
+    if(state.completionOrder){
+      state.teams.filter(t=>t.boss===team(card).boss)
+        .sort((a,b)=>(a.customRank??Infinity)-(b.customRank??Infinity))
+        .forEach((t,i)=>t.customRank=i)
+    }
+    const ranks=state.completionOrder?ordered.map(node=>team(node).customRank).sort((a,b)=>a-b):null
+    lane.forEach((node,i)=>team(node).customRank=ranks?ranks[i]:i)
     save();teams()
     const moved=document.querySelector('.battle[data-row="'+card.dataset.row+'"] .dragTeam')
     moved?.focus({preventScroll:true})
@@ -5709,6 +5731,11 @@ function teams(){
     teamExceptions=new WeakSet()
     updateOrder()
   }
+  $('#completionOrder').checked=!!state.completionOrder
+  $('#completionOrder').onchange=e=>{
+    state.completionOrder=e.target.checked
+    updateOrder()
+  }
   $('#completedLast').checked=!!state.completedLast
   $('#completedLast').onchange=e=>{
     state.completedLast=e.target.checked
@@ -5772,7 +5799,7 @@ function teams(){
       if(size)entries.push({t,i:index,size})
       else notes.push({t,i:index})
     })
-    entries.sort(compareTeams)
+    orderArenaTeams(entries)
     const items=notes.concat(entries).filter(({t})=>!results||results.has(t)).map(({t,i})=>({key:t,html:battle(t,i)}))
     if(focused)items.forEach((item,index)=>columns[index%columns.length].push(item))
     else columns[i]=items
@@ -5790,7 +5817,13 @@ function bindTeam(el,t,creating){
     const handle=el.querySelector('.dragTeam')
     if(handle)bindDrag(handle,el)
     if(swapping?.t===t)el.querySelector('.swapPair[data-slot="'+swapping.from+'"]')?.setAttribute('aria-pressed','true')
-    if(!creating)el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
+    if(!creating)el.querySelector('.markUsed input').onchange=e=>{
+      t.status=e.target.checked?2:1
+      if(e.target.checked)t.finishOrder=1+state.teams.reduce((max,row)=>Math.max(max,row.finishOrder||0),0)
+      else delete t.finishOrder
+      save()
+      teams()
+    }
     const toggle=el.querySelector('.teamToggle')
     if(toggle)toggle.onclick=()=>{
       if(creating){
@@ -6722,7 +6755,7 @@ function planCSV(plan){
     hiddenTeams:plan.hiddenTeams||[],hiddenDuos:plan.hiddenDuos||[],
     planAll:!!plan.planAll,ignoreSoloInvestment:!!plan.ignoreSoloInvestment,
     collapsedLists:plan.collapsedLists||{},collapseTeams:plan.collapseTeams!==false,
-    teamSort:plan.teamSort||'added',reverseTeams:!!plan.reverseTeams,completedLast:!!plan.completedLast,skippedSolos:plan.skippedSolos||[],
+    teamSort:plan.teamSort||'added',reverseTeams:!!plan.reverseTeams,completedLast:!!plan.completedLast,completionOrder:!!plan.completionOrder,skippedSolos:plan.skippedSolos||[],
     roster:plan.roster!=null,eggRoster:plan.eggRoster!=null,records:rows.length-1
   })
   const quote=value=>'"'+String(value).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
@@ -6790,7 +6823,7 @@ function readBackupCSV(text,check){
             keys.every(k=>typeof k==='string'&&k)&&id===hiddenId(arena,keys))
         }
       }
-      plan.preferences={teamSort,reverseTeams,completedLast,skippedSolos,hiddenTeams,hiddenDuos}
+      plan.preferences={completionOrder:config.completionOrder===true,teamSort,reverseTeams,completedLast,skippedSolos,hiddenTeams,hiddenDuos}
       plan.preferences.collapsedLists={}
       for(const section of ['saved','shared','load','source','duos','autos','solos','history']){
         const value=config.collapsedLists?.[section]
@@ -6842,6 +6875,7 @@ function teamReader(check,index,full){
     const order=t.targets===undefined?[...legacyTargets]:t.targets
     check(validOrder(order))
     const row={boss:t.boss,keys:t.keys,status:t.status,members:{},targets:order}
+    if(!library&&t.status===2&&Number.isSafeInteger(t.finishOrder)&&t.finishOrder>0)row.finishOrder=t.finishOrder
     if(!library&&Number.isSafeInteger(t.customRank)&&t.customRank>=0)row.customRank=t.customRank
     for(const key of t.keys){
       if(key===null)continue
