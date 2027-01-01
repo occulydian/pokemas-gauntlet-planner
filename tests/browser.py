@@ -1063,7 +1063,7 @@ def exercise(browser, route, width, directory):
       state.rotation=['Terrakion','Cresselia','Entei']
       state.ignoreSoloInvestment=true
       const label=soloLabel(catalog.pairs[0])
-      state.rotation.forEach((boss,i)=>soloIndex.set(boss,new Map(i===2?[]:[[label,[{level:1,investment:'1/5',advice:i?'':'Test notes'}]]])))
+      state.rotation.forEach((boss,i)=>soloIndex.set(boss,new Map(i===2?[]:[[label,[{level:1,investment:'1/5',grid:'https://example.org/grid',video:'https://example.org/video',advice:i?'':'Test notes'}]]])))
       switchTab(6)
     }""")
     solo=page.locator(".matrix .mUnit").first
@@ -1113,6 +1113,18 @@ def exercise(browser, route, width, directory):
     page.click(".skipSolo")
     assert page.evaluate("state.skippedSolos.length===1 && state.skippedSolos[0].boss==='Azelf'")
     page.select_option("#communityArena","Terrakion")
+    def check_solo_alignment(row):
+        assert row.evaluate("""el=>{
+            const center=selector=>{
+                const rect=el.querySelector(selector).getBoundingClientRect()
+                return rect.left+rect.width/2
+            }
+            return Math.abs(center('.soloPortrait .face')-center('.saveSolo'))<1 &&
+                ['.soloDetails b','.clearLevel','.clearLinks'].every(selector=>
+                    Math.abs(center(selector)-center('.addSolo'))<1)
+        }""")
+    if solo.get_attribute("aria-expanded")=="false": solo.click()
+    check_solo_alignment(page.locator('.matrix .mRow').first)
     assert page.locator(".mUnit").count()==1
     assert not page.locator('#communityArena option[value=""]').count()
     page.select_option("#communityArena","rotation")
@@ -1223,7 +1235,7 @@ def exercise(browser, route, width, directory):
           state.ignoreSoloInvestment=true
           state.rotation=['Terrakion','Cresselia','Entei']
           for(const boss of bosses)soloIndex.set(boss,new Map(catalog.pairs.slice(0,24).map(x=>
-            [soloLabel(x),[{level:1,investment:'3/5 EX + EX Role',pairLevel:'150',advice:'Test'}]])))
+            [soloLabel(x),[{level:1,investment:'3/5 EX + EX Role',pairLevel:'150',grid:'https://example.org/grid',video:'https://example.org/video',advice:'Test'}]])))
           switchTab(6)
         }""")
         for viewport, columns in [(1100,2),(1280,2),(1600,3)]:
@@ -1252,6 +1264,7 @@ def exercise(browser, route, width, directory):
                     assert row.locator('.soloDetails b').inner_text()=='3/5 EX R'
                     assert row.locator('.soloDetails .clearLevel').inner_text()=='Lv. 150'
                     assert row.locator('.soloActions').is_visible()
+                    check_solo_alignment(row)
                 assert page.evaluate("soloRequirement('3 EX + EX Role').role===1 && soloInvestmentLabel('3 EX')==='3 EX'")
                 assert page.evaluate("""()=>document.documentElement.scrollWidth<=innerWidth &&
                     [...document.querySelectorAll('.matrix .mCell')].every(cell=>cell.scrollWidth<=cell.clientWidth+1)""")
