@@ -57,8 +57,7 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 }
 
 .battle.complete{background:var(--used);border-color:#97cda1;color:var(--usedText)}
-.complete .run{position:relative;isolation:isolate;color:var(--usedText);margin:0 -6px 5px;padding:0 6px}
-.complete .run::before{content:"";position:absolute;inset:4px 4px 0;background:var(--usedHeader);border-radius:6px;z-index:-1;pointer-events:none}
+.complete .run{color:var(--usedText);margin:0 -6px 5px;padding:0 6px}
 .complete .run .teamNotes,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
 .complete .slot{background:var(--usedSlot);border-color:#abd8b3}
 .card.plannedPair,.allocationLink.plannedPair,#choices .plannedPair{background:var(--warning);border-color:#d5ad36;color:var(--amber)}
@@ -115,7 +114,7 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 .moreHidden{display:block;margin:10px auto 0}
 @media(max-width:400px){.hiddenRow{grid-template-columns:minmax(0,1fr) 46% auto}}
 .clearNumber{display:flex;align-items:center;gap:4px;font-weight:650;font-size:13px}
-.finishOrder{width:56px;text-align:center;padding:4px 2px;font-size:16px;font-variant-numeric:tabular-nums}
+.finishOrder{background:var(--clearNumberBg);color:var(--usedText);width:56px;text-align:center;padding:4px 2px;font-size:16px;font-variant-numeric:tabular-nums}
 
 .battle>.run{margin-inline:-18px;padding-inline:4px}
 .battle>.run:has(.clearNumber) .teamToggle{flex:0 0 32px;margin-left:-8px;padding-left:8px}
