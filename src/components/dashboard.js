@@ -30,9 +30,9 @@ function dashboard(){
     save()
   }
   details.innerHTML=
-    '<h3 class="arenaHeading">Completed / Total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
+    '<div class="streakSummary"><div><h3 class="arenaHeading">Completed / Total</h3><div class="clearCounts">'+counts.join(' ')+'</div></div>'+
     '<table class="assignmentCounts" aria-label="Team assignments"><thead><tr><th></th><th scope="col">Available</th><th scope="col">Assigned</th></tr></thead><tbody>'+
-    assignmentRow('Sync pairs',catalog.pairs)+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table>'+
+    assignmentRow('Sync pairs',catalog.pairs)+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table></div>'+
     (state.roster&&!state.planAll?'':'<small>Sync pairs at base investment</small>')+
     (missing.length?'<details class="missing"><summary>'+missing.length+' unavailable in Streak or Saved Teams</summary>'+esc(missing.map(k=>byKey.get(k)?.name||k).join(', '))+'</details>':'')
 }
@@ -63,7 +63,7 @@ function recoveryControls(){
       '<details><summary>Export</summary><div><button id="shareStreak">Share streak (.xlsx)</button><button id="streakPNG">Streak PNG</button></div></details>'+
       '<details><summary>Restore</summary><div><button class="positive" id="importStreak">Replace active streak (.xlsx)</button>'+restoreControls+'</div></details><button class="destructive" id="resetGauntlet">Reset streak</button>'
   $('#runDetails').insertAdjacentHTML('beforeend',actions+
-    '</div><small>Choose Add team to keep a draft before leaving Teams.</small>'+
+    '</div><small>Choose Add team to keep a draft before leaving Streak.</small>'+
     '<details class="streakHelp"><summary>Spreadsheet and backup tips</summary>'+
     '<p>Share streak (.xlsx) exports teams, links and notes. For a full backup, use Menu → Import / Export.</p>'+
     '<p>Keep sheet tabs and headers. Put pair names and investments on separate lines. Copy the formatting of a completed or planned team to change its status. The first filled pair determines the status.</p></details>')

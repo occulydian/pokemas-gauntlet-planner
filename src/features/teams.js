@@ -192,7 +192,7 @@ function teams(){
   $('#runDetails').append(streakName)
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
-  if(!$('#teamCount'))$('#heading').innerHTML='<h2>Teams</h2><small id="teamCount"></small>'
+  if(!$('#teamCount'))$('#heading').innerHTML='<h2>Streak</h2><small id="teamCount"></small>'
   titleInput.value=state.gauntletTitle||''
   archiveButton.disabled=writingStreak||!state.teams.some(t=>t.keys.some(Boolean))
   $('#teamCount').textContent=done+' completed · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total'

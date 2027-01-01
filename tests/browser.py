@@ -84,6 +84,15 @@ def exercise(browser, route, width, directory):
         page.evaluate("id => switchTab(id)", tab)
         assert page.evaluate("tab") == tab
     assert page.locator(".markUsed:has(input)").filter(has_text="Completed").count()
+    assert page.inner_text('#heading h2')=='Streak'
+    assert page.locator('.streakSummary').evaluate("""el=>{
+      const summary=el.getBoundingClientRect(), counts=el.firstElementChild.getBoundingClientRect()
+      const assignments=el.querySelector('table').getBoundingClientRect()
+      if(innerWidth<=900)return assignments.top>=counts.bottom
+      return counts.right<assignments.left && Math.abs(counts.width-assignments.width)<1 &&
+        Math.abs(counts.top+counts.height/2-assignments.top-assignments.height/2)<1 &&
+        Math.abs(summary.left-counts.left)<1 && Math.abs(summary.right-assignments.right)<1
+    }""")
     def check_arena_names(selector):
         if width<=900: return
         assert page.locator(selector).evaluate_all("""els=>els.length===3&&els.every(el=>{
