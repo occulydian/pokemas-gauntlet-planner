@@ -1586,7 +1586,7 @@ def exercise(browser, route, width, directory):
         const box=selector=>card.querySelector(selector).getBoundingClientRect()
         const arrow=box('.run .teamToggle svg'), number=box('.run .finishOrder')
         const inset=arrow.left-card.getBoundingClientRect().left
-        return inset>0 && inset<16 && number.left>arrow.right && number.left-arrow.right<40 &&
+        return inset>0 && inset<16 && number.left>arrow.right && number.left-arrow.right<28 &&
           Math.abs((number.top+number.bottom-arrow.top-arrow.bottom)/2)<2 &&
           number.right<=box('.saveTeam').left && box('.edit').right<=card.getBoundingClientRect().right
     }""")

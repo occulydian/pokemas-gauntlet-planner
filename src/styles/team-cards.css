@@ -120,6 +120,6 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 .finishOrder{width:72px;text-align:center;padding:4px;font-size:16px;font-variant-numeric:tabular-nums}
 
 .battle>.run{margin-inline:-18px;padding-inline:4px}
-.battle>.run:has(.clearNumber) .teamToggle{flex:0 0 32px}
+.battle>.run:has(.clearNumber) .teamToggle{flex:0 0 32px;margin-left:-8px;padding-left:8px}
 .run .clearNumber{margin-right:auto}
 .run .finishOrder{width:56px}
