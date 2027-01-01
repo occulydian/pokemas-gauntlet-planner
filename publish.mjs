@@ -18,7 +18,7 @@ const base=git('rev-parse',pages)
 // Refuse to silently overwrite a manual hotfix or a build from unrelated sources.
 const previous=git('log','-1','--format=%(trailers:key=Planner-Source,valueonly)',base)
 git('merge-base','--is-ancestor',previous||base,source)
-const files=['index.html','planner.html','sw.js','.nojekyll','community/index.html',
+const files=['privacy.html','index.html','planner.html','sw.js','.nojekyll','community/index.html',
   'community/Code.txt','community/links.js','community/service.js','community/test.mjs',
   'docs/PROJECT_STATUS.md','docs/ARCHITECTURE.md','AGENTS.md']
 // Pin the exact bytes going into the tests, including Git-ignored generated files.
