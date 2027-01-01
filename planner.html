@@ -797,6 +797,8 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .soloActions .soloNotes svg{position:static}
 .soloActions .clearActions{grid-column:1/-1}
 .soloActions .clearActions button{min-height:40px;padding:6px 10px;font-size:13px}
+.duoGrid{grid-column:1/-1}
+@media(max-width:900px){.duoGrid>div{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}}
 /* Keep action colors independent of the containing card or dialog. */
 :root{--action:#176249;--action-hover:#104d39;--control-height:44px}
 button:is(.primary,.positive),.teamActions button.positive{
@@ -863,8 +865,8 @@ button.planAction:disabled{color:var(--muted);cursor:default}
   #list.pairGrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
   #list.teamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   /* Each card keeps its own arena labels when neighboring pairs are folded. */
-  .matrix{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;align-items:start}
-  .matrix>div{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+  :is(.matrix,.duoGrid){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;align-items:start}
+  :is(.matrix,.duoGrid)>div{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
   .matrix .mRow{margin:0}
   .matrix .mCell{padding:4px 7px 8px}
   .matrix .mPair+.mCell{border-left:0}
@@ -891,6 +893,12 @@ button.planAction:disabled{color:var(--muted);cursor:default}
 .archiveLane{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .archiveLane .savedCard{margin:0}
 .archiveLane p{color:var(--muted);text-align:center}
+
+@media(min-width:901px){
+  /* Let the checkbox group wrap as one item alongside search and the selects. */
+  #communityFilters.duoFilters:not([hidden]){display:contents}
+  #communityFilters.duoFilters #duoOptions{flex:0 0 auto;flex-wrap:nowrap}
+}
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
@@ -2381,6 +2389,25 @@ function syncCards(container,items,bind,empty=''){
     next=el.nextElementSibling
   }
 }
+
+// Keep sort order across the screen, with independent stacks below each card.
+const clearRows=new WeakMap()
+function arrangeClears(matrix){
+  const single=matrix.matches('.singleSolos,.duoGrid')
+  const count=singleLane.matches?1:single?(innerWidth>=1280?4:innerWidth>=1080?3:2):innerWidth>=1320?3:2
+  if(matrix.dataset.columns===String(count))return
+  const rows=clearRows.get(matrix)||Array.from(matrix.children)
+  clearRows.set(matrix,rows)
+  const focused=matrix.contains(document.activeElement)?document.activeElement:null
+  const stacks=Array.from({length:count},()=>document.createElement('div'))
+  rows.forEach((row,i)=>stacks[i%count].append(row))
+  matrix.replaceChildren(...stacks)
+  matrix.dataset.columns=count
+  focused?.focus({preventScroll:true})
+}
+window.addEventListener('resize',()=>{
+  if(tab===6||tab===7)document.querySelectorAll('#list .matrix,#list .duoGrid').forEach(arrangeClears)
+})
 // Retain history navigation as a fallback when device storage is unavailable.
 function rememberView(){
   schedulePosition()
@@ -2432,6 +2459,7 @@ function switchTab(i){
     $('#tools').append(select,filter)
   }
   $('#communityFilters').hidden=i!==6&&i!==7
+  $('#communityFilters').classList.toggle('duoFilters',i===7)
   if(i===6||i===7){
     setup()
     const arena=$('#communityArena')
@@ -4980,10 +5008,19 @@ function showCommunity(keep=0){
     bind(card,duoId(group),toggle,displayVersion)
     return card
   }
+  if(!matches.length)return
+  const grid=document.createElement('div')
+  grid.className='duoGrid'
+  list.append(grid)
+  const cards=[]
+  clearRows.set(grid,cards)
+  arrangeClears(grid)
   function more(){
     $('#moreClears')?.remove()
     for(const group of matches.slice(shown,Math.max(shown+24,keep))){
-      list.append(duoCard(group))
+      const card=duoCard(group)
+      cards.push(card)
+      grid.children[shown%grid.children.length].append(card)
       shown++
     }
     if(shown<matches.length){
@@ -5238,24 +5275,6 @@ function clearInfo(clear,compact=false){
   return '<b>'+rating+'</b><small class="clearLevel">'+level+'</small>'+links+note
 }
 
-// Keep alphabetical order across the screen, with independent stacks below each card.
-const soloRows=new WeakMap()
-function arrangeSolos(matrix){
-  const single=matrix.classList.contains('singleSolos')
-  const count=singleLane.matches?1:single?(innerWidth>=1280?4:innerWidth>=1080?3:2):innerWidth>=1320?3:2
-  if(matrix.dataset.columns===String(count))return
-  const rows=soloRows.get(matrix)||Array.from(matrix.children)
-  soloRows.set(matrix,rows)
-  const focused=matrix.contains(document.activeElement)?document.activeElement:null
-  const stacks=Array.from({length:count},()=>document.createElement('div'))
-  rows.forEach((row,i)=>stacks[i%count].append(row))
-  matrix.replaceChildren(...stacks)
-  matrix.dataset.columns=count
-  focused?.focus({preventScroll:true})
-}
-window.addEventListener('resize',()=>{
-  if(tab===6)document.querySelectorAll('#list .matrix').forEach(arrangeSolos)
-})
 function arenaSoloLabel(pair,names){
   let label=soloLabel(pair)
   const base=pair.data.trainerName
@@ -5396,7 +5415,7 @@ function showSolos(){
   const bind=foldControls(controls,'solos')
   $('#retrieve').onclick=()=>{arenas.forEach(retrieveSolos);showSolos()}
   function bindSolos(root){
-    root.querySelectorAll('.matrix').forEach(arrangeSolos)
+    root.querySelectorAll('.matrix').forEach(arrangeClears)
     root.querySelectorAll('.mUnit').forEach(button=>{
       const pair=byKey.get(button.dataset.pair)
       const arena=button.closest('.matrix').dataset.arena
