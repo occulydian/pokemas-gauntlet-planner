@@ -362,7 +362,7 @@ function renderGauge(){
     <div class="gActions"><button class="primary" id="gPlay"></button>
       <button id="gNext" ${gauge.phase===arena.bars.length-1?'disabled':''}>Next HP bar</button></div>
     <div id="gControls">
-      <label><input id="gHalf" type="checkbox">HP ≤ 50%</label>
+      <button type="button" id="gHalf" aria-pressed="${gauge.half}" title="HP ≤ 50%">Half bar</button>
       <label>Sync countdown <select id="gCount"><option>4</option><option>3</option><option>2</option><option>1</option><option value="0">Sync now</option></select></label>
       <button id="gSkip">Skip move</button>
       <button id="gQueue">Queue move</button>
@@ -411,9 +411,9 @@ function renderGauge(){
   $('#gBoost').onchange=e=>changeGauge(()=>{
     gauge.boost=e.target.checked?accelerationDuration():0
   })
-  $('#gHalf').checked=gauge.half
-  $('#gHalf').onchange=e=>changeGauge(()=>{
-    gauge.half=e.target.checked
+  $('#gHalf').onclick=()=>changeGauge(()=>{
+    gauge.half=!gauge.half
+    $('#gHalf').setAttribute('aria-pressed',String(gauge.half))
     if(gauge.half)gauge.events.opened=true
     if(gauge.half&&bar.patterns[arena.name].half_hp.includes('Cleanses Status'))cleanseParalysis()
     transitionSpeed('half_hp')

@@ -1206,6 +1206,21 @@ def exercise(browser, route, width, directory):
     # Running out the countdown must leave a playable next move.
     page.evaluate("switchTab(5)")
     assert page.eval_on_selector("#gArena", "select => select.selectedIndex") == 0
+    half=page.get_by_role("button",name="Half bar")
+    assert half.get_attribute("aria-pressed")=="false"
+    play=page.locator("#gPlay")
+    assert half.bounding_box()["width"]==play.bounding_box()["width"]
+    assert half.bounding_box()["height"]>=44
+    play.click()
+    for pressed in [True,False,True]:
+        half.click()
+        assert half.get_attribute("aria-pressed")==str(pressed).lower()
+        assert page.evaluate("gauge.half") == pressed
+        assert play.inner_text()=="Pause"
+        assert ("HP ≤ 50%" in page.inner_text("#gOrder"))==pressed
+    page.click("#gNext")
+    assert half.get_attribute("aria-pressed")=="false"
+    page.click("#gReset")
     assert page.input_value("#gArena") == "Azelf"
     assert page.inner_text("#gAmount") == "2.75"
     assert "Confusion" in page.inner_text("#gMove")
@@ -1249,7 +1264,8 @@ def exercise(browser, route, width, directory):
         for _ in range(bar-1):
             page.click("#gNext")
         if name!="Registeel":
-            page.check("#gHalf")
+            page.click("#gHalf")
+            assert page.get_attribute("#gHalf","aria-pressed")=="true"
         assert page.is_checked("#gBoost")
         page.evaluate("gauge.started=performance.now()-61000; pauseGauge(); updateGauge()")
         assert page.is_checked("#gBoost")==permanent, name
