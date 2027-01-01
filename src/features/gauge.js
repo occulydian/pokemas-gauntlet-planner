@@ -340,7 +340,7 @@ function renderGauge(){
   $('#heading').innerHTML='<h2>Gauge Viewer</h2><button id="gReset">Reset battle</button>'
   $('#list').innerHTML=`<section id="gauge">
     <div class="gSetup">
-    <div class="line"><select id="gArena" aria-label="Legendary arena">${options(gaugeArenas.map(b=>b.name),arena.name)}</select><select class="tag" id="gStatus" aria-label="Battle speed">
+    <div class="line"><select id="gArena" aria-label="Legendary arena">${options(gaugeArenas.map(b=>b.name),arena.name)}</select><select id="gStatus" aria-label="Battle speed">
       <option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
     </select></div>
     <div id="gToggles">

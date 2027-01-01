@@ -1,9 +1,9 @@
 #gauge{grid-column:1/-1;width:min(100%,660px);justify-self:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3vw,26px);font-variant-numeric:tabular-nums}
 #gauge p{font-size:14px;color:var(--muted)}
-.gMeter{background:#103735;color:#e1f6ef;border-radius:12px;padding:18px;margin-top:18px;font-size:14px}
-#gAmount{display:block;font-size:48px;line-height:1.3;color:white}
+.gMeter{background:var(--inset);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:18px;margin-top:18px;font-size:14px}
+#gAmount{display:block;font-size:48px;line-height:1.3;color:var(--text)}
 #gProgress{display:flex;gap:4px;height:44px;padding:10px 0;cursor:ew-resize;touch-action:none;user-select:none;position:relative}
-#gProgress:focus-visible{outline:2px solid white;outline-offset:3px}
+#gProgress:focus-visible{outline:2px solid var(--swap-active);outline-offset:3px}
 #gProgress::after{content:"";position:absolute;top:6px;bottom:6px;left:var(--position);transform:translateX(-50%);width:5px;border-radius:4px;background:white;box-shadow:0 0 3px #103735}
 #gProgress span{flex:1;background:#244d59;border:1px solid #60909b;border-radius:5px;overflow:hidden}
 #gProgress span::before{content:"";display:block;height:100%;background:linear-gradient(#b5ecff,#65caff);transform-origin:left;transform:scaleX(var(--fill,0))}
@@ -12,8 +12,8 @@
 .gActions button{padding:12px 4px}
 .gActions button:disabled{opacity:.5;cursor:default}
 #gProgress .cost{background:repeating-linear-gradient(135deg,#426981 0 5px,#365772 5px 10px);border-color:#b5ecff}
-#gMove{color:#b5ecff;font-size:17px}
-#gLast{color:#bdd4d3;margin-top:6px}
+#gMove{color:var(--swap-active);font-size:17px}
+#gLast{color:var(--muted);margin-top:6px}
 #gauge label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:600}
 #gArena{font-size:17px;font-weight:700;flex:1;max-width:260px}
 #gOrder{margin:14px 0;border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}
@@ -21,9 +21,9 @@
 #gSides,.gRanks{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
 #gauge [data-rank]{padding:8px 4px;min-height:40px}
 #gSides .line{flex-wrap:wrap;gap:4px 10px}
-#gauge input[type=checkbox]{accent-color:var(--link);width:20px;height:20px;margin:0}
-#gStatus{min-height:40px;white-space:nowrap;cursor:pointer}
-#gToggles{display:flex;flex-wrap:wrap;gap:0 20px;margin:10px 0;padding:0 12px;background:var(--soft);color:var(--text);border:1px solid var(--line);border-radius:10px}
+#gauge input[type=checkbox]{accent-color:var(--swap-active);width:20px;height:20px;margin:0}
+#gStatus{flex-shrink:0;padding-inline:10px;font-weight:650}
+#gToggles{display:flex;flex-wrap:wrap;gap:0 20px;margin:10px 0}
 #gToggles label{cursor:pointer}
 #gControls label{flex-wrap:wrap;justify-content:center;gap:4px 8px}
 #gControls button{min-height:44px;padding-inline:4px}
