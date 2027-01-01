@@ -170,7 +170,6 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
   border-image:linear-gradient(var(--page) calc(100% - 1px),var(--line) calc(100% - 1px)) 0 fill / 0 / 0 100vw}
 .laneTabs button,.boss .arenaLabel{display:none}
 .streakFilters{display:contents}
-@media(max-width:900px){.streakChecks,#sharedChecks{display:contents}}
 #list .streakFilters #tools,#list .streakFilters #teamOrder{grid-column:1/-1;margin:0}
 .draftLane .teamCard{margin:0;border-radius:10px}
 .teamRows .battle{border-radius:10px}
@@ -412,7 +411,6 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 #teamOrder:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:12px}
 @media(max-width:600px){
   #teamOrder:not([hidden]){flex-direction:column;align-items:stretch;gap:0}
-  #teamOrder .markUsed{justify-content:flex-start}
 }
 .newTeam .links .loadSaved{color:var(--link);background:transparent;padding:3px 0}
 .newTeam>.saveTeam{display:block;width:calc(100% + 20px);margin-inline:-10px;min-height:44px;padding:8px;border:0;border-radius:0 0 9px 9px;background:#155651;color:white;font-size:14px}
@@ -452,7 +450,6 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 #sharedPanel{padding:6px 14px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 #sharedFilters:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #sharedFilters input[type=search],#sharedArena{flex:1 1 180px;font-size:16px}
-#sharedPanel .markUsed{font-size:14px}
 .foldControl.markUsed{grid-column:1/-1;justify-content:flex-start;margin:0;font-size:14px}
 .listToggle.teamToggle{width:100%;flex:none}
 .listToggle small,.mUnit small{display:block;color:var(--muted);font-weight:500}
@@ -834,15 +831,15 @@ button:is(.primary,.positive):disabled{
 }
 #confirmation .orderActions{align-items:center;gap:8px}
 #confirmation .orderActions button{min-height:var(--control-height);margin:0}
-:is(#duoOptions,#savedUsage):not([hidden]){
+:is(#duoOptions,#savedUsage,#sharedChecks,.streakChecks):not([hidden]){
   display:flex;flex-wrap:wrap;align-items:center;gap:14px;flex-basis:100%
 }
-:is(#duoOptions,#savedUsage) .markUsed{
+:is(#duoOptions,#savedUsage,#sharedChecks,.streakChecks) .markUsed{
   min-height:34px;font-size:14px;justify-content:flex-start;margin:0
 }
 .markUsed input{margin:0;width:19px;height:19px;accent-color:#257346;flex:none}
 @media(max-width:700px){
-  :is(#duoOptions,#savedUsage):not([hidden]){
+  :is(#duoOptions,#savedUsage,#sharedChecks,.streakChecks):not([hidden]){
     flex-direction:column;align-items:flex-start;gap:2px
   }
 }
@@ -934,11 +931,9 @@ button.planAction:disabled{color:var(--muted);cursor:default}
   .streakFilters #tools{flex:1 1 172px;min-width:0}
   #tools:has(#libraryFilters) #search{flex:1 1 260px}
   .streakFilters #teamOrder:not([hidden]){display:contents}
-  .streakChecks{display:flex;gap:14px;align-items:center;font-size:14px}
-  #tools #savedUsage:not([hidden]){flex:0 0 auto}
+  :is(#teamOrder .streakChecks,#tools #savedUsage,#sharedFilters #sharedChecks):not([hidden]){flex:0 0 auto}
   .streakFilters :is(select,#search,#reverseTeams),#tools:has(#libraryFilters) :is(#libraryFilters,#search){height:44px}
   #sharedFilters:not([hidden]){align-items:center;gap:14px}
-  #sharedChecks{display:flex;align-items:center;gap:14px}
   #sharedFilters #sharedSearch{flex-basis:260px}
   #sharedFilters #sharedArena{flex:0 0 auto}
   #sharedFilters .foldControl{order:1}
@@ -3539,13 +3534,6 @@ function resetSharedFilters(){
   $('#sharedDone').checked=false
   $('#sharedArena').innerHTML='<option value="">All arenas</option>'+options([...new Set(sharedRows.map(t=>t.boss))].sort())
 }
-function positionSharedToggle(){
-  const toggle=$('.foldControl:has([data-list="shared"])')
-  if(toggle)(singleLane.matches?$('#list'):$('#sharedChecks')).prepend(toggle)
-}
-singleLane.addEventListener('change',()=>{
-  if(tab===4&&viewingShared)positionSharedToggle()
-})
 function showShared(){
   const loaded=sharedRows.length>0
   $('#sharedClear').hidden=$('#sharedFilters').hidden=!loaded
@@ -3566,8 +3554,7 @@ function showShared(){
   const list=$('#list')
   list.innerHTML=rows.length?'':(loaded?'<p>No matching teams.</p>':'')
   $('#sharedFilters .foldControl')?.remove()
-  const bind=foldControls(list,'shared')
-  positionSharedToggle()
+  const bind=foldControls($('#sharedChecks'),'shared')
   const taken=assignments()
   mountSavedRows(list,rows,(card,t)=>{
     foldTeam(bind,card,t,body=>{
