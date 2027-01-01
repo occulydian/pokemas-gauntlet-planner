@@ -1217,7 +1217,7 @@ def exercise(browser, route, width, directory):
           state.skippedSolos=[]
           state.ignoreSoloInvestment=true
           state.rotation=['Terrakion','Cresselia','Entei']
-          for(const boss of bosses)soloIndex.set(boss,new Map(catalog.pairs.slice(0,6).map(x=>
+          for(const boss of bosses)soloIndex.set(boss,new Map(catalog.pairs.slice(0,24).map(x=>
             [soloLabel(x),[{level:1,investment:'3/5 EX + EX Role',pairLevel:'150',advice:'Test'}]])))
           switchTab(6)
         }""")
