@@ -14,7 +14,9 @@
   }
   .boss select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
   .boss:focus-within{outline:2px solid var(--link);outline-offset:2px}
-  #list{--team-slot:clamp(80px,8vw,120px);--profile-size:clamp(58px,5vw,72px)}
+  #list,#savedBuilder{--team-slot:clamp(80px,8vw,120px)}
+  #savedBuilder{width:calc((100% - 2 * var(--lane-gap)) / 3)}
+  #list{--profile-size:clamp(58px,5vw,72px)}
   #list.pairGrid :is(.card:has(>.face),.rosterProfile){
     grid-template-columns:var(--profile-size) minmax(0,1fr);gap:10px
   }

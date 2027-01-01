@@ -214,7 +214,7 @@ async function restore(event){
       'Replace both rosters, active teams, Saved Teams, rotation and target order'+(plan.preferences?', including team sorting and hidden entries':'')+'? This CSV contains '+teams.length+' active teams and '+library.length+' saved teams.':
       full?
       'Replace both rosters, active teams and Saved Teams? Settings will stay unchanged. This CSV contains '+teams.length+' active teams and '+library.length+' saved teams.':
-      'Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
+      'Replace the current streak with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
     const warning=[...teams,...library,...Object.values(drafts)].some(exceedsTeamLimits)?
       ' Some fields exceed current limits. Restore their full contents?':''
     const seenFamilies=new Set(),conflicts=new Set()
@@ -224,14 +224,14 @@ async function restore(event){
       if(seenFamilies.has(family))conflicts.add(family)
       seenFamilies.add(family)
     }
-    const duplicates=conflicts.size?' This plan repeats Eggmon families ('+[...conflicts].join(', ')+'). Only one variant per family can be used. Remove extra variants after restoring.':''
+    const duplicates=conflicts.size?' This streak repeats Eggmon families ('+[...conflicts].join(', ')+'). Only one variant per family can be used. Remove extra variants after restoring.':''
     if(!await ask(message+warning+duplicates,'Restore'))return
     const next={...state,teams,library,archiveId:null,gauntletTitle:plan.gauntletTitle||''}
     if(full)Object.assign(next,{planAll:false,roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
     else next.rotation=plan.rotation
     if(full)Object.assign(next,{hiddenTeams:[],hiddenDuos:[],skippedSolos:[]})
     if(migration)Object.assign(next,plan.preferences,{rotation:plan.rotation,defaultTargets:plan.defaultTargets})
-    if(!restorePlan(next,'plan restore'))return
+    if(!restorePlan(next,'streak restore'))return
     state=next
     listOverrides.clear()
     savedDraft=null
@@ -240,6 +240,6 @@ async function restore(event){
     localStorage.removeItem(recoveryKey('undo'))
     if(full)addMissing(state.extraCards)
     setup();switchTab(tab)
-    confirmationNotice(migration?'CSV restored, including rotation and target order.':full?'CSV restored. Both rosters, active teams and Saved Teams were loaded. Settings were kept.':'Plan restored.')
+    confirmationNotice(migration?'CSV restored, including rotation and target order.':full?'CSV restored. Both rosters, active teams and Saved Teams were loaded. Settings were kept.':'Streak restored.')
   }catch{notify('Could not restore. Choose an original full CSV backup or a legacy plan JSON with its matching roster. Older CSV reports cannot be restored.')}
 }

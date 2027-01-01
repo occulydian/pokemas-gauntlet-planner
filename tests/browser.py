@@ -508,7 +508,7 @@ def exercise(browser, route, width, directory):
     assert page.evaluate("state.library.length") == 119
     assert page.evaluate("recovery('undo').data.savedDeletion.team.title") == "Team 28"
     def check_plan_action(button):
-        assert button.inner_text() == "Add to plan"
+        assert button.inner_text() == "Add to Streak"
         assert button.evaluate("""el=>{
           const style=getComputedStyle(el)
           return style.backgroundColor==='rgba(0, 0, 0, 0)' && style.borderTopWidth==='0px'
@@ -1381,6 +1381,42 @@ def exercise(browser, route, width, directory):
                   toggle.click()
                   return ok
                 }""")
+    page.evaluate("""()=>{
+      state.rotation=['Tornadus','Cresselia','Entei']
+      state.roster=null
+      state.teams=[]
+      foldedDrafts.clear()
+      savedDraft=null
+      newTeams={}
+      switchTab(3)
+    }""")
+    def draft_layout(selector):
+        return page.locator(selector).first.evaluate("""card=>{
+          const box=card.getBoundingClientRect()
+          return [box.width,...[...card.querySelectorAll('.slots > *')].flatMap(slot=>{
+            const rect=slot.getBoundingClientRect()
+            return [rect.left-box.left,rect.width,rect.height]
+          })]
+        }""")
+    streak=draft_layout('.draftLane.current .newTeam')
+    page.evaluate('switchTab(4);selectLibrary(false)')
+    saved=draft_layout('#savedBuilder .newTeam')
+    assert len(streak)==len(saved)==10 and all(abs(a-b)<1 for a,b in zip(streak,saved)), (streak,saved)
+    page.evaluate("""()=>{
+      const boss=state.rotation[0]
+      state.hiddenDuos=[]
+      communityRows=[{boss,selected:0,versions:[{boss,units:catalog.pairs.slice(0,2).map(x=>({key:x.key})),
+        review:'',credit:'Example',search:'test'}]}]
+      switchTab(7)
+    }""")
+    page.select_option('#communityArena','')
+    page.check('#duoOptions .foldControl input')
+    assert page.locator('.saveDuo').first.evaluate("""save=>{
+      const add=save.nextElementSibling
+      const style=el=>{const s=getComputedStyle(el);return [s.color,s.backgroundColor,s.border].join()}
+      return !add.disabled && add.textContent==='Add to Streak' && style(save)===style(add) &&
+          parseFloat(getComputedStyle(add).borderTopWidth)>0
+    }""")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

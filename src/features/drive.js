@@ -145,7 +145,7 @@ function driveSettings(){
       'No backup found in this account. Save this device’s data to Drive?'
     async function apply(upload){
       if(file&&!await ask(upload?'Replace the Drive copy with this device’s data?':
-        'Replace this device’s planner and settings with the Drive copy? Unfinished drafts will be lost. A local plan recovery point will be saved.',upload?'Replace Drive copy':'Replace local copy'))return ready('Cancelled.')
+        'Replace this device’s planner and settings with the Drive copy? Unfinished drafts will be lost. A local recovery point will be saved.',upload?'Replace Drive copy':'Replace local copy'))return ready('Cancelled.')
       if(session!==driveSession||session.until<=Date.now())stop('Access changed. Sync again.')
       status.textContent='Syncing…'
       const latest=await find()

@@ -79,7 +79,7 @@ async function archiveStreak(){
     save()
     return true
   }catch{
-    notify('Could not save history. Your plan was kept. Check browser storage or export a CSV.')
+    notify('Could not save history. Your streak was kept. Check browser storage or export a CSV.')
     return false
   }finally{
     writingStreak=false

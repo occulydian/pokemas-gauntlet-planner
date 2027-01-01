@@ -12,7 +12,7 @@ function editRun(t){
       if(t===savedDraft)savedDraft={...newTeam(t.boss),members:{},status:1}
       else delete newTeams[t.boss]
     }else{
-      if(!await ask('Delete this team from the plan for '+t.boss+'? Saved teams will stay unchanged.','Delete')||!checkpoint('team deletion','undo'))return
+      if(!await ask('Delete this team from your streak for '+t.boss+'? Saved teams will stay unchanged.','Delete')||!checkpoint('team deletion','undo'))return
       state.teams.splice(state.teams.indexOf(t),1)
     }
     finish()

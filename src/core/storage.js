@@ -28,7 +28,7 @@ function restorePlan(next,reason,kind='backup',data=state){
   try{
     if(prior===null)localStorage.removeItem(key)
     else localStorage.setItem(key,prior)
-  }catch{storageWarning('Save failed. Your current plan was kept, but the previous recovery point could not be reinstated.')}
+  }catch{storageWarning('Save failed. Your current streak was kept, but the previous recovery point could not be reinstated.')}
   return false
 }
 function save(){

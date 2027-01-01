@@ -24,4 +24,4 @@
 .card>.face{align-self:center}
 .card>.line{grid-column:1/-1}
 .card:has(>.face)>.line{grid-column:2}
-#list.board{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:14px}
+#list.board{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:var(--lane-gap)}

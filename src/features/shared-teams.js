@@ -50,7 +50,7 @@ function showShared(){
       body.innerHTML='<small class="sharedStatus">'+statusLabel(t)+'</small>'+savedUnits(t,true,'view',taken)+
         savedLinks(t,links)+
         (warning?'<small>'+esc(warning)+'</small>':'')+
-        '<div class="savedActions"><button class="applySaved planAction" '+(blocked?'disabled':'')+'>Add to plan</button>'+
+        '<div class="savedActions"><button class="applySaved planAction" '+(blocked?'disabled':'')+'>Add to Streak</button>'+
         '<button class="keepShared">Save</button></div>'
       body.querySelector('.applySaved').onclick=()=>loadTeam({...t,title:savedSummary(t)})
       body.querySelector('.keepShared').onclick=()=>saveToLibrary(t)

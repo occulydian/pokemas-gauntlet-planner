@@ -192,7 +192,7 @@ function communityPairBlocker(clear,taken){
 }
 function communityBlocker(clear,taken){
   return communityPairBlocker(clear,taken)||
-    (state.rotation.includes(clear.boss)?'':'Select '+clear.boss+' in Teams first')
+    (state.rotation.includes(clear.boss)?'':'Select '+clear.boss+' in Streak first')
 }
 function visibleClearReview(clear){
   return clear.review.split(', ').filter(note=>note!=='Move level differs from grid'&&note!=='Alcremie copy unspecified').join(', ')
@@ -434,10 +434,10 @@ function showCommunity(keep=0){
   $('#refreshClears').onclick=()=>{fetchCommunity();showCommunity()}
   list.replaceChildren()
   if(!matches.length&&communityRows)list.innerHTML='<p class="duoEmpty">'+
-    (!rotation.length&&scope==='rotation'?'Select arenas in Teams or choose All arenas.':
+    (!rotation.length&&scope==='rotation'?'Select arenas in Streak or choose All arenas.':
       candidates.length?'No available duos. Matching pairs are outside your roster, already assigned or need review.':
       'No matching duos. Try another pair or change the filters.')+'</p>'
-  if(matches.length&&!rotation.length)list.innerHTML='<small class="duoEmpty">Select arenas in Teams to add clears to your plan.</small>'
+  if(matches.length&&!rotation.length)list.innerHTML='<small class="duoEmpty">Select arenas in Streak to add clears.</small>'
   const duoOptions=$('#duoOptions')
   duoOptions.querySelector('.foldControl')?.remove()
   const bind=foldControls(duoOptions,'duos')
@@ -517,7 +517,7 @@ function showCommunity(keep=0){
               (v.unverified?' · Unverified':'')+'</small></button>'
           }).join('')+'</details>':'')+
         '<div class="clearActions"><button class="saveDuo" aria-haspopup="dialog">Save</button>'+
-        '<button '+(block?'disabled':'class="planAction"')+'>'+esc(block&&block!=='Already assigned'?block:'Add to plan')+'</button></div>'
+        '<button'+(block?' disabled':'')+'>'+esc(block&&block!=='Already assigned'?block:'Add to Streak')+'</button></div>'
       details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
         group.selected=Number(button.dataset.version)
         displayVersion()

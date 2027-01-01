@@ -44,7 +44,7 @@ $('#file').onchange=async e=>{
     const {roster,skipped}=result
     const missing=missingFrom(egg?state.roster:roster,egg?roster:state.eggRoster)
       .filter(k=>Boolean(byKey.get(k)?.species)===egg&&isOwned(byKey.get(k)))
-    const warning=missing.length?' '+missing.length+' selections in the plan or Saved Teams will be outside your roster.':''
+    const warning=missing.length?' '+missing.length+' selections in Streak or Saved Teams will be outside your roster.':''
     if((state[kind]||missing.length)&&!await ask('Replace your '+(egg?'Eggmon':'sync pair')+' roster with this Tracker import? This overwrites local roster edits. Your teams stay in place.'+warning,'Replace roster'))return
     if((state[kind]||state.teams.length||state.library?.length)&&!checkpoint('tracker import'))return
     if(!egg)state.extraCards=catalog.pairs.filter(x=>!originalKeys.has(x.key)&&roster[x.key]).map(x=>x.data)

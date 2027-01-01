@@ -8,7 +8,7 @@ async function resetGauntlet(){
   }
   const before=JSON.stringify(state.teams)
   if($('#archiveOnReset').checked&&!await archiveStreak())return
-  if(before!==JSON.stringify(state.teams))return notify('Teams changed during save. Check your plan and reset again.')
+  if(before!==JSON.stringify(state.teams))return notify('Teams changed during save. Check your streak and reset again.')
   const next={...state,gauntletTitle:'',archiveId:null,teamStatus:'',teams:[],skippedSolos:[],hiddenTeams:[],hiddenDuos:[],rotation}
   if(!checkpoint('gauntlet reset','undo')){
     notify('Could not save an undo copy. Nothing was reset.')

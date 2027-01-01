@@ -7,7 +7,7 @@ function checkpoint(reason,kind='backup',data=state){
     localStorage.setItem(recoveryKey(kind),JSON.stringify({reason,date:Date.now(),data}))
     return true
   }catch{
-    storageWarning('Could not save a recovery point. Export your plan and free browser storage first.')
+    storageWarning('Could not save a recovery point. Export a backup and free browser storage first.')
     return false
   }
 }
@@ -33,7 +33,7 @@ async function recover(kind){
   }
   const reset=point.reason==='gauntlet reset'
   const question=reset?'Restore the teams, hidden entries and arena rotation from before the reset ('+when+')? This replaces your current gauntlet.':
-    'Restore the roster, plan and Saved Teams from before '+point.reason+' ('+when+')? This replaces later edits.'
+    'Restore the roster, streak and Saved Teams from before '+point.reason+' ('+when+')? This replaces later edits.'
   if(!await ask(question,'Restore'))return
   let next
   if(reset){

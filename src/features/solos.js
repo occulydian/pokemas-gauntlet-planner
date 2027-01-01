@@ -365,7 +365,7 @@ function showSolos(){
           const blocked=!isOwned(pair)?'Not owned':taken.get(allocationId(pair))
           const add=state.rotation.includes(boss)?
             '<button class="addSolo" data-card="'+(cards.length-1)+'" '+
-            (blocked?'disabled>'+blocked:'aria-label="Add to plan · '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button>':''
+            (blocked?'disabled>'+blocked:'aria-label="Add to Streak · '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button>':''
           const saveButton='<button class="saveSolo" aria-haspopup="dialog" data-card="'+(cards.length-1)+'" aria-label="Save '+esc(pair.name)+' · '+esc(boss)+'">Save</button>'
           if(single)return '<div class="soloActions"><div class="soloPortrait"></div>'+
             '<div class="soloDetails">'+clearInfo(clear,true)+'</div>'+notes+
