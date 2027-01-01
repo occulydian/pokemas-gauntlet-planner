@@ -4,7 +4,7 @@
 
 ## Working features
 
-- Streak records completion order as teams are checked. Completion order sorts finished teams within each arena while preserving planned slots. Earlier clears with unknown order stay together. Full backups retain this order.
+- Streak records completion order as teams are checked. Completion order sorts finished teams within each arena while preserving planned slots. Clear numbers are editable across the streak. Earlier clears without recorded numbers start in added order. An occupied number shifts later clears forward to the next gap. Future numbers are skipped during automatic numbering. Full backups retain this order.
 - Desktop Streak defaults to Current rotation. Select an arena beside the status filter to spread its teams across three independent columns in row order while keeping all arena headers and draft editors visible. Mobile uses the arena tabs.
 
 - Single-arena Solos shows the portrait on the left, investment, level and links stacked on the right, and notes in the upper right below the pair name. Independent desktop columns expand separately. Single arenas show two cards across above 900px, three from 1080px and four from 1280px. Multi-arena comparisons show two across above 900px and three from 1320px. Solos shows one selected arena or up to three arenas in the current rotation. Desktop My Teams, View Shared and Duos use the single-arena Solos column counts and independent columns. Duos wraps its checkboxes together below the filters when needed. Duos retains All arenas.
