@@ -71,6 +71,15 @@ def exercise(browser, route, width, directory):
         if usage == "available":
             assert not page.locator("#list .usedPair, #list .plannedPair").count()
     page.select_option("#usage", "")
+    page.evaluate("switchTab(2)")
+    assert page.locator('.legendaryArena').evaluate_all("""cards=>cards.length>0 && cards.every(card=>{
+      const center=box=>box.left+box.width/2
+      const box=selector=>card.querySelector(selector).getBoundingClientRect()
+      const name=box('b'), sprite=box('img'), label=box('small'), types=box('.barTypes')
+      return [name,label,types].every(rect=>Math.abs(center(rect)-center(card.getBoundingClientRect()))<1) &&
+        sprite.right<name.left && name.bottom<=label.top && label.bottom<=types.top &&
+        card.querySelectorAll('.barTypes .tag').length===3 && card.scrollWidth<=card.clientWidth+1
+    })""")
     for tab in [0, 1, 2, 4, 5, 8, 3]:
         page.evaluate("id => switchTab(id)", tab)
         assert page.evaluate("tab") == tab

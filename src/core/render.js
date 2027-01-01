@@ -60,7 +60,9 @@ function render(){
   $('#heading').innerHTML='<h2>'+[roster?'My roster':'All sync pairs','Eggmons','Legendary Arenas'][tab]+'</h2><small>'+rows.length+(rows.length===1?' result':' results')+'</small>'
   if(tab===0)rosterButton()
   function card(x){
-    if(x.bars)return '<button class="card"><small>Weakness by bar</small><b>'+arenaName(x.name)+'</b><span class="line"><span>'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span>↗</span></button>'
+    if(x.bars)return '<button class="card legendaryArena">'+
+      '<span class="arenaTitle">'+arenaSprite(x.name)+'<b>'+esc(x.name)+'</b><span aria-hidden="true">↗</span></span>'+
+      '<small>Weakness by bar</small><span class="barTypes">'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span></button>'
     const team=assigned.get(allocationId(x))
     const profile=portrait(x)+'<b>'+esc(x.name)+'</b>'
     if(!team)return '<button class="card">'+profile+'</button>'
