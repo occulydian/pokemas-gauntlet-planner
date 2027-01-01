@@ -352,9 +352,11 @@ function showSolos(){
     const missing=concealed?batch.filter(key=>!rows.has(key)).map(key=>
       hiddenRow(skipped.filter(e=>e.key===key&&current(e)).map(e=>e.boss).join(' · '),[key],skipIndex.get(key),taken)).join(''):''
     if(!rows.size)return missing
-    return '<div class="matrix'+(wide?' allSolos':single?' singleSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+groups.length+'">'+
+    const heading=wide||single?'':'<div class="mRow mHead"><div>Sync pair</div>'+
+      groups.map(g=>'<div>'+compactArena(g.boss)+'</div>').join('')+'</div>'
+    return '<div class="matrix'+(wide?' allSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+groups.length+'">'+heading+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
-        '<div class="mRow"'+(wide?' style="--clears:'+byBoss.size+'"':'')+'><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"></button>'+
+        '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"></button>'+
         (concealed?'<button data-unhide="'+skipIndex.get(pair.key)+'" aria-label="Unhide '+esc(pair.name)+'">Unhide</button>':
           '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button>')+'</div>'+
         (wide?[...byBoss.keys()]:groups.map(group=>group.boss)).map(boss=>{

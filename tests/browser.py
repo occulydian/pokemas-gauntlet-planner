@@ -1078,7 +1078,7 @@ def exercise(browser, route, width, directory):
     }""")
     solo.click()
     assert page.locator(".matrix .arenaSprite:visible").count()==3
-    assert not page.locator(".matrix .soloTitle,.matrix .soloNotes,.matrix .arenaName").evaluate_all(
+    assert not page.locator(".matrix .soloTitle,.matrix .soloNotes,.matrix .arenaName,.matrix .mHead>div:not(:first-child)").evaluate_all(
         "els=>els.some(el=>el.textContent.trim())")
     page.click(".soloNotes")
     assert page.inner_text(".soloAdvice")=="Test notes"
@@ -1214,13 +1214,14 @@ def exercise(browser, route, width, directory):
             [soloLabel(x),[{level:1,investment:'3/5 EX + EX Role',pairLevel:'150',advice:'Test'}]])))
           switchTab(6)
         }""")
-        for viewport, columns in [(1280,2),(1600,3)]:
+        for viewport in [1280,1600]:
             page.set_viewport_size({"width":viewport,"height":790})
             for scope in ["rotation","Terrakion",""]:
                 page.select_option("#communityArena",scope)
                 page.uncheck('#duoOptions .foldControl input')
-                assert page.locator(".matrix").first.evaluate(
-                    "el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")==columns
+                assert page.locator(".matrix .mHead:visible").count()==int(scope=="rotation")
+                assert page.locator(".matrix .mRow.folded").first.evaluate(
+                    "row=>Math.abs(row.offsetWidth-row.parentElement.clientWidth)<2")
                 page.check('#duoOptions .foldControl input')
                 assert page.locator('.matrix .mCell b').first.inner_text()=='3/5 EX R'
                 assert page.evaluate("soloRequirement('3 EX + EX Role').role===1 && soloInvestmentLabel('3 EX')==='3 EX'")
