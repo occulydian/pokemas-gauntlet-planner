@@ -1094,6 +1094,12 @@ def exercise(browser, route, width, directory):
     page.select_option("#communityArena","Azelf")
     assert not page.is_visible("#communitySortLabel") and not page.is_visible("#includeUnverified")
     if solo.get_attribute("aria-expanded")=="false": solo.click()
+    assert solo.locator('.soloRating').is_visible()
+    assert page.evaluate("""()=>{
+        const edges=id=>[...document.querySelectorAll(id+' button')].filter(b=>b.offsetWidth).map(b=>b.getBoundingClientRect())
+        const a=edges('#subtabs'), b=edges('#communityTabs')
+        return Math.abs(a[0].left-b[0].left)<1 && Math.abs(a.at(-1).right-b.at(-1).right)<1
+    }""")
     assert not page.locator(".matrix .arenaSprite,.addSolo").count()
     assert page.locator(".saveSolo").first.is_enabled()
     page.click(".soloNotes")
@@ -1215,16 +1221,31 @@ def exercise(browser, route, width, directory):
             [soloLabel(x),[{level:1,investment:'3/5 EX + EX Role',pairLevel:'150',advice:'Test'}]])))
           switchTab(6)
         }""")
-        for viewport, columns in [(1280,2),(1600,3)]:
+        for viewport, columns in [(1100,2),(1280,2),(1600,3)]:
             page.set_viewport_size({"width":viewport,"height":790})
             for scope in ["rotation","Terrakion"]:
                 page.select_option("#communityArena",scope)
-                page.uncheck('#duoOptions .foldControl input')
-                assert page.locator(".matrix").first.evaluate(
-                    "el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")==columns
                 page.check('#duoOptions .foldControl input')
-                assert page.locator('.matrix .mRow').first.locator('.mCell:visible').count()==(3 if scope=='rotation' else 1)
-                assert page.locator('.matrix .mCell b').first.inner_text()=='3/5 EX R'
+                page.uncheck('#duoOptions .foldControl input')
+                expected=columns if scope=='rotation' else (4 if viewport>=1280 else 3)
+                matrix=page.locator(".matrix").first
+                assert matrix.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")==expected
+                assert matrix.evaluate("""el=>{
+                    const top=i=>el.children[i].children[1].getBoundingClientRect().top-el.getBoundingClientRect().top
+                    const first=top(0), next=top(1), toggle=el.querySelector('.mUnit')
+                    toggle.click()
+                    const moved=top(0)>first && top(1)===next
+                    toggle.click()
+                    return moved
+                }""")
+                page.check('#duoOptions .foldControl input')
+                row=matrix.locator('.mRow').first
+                if scope=='rotation':
+                    assert row.locator('.mCell:visible').count()==3
+                    assert row.locator('.mCell b').first.inner_text()=='3/5 EX R'
+                else:
+                    assert row.locator('.soloRating').inner_text()=='3/5 EX R · Lv. 150'
+                    assert row.locator('.soloActions').is_visible()
                 assert page.evaluate("soloRequirement('3 EX + EX Role').role===1 && soloInvestmentLabel('3 EX')==='3 EX'")
                 assert page.evaluate("""()=>document.documentElement.scrollWidth<=innerWidth &&
                     [...document.querySelectorAll('.matrix .mCell')].every(cell=>cell.scrollWidth<=cell.clientWidth+1)""")

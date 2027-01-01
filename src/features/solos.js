@@ -232,13 +232,34 @@ function showSoloNotes({clear}){
     (c.advice?'<p>'+esc(c.advice)+'</p>':'')+'</section>'
   ).join(''))
 }
-function clearInfo(clear){
+function clearInfo(clear,compact=false){
   const other=clear.lowerClear
   const note=other?'<small class="lowerClear">Also cleared at Lv. '+esc(other.pairLevel)+
     ' with '+esc(soloInvestmentLabel(other.investment))+'</small>':''
-  return '<b>'+esc(soloInvestmentLabel(clear.investment))+'</b><small class="clearLevel">'+
-    (clear.pairLevel?'Lv. '+esc(clear.pairLevel):'Level unlisted')+'</small>'+clearLinksHTML(clear)+note
+  const rating=esc(soloInvestmentLabel(clear.investment))
+  const level=clear.pairLevel?'Lv. '+esc(clear.pairLevel):'Level unlisted'
+  if(compact)return '<small class="soloRating">'+rating+' · '+level+'</small>'+note
+  return '<b>'+rating+'</b><small class="clearLevel">'+level+'</small>'+clearLinksHTML(clear)+note
 }
+
+// Keep alphabetical order across the screen, with independent stacks below each card.
+const soloRows=new WeakMap()
+function arrangeSolos(matrix){
+  const single=matrix.classList.contains('singleSolos')
+  const count=singleLane.matches?1:single?(innerWidth>=1280?4:innerWidth>=1080?3:2):innerWidth>=1320?3:2
+  if(matrix.dataset.columns===String(count))return
+  const rows=soloRows.get(matrix)||Array.from(matrix.children)
+  soloRows.set(matrix,rows)
+  const focused=matrix.contains(document.activeElement)?document.activeElement:null
+  const stacks=Array.from({length:count},()=>document.createElement('div'))
+  rows.forEach((row,i)=>stacks[i%count].append(row))
+  matrix.replaceChildren(...stacks)
+  matrix.dataset.columns=count
+  focused?.focus({preventScroll:true})
+}
+window.addEventListener('resize',()=>{
+  if(tab===6)document.querySelectorAll('#list .matrix').forEach(arrangeSolos)
+})
 function arenaSoloLabel(pair,names){
   let label=soloLabel(pair)
   const base=pair.data.trainerName
@@ -346,7 +367,7 @@ function showSolos(){
     if(!rows.size)return missing
     return '<div class="matrix'+(single?' singleSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+groups.length+'">'+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
-        '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"></button>'+
+        '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"'+(single?' data-card="'+cards.length+'"':'')+'></button>'+
         (concealed?'<button data-unhide="'+skipIndex.get(pair.key)+'" aria-label="Unhide '+esc(pair.name)+'">Unhide</button>':
           '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button>')+'</div>'+
         groups.map(({boss})=>{
@@ -354,17 +375,19 @@ function showSolos(){
           if(!clear)return '<div class="mCell"><span class="arenaName">'+compactArena(boss)+'</span><em>—</em></div>'
           const sprite=single?'':compactArena(boss)
           const hasNotes=soloNotes(clear).length
-          const start='<div class="mCell">'+(hasNotes?
+          const notes=hasNotes?
             '<button class="soloNotes" data-card="'+cards.length+'" aria-haspopup="dialog" aria-label="Notes for '+esc(pair.name)+' · '+esc(boss)+'">'+
             sprite+notepadIcon+'</button>':
-            sprite?'<span class="soloTitle">'+sprite+'</span>':'')
+            sprite?'<span class="soloTitle">'+sprite+'</span>':''
           cards.push({boss,pair,clear})
           const blocked=!isOwned(pair)?'Not owned':taken.get(allocationId(pair))
           const add=state.rotation.includes(boss)?
             '<button class="addSolo" data-card="'+(cards.length-1)+'" '+
             (blocked?'disabled>'+blocked:'aria-label="Add to plan · '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button>':''
-          return start+clearInfo(clear)+'<div class="clearActions">'+add+
-            '<button class="saveSolo" aria-haspopup="dialog" data-card="'+(cards.length-1)+'" aria-label="Save '+esc(pair.name)+' · '+esc(boss)+'">Save</button></div></div>'
+          const saveButton='<button class="saveSolo" aria-haspopup="dialog" data-card="'+(cards.length-1)+'" aria-label="Save '+esc(pair.name)+' · '+esc(boss)+'">Save</button>'
+          if(single)return '<div class="soloActions">'+(clear.grid||clear.video?clearLinksHTML(clear):'')+
+            notes+'<div class="clearActions">'+saveButton+add+'</div></div>'
+          return '<div class="mCell">'+notes+clearInfo(clear)+'<div class="clearActions">'+add+saveButton+'</div></div>'
         }).join('')+'</div>').join('')+'</div>'+missing
   }
   const visible=soloMatrix(false)
@@ -376,10 +399,15 @@ function showSolos(){
   const bind=foldControls(controls,'solos')
   $('#retrieve').onclick=()=>{arenas.forEach(retrieveSolos);showSolos()}
   function bindSolos(root){
+    root.querySelectorAll('.matrix').forEach(arrangeSolos)
     root.querySelectorAll('.mUnit').forEach(button=>{
       const pair=byKey.get(button.dataset.pair)
       const arena=button.closest('.matrix').dataset.arena
       bind(button.closest('.mRow'),(root===board?'':'hidden:')+arena+'|'+pair.key,button,folded=>{
+        if(arena&&!folded){
+          button.innerHTML=portrait(pair)+'<span><b>'+esc(pair.name)+'</b>'+clearInfo(cards[button.dataset.card].clear,true)+'</span>'
+          return
+        }
         button.innerHTML=folded&&root!==board?hiddenPortraits([pair.key],taken):
           (folded?'':disclosureArrow+portrait(pair))+'<b>'+esc(pair.name)+'</b>'
       })
