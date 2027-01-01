@@ -1594,6 +1594,21 @@ def exercise(browser, route, width, directory):
     assert not card.locator('.finishOrder').count()
     card.locator('.teamToggle').click()
     assert card.locator('.run .finishOrder').input_value()=='3'
+    assert card.evaluate("""card=>{
+        const background=selector=>getComputedStyle(card.querySelector(selector)).backgroundColor
+        return background('.finishOrder')===background('.slot.vacant')
+    }""")
+    card.locator('.finishOrder').click()
+    assert card.locator('.finishOrder').evaluate('el=>el===document.activeElement')
+    header=card.locator('.run')
+    gap=header.evaluate("""el=>{
+        const box=selector=>el.querySelector(selector).getBoundingClientRect()
+        const rect=el.getBoundingClientRect()
+        return {x:(box('.clearNumber').right+box('.saveTeam').left)/2-rect.left,y:rect.height/2}
+    }""")
+    (header.tap if width<600 else header.click)(position=gap)
+    assert card.locator('.teamToggle').get_attribute('aria-expanded')=='false'
+    card.locator('.teamToggle').click()
     change_finish(3,1)
     assert page.evaluate('state.teams.map(t=>t.finishOrder)')==[2,None,3,1,None]
     assert card.evaluate("""card=>{

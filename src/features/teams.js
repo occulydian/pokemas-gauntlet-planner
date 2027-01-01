@@ -439,6 +439,10 @@ function bindTeam(el,t,creating){
       document.querySelector('.battle[data-row="'+state.teams.indexOf(t)+'"] .teamToggle')?.focus({preventScroll:true})
     }
     if(el.querySelector('.compactRow'))return
+    if(toggle&&!creating){
+      const header=toggle.closest('.run')
+      header.onclick=e=>{if(e.target===header)toggle.click()}
+    }
     el.querySelectorAll('.swapPair').forEach(btn=>btn.onclick=()=>startSwap(el,t,btn))
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
     el.querySelector('.saveTeam').onclick=()=>{
