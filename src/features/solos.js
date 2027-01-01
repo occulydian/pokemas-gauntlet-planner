@@ -46,9 +46,12 @@ function soloLabel(x){
     .replace('Arc Suit','Arc').replace("New Year's",'NY').replace('Anniversary','Anni')
     .replace(/ 20\d\d\)/,')')
 }
+function soloInvestmentLabel(text){
+  return text.replace(/\bEX\s*\+\s*EX\s+Role\b/gi,'EX R')
+}
 function soloRequirement(cell){
   // No bonus means base energy. Unreadable bonuses rank after known values.
-  const text=cell.trim().replace(/\s+(?:[1-9]|1\d|20)[/.]20(?=\s|$)/g,'').replace(/\s+/g,' ')
+  const text=soloInvestmentLabel(cell).trim().replace(/\s+(?:[1-9]|1\d|20)[/.]20(?=\s|$)/g,'').replace(/\s+/g,' ')
   const m=text.match(/^(10|[1-9])(?: (EX|[345][★*]))?( R)?(?: [+_](\d+E?|\*?E))?$/i)
   if(!m)return null
   const energy=m[4]?parseInt(m[4],10):0
@@ -213,7 +216,7 @@ function soloNotes(clear,forTeam=false){
   const rows=clear.lowerClear?[clear,clear.lowerClear]:[clear]
   if(!forTeam&&!rows.some(c=>c.difficulty||c.advice))return []
   return rows.map(c=>({
-    heading:forTeam||clear.lowerClear?c.investment+(c.pairLevel?' · Lv. '+c.pairLevel:''):'',
+    heading:forTeam||clear.lowerClear?soloInvestmentLabel(c.investment)+(c.pairLevel?' · Lv. '+c.pairLevel:''):'',
     difficulty:c.difficulty,
     advice:c.advice||(!forTeam&&!c.difficulty?'No notes listed.':'')
   }))
@@ -239,8 +242,8 @@ function showSoloNotes({clear}){
 function clearInfo(clear){
   const other=clear.lowerClear
   const note=other?'<small class="lowerClear">Also cleared at Lv. '+esc(other.pairLevel)+
-    ' with '+esc(other.investment)+'</small>':''
-  return '<b>'+esc(clear.investment)+'</b><small class="clearLevel">'+
+    ' with '+esc(soloInvestmentLabel(other.investment))+'</small>':''
+  return '<b>'+esc(soloInvestmentLabel(clear.investment))+'</b><small class="clearLevel">'+
     (clear.pairLevel?'Lv. '+esc(clear.pairLevel):'Level unlisted')+'</small>'+clearLinksHTML(clear)+note
 }
 function arenaSoloLabel(pair,names){
@@ -349,11 +352,9 @@ function showSolos(){
     const missing=concealed?batch.filter(key=>!rows.has(key)).map(key=>
       hiddenRow(skipped.filter(e=>e.key===key&&current(e)).map(e=>e.boss).join(' · '),[key],skipIndex.get(key),taken)).join(''):''
     if(!rows.size)return missing
-    const heading=wide||single?'':'<div class="mRow mHead"><div>Sync pair</div>'+
-      groups.map(g=>'<div>'+compactArena(g.boss)+'</div>').join('')+'</div>'
-    return '<div class="matrix'+(wide?' allSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+groups.length+'">'+heading+
+    return '<div class="matrix'+(wide?' allSolos':single?' singleSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+groups.length+'">'+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
-        '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"></button>'+
+        '<div class="mRow"'+(wide?' style="--clears:'+byBoss.size+'"':'')+'><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"></button>'+
         (concealed?'<button data-unhide="'+skipIndex.get(pair.key)+'" aria-label="Unhide '+esc(pair.name)+'">Unhide</button>':
           '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button>')+'</div>'+
         (wide?[...byBoss.keys()]:groups.map(group=>group.boss)).map(boss=>{

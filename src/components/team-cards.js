@@ -17,7 +17,7 @@ function portraitBox(rank,label,content,slot,remove='',usage,key){
     '<span class="badge">'+rank+'</span>'+content+'</'+tagName+'></span>'
 }
 function savedInvestmentLabel(x,level,ex,role){
-  return [level?levelLabel(level):'Investment unavailable',ex?'EX':'',role&&x.data.syncPairRoleEX?'EX Role':''].filter(Boolean).join(' · ')
+  return [level?levelLabel(level):'Investment unavailable',role&&x.data.syncPairRoleEX?'EX R':ex?'EX':''].filter(Boolean).join(' · ')
 }
 function savedUnits(t,shared=false,mode='view',taken){
   return '<div class="slots">'+t.targets.map((rank,j)=>{
