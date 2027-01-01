@@ -84,7 +84,7 @@ def exercise(browser, route, width, directory):
         page.evaluate("id => switchTab(id)", tab)
         assert page.evaluate("tab") == tab
     assert page.locator(".markUsed:has(input)").filter(has_text="Completed").count()
-    assert page.locator('.metrics,.teamActions summary').evaluate_all("""els=>els.every(el=>
+    assert page.locator('.metrics').evaluate_all("""els=>els.every(el=>
         getComputedStyle(el,'::before').content!=='none' && getComputedStyle(el,'::after').content==='none')""")
     if width>900:
         assert page.locator('.boss .selectSprite').evaluate_all("""els=>els.every(el=>

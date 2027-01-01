@@ -12,7 +12,7 @@
 .teamActions details{position:relative;margin:0;padding:0;border:0}
 .teamActions summary{list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:9px}
 .teamActions summary::-webkit-details-marker{display:none}
-.teamActions summary::before{content:'▾';margin-right:4px}
+.teamActions summary::after{content:'▾';margin-left:4px}
 .teamActions details[open] summary{background:var(--hover);border-color:var(--link)}
 .teamActions summary,.teamActions #resetGauntlet{display:flex;align-items:center;justify-content:center;min-height:44px;height:100%;padding:6px 2px;font-size:13px;text-align:center}
 .teamActions details>div{position:absolute;top:calc(100% + 4px);left:0;z-index:30;display:grid;gap:0;padding:5px;width:max-content;max-width:58vw;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px #0002}
