@@ -13,29 +13,42 @@ function compareTeams(a,b){
 }
 function bindDrag(handle,card){
   const team=node=>state.teams[Number(node.dataset.row)]
+  function orderedCards(){
+    const board=card.closest('.singleArena')
+    const columns=board?[...board.querySelectorAll('.teamRows')]:[card.parentElement]
+    // Reconstruct the displayed order across independent columns before ranking.
+    const rows=[]
+    columns.forEach((column,i)=>{
+      Array.from(column.children).forEach((node,j)=>{
+        if(node.querySelector('.dragTeam'))rows[j*columns.length+i]=node
+      })
+    })
+    return rows.filter(Boolean)
+  }
   function group(){
-    return [...card.parentElement.querySelectorAll('.battle')].filter(node=>
-      node.querySelector('.dragTeam')&&(!state.completedLast||team(node).status===team(card).status))
+    return orderedCards().filter(node=>!state.completedLast||team(node).status===team(card).status)
   }
   function move(nodes,to){
     const from=nodes.indexOf(card)
     if(to===from||to<0||to>=nodes.length)return
     nodes.splice(from,1)
     nodes.splice(to,0,card)
-    const ordered=[...card.parentElement.querySelectorAll('.battle')].filter(node=>node.querySelector('.dragTeam'))
+    const ordered=orderedCards()
     let next=0
     const lane=ordered.map(node=>!state.completedLast||team(node).status===team(card).status?nodes[next++]:node)
     if(state.reverseTeams)lane.reverse()
     lane.forEach((node,i)=>team(node).customRank=i)
     save();teams()
-    handle.focus({preventScroll:true})
+    const moved=document.querySelector('.battle[data-row="'+card.dataset.row+'"] .dragTeam')
+    moved?.focus({preventScroll:true})
+    return moved
   }
   handle.onkeydown=e=>{
     if(!['ArrowUp','ArrowDown'].includes(e.key))return
     e.preventDefault()
     const nodes=group()
-    move(nodes,nodes.indexOf(card)+(e.key==='ArrowDown'?1:-1))
-    card.scrollIntoView({block:'nearest'})
+    const moved=move(nodes,nodes.indexOf(card)+(e.key==='ArrowDown'?1:-1))
+    moved?.scrollIntoView({block:'nearest'})
   }
   handle.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0)return
@@ -254,6 +267,7 @@ function teams(){
   others.innerHTML=hidden.length?'Other saved teams · '+hidden.map(b=>'<button>'+arenaName(b)+'</button>').join(' '):''
   board.querySelectorAll('.others button').forEach(b=>b.onclick=()=>{focusBoss(b.textContent);save();teams()})
   const headers=board.querySelectorAll('.boss'),draftLanes=board.querySelectorAll('.draftLane')
+  const columns=Array.from(board.querySelectorAll('.teamRows'),()=>[])
   board.querySelectorAll('.lane').forEach((el,i)=>{
     const header=headers[i],editor=draftLanes[i]
     for(const node of [header,editor,el])node.classList.toggle('current',i===active)
@@ -267,7 +281,20 @@ function teams(){
       state.rotation[i]=e.target.value;active=i;save();teams()
     }
     const boss=state.rotation[i],draft=drafts[i]
-    const container=el.querySelector('.teamRows')
+    if(header.dataset.arena!==boss){
+      header.dataset.arena=boss
+      b.innerHTML=compactArena(boss)
+      header.querySelector('.arenaLabel').innerHTML=compactArena(boss)
+      arena.title=boss
+      header.querySelector('.selectSprite').innerHTML=arenaSprite(boss)+'<b>'+esc(boss)+'</b>'
+    }
+    if(singleLane.matches&&i!==active){
+      editor.replaceChildren()
+      return
+    }
+    syncCards(editor,draft?[{key:draft,html:battle(draft)}]:[],(card,t)=>bindTeam(card,t,true),
+      '<div class="teamCard"><p>Choose an arena above to add a team.</p></div>')
+    if(focused&&i!==active)return
     // Keep row IDs tied to the original plan.
     const entries=[],notes=[]
     state.teams.forEach((t,index)=>{
@@ -277,24 +304,15 @@ function teams(){
       if(size)entries.push({t,i:index,size})
       else notes.push({t,i:index})
     })
-    if(header.dataset.arena!==boss){
-      header.dataset.arena=boss
-      b.innerHTML=compactArena(boss)
-      header.querySelector('.arenaLabel').innerHTML=compactArena(boss)
-      arena.title=boss
-      header.querySelector('.selectSprite').innerHTML=arenaSprite(boss)+'<b>'+esc(boss)+'</b>'
-    }
-    if((singleLane.matches||focused)&&i!==active){
-      editor.replaceChildren()
-      container.replaceChildren()
-      return
-    }
-    syncCards(editor,draft?[{key:draft,html:battle(draft)}]:[],(card,t)=>bindTeam(card,t,true),
-      '<div class="teamCard"><p>Choose an arena above to add a team.</p></div>')
     entries.sort(compareTeams)
     const items=notes.concat(entries).filter(({t})=>!results||results.has(t)).map(({t,i})=>({key:t,html:battle(t,i)}))
-    syncCards(container,items,(card,t)=>bindTeam(card,t,t===draft),
-      results&&draft?'<p>No matching teams.</p>':'')
+    if(focused)items.forEach((item,index)=>columns[index%columns.length].push(item))
+    else columns[i]=items
+  })
+  board.querySelectorAll('.teamRows').forEach((container,i)=>{
+    const showEmpty=focused?i===0:(!singleLane.matches||i===active)&&drafts[i]
+    syncCards(container,columns[i],(card,t)=>bindTeam(card,t,false),
+      results&&showEmpty?'<p>No matching teams.</p>':'')
   })
 }
 function bindTeam(el,t,creating){

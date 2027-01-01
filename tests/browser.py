@@ -98,12 +98,19 @@ def exercise(browser, route, width, directory):
           teams()
         }""")
         page.select_option("#streakArena","Cresselia")
-        assert page.locator(".draftLane:visible").count()==1
-        assert page.locator(".battle").evaluate_all("""cards=>{
-          const boxes=cards.map(c=>c.getBoundingClientRect())
-          return cards.length===5 && cards.every(c=>state.teams[c.dataset.row].boss==='Cresselia') &&
-            boxes[0].top===boxes[2].top && boxes[0].right<boxes[1].left && boxes[1].right<boxes[2].left &&
-            boxes[3].left===boxes[0].left && boxes[3].top>boxes[0].top
+        assert page.locator(".draftLane .newTeam:visible").count()==3
+        assert page.locator(".laneTabs .boss:visible").count()==3
+        assert page.locator(".battle").evaluate_all("""cards=>cards.length===5 &&
+            cards.every(c=>state.teams[c.dataset.row].boss==='Cresselia')""")
+        assert page.evaluate("""()=>{
+          const columns=[...document.querySelectorAll('.teamRows')]
+          const top=i=>columns[i].children[1].getBoundingClientRect().top-columns[i].getBoundingClientRect().top
+          const toggle=()=>columns[0].querySelector('.teamToggle').click()
+          const before=top(0), adjacent=top(1)
+          toggle()
+          const independent=top(0)!==before && top(1)===adjacent
+          toggle()
+          return independent && columns.map(c=>c.children.length).join()==='2,2,1'
         }""")
         page.select_option("#streakArena","Entei")
         assert page.locator(".battle").count()==1
