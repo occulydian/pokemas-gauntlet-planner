@@ -1206,6 +1206,22 @@ def exercise(browser, route, width, directory):
     # Running out the countdown must leave a playable next move.
     page.evaluate("switchTab(5)")
     assert page.eval_on_selector("#gArena", "select => select.selectedIndex") == 0
+    def check_move_order(wide):
+        order=page.locator("#gOrder").bounding_box()
+        controls=page.locator("#gControls").bounding_box()
+        if wide:
+            setup=page.locator(".gSetup").bounding_box()
+            assert abs(order["x"]-setup["x"])<1 and order["x"]+order["width"]<=controls["x"]
+        else:
+            assert order["y"]>=controls["y"]+controls["height"]
+    check_move_order(width>=1200)
+    if width>=1200:
+        page.set_viewport_size({"width":1100,"height":790})
+        page.wait_for_selector(".gBattle #gOrder")
+        check_move_order(False)
+        page.set_viewport_size({"width":width,"height":790})
+        page.wait_for_selector(".gSetup #gOrder")
+        check_move_order(True)
     half=page.get_by_role("button",name="Half bar")
     assert half.get_attribute("aria-pressed")=="false"
     play=page.locator("#gPlay")
