@@ -49,6 +49,7 @@ function switchTab(i){
     $('#tools').append(select,filter)
   }
   $('#communityFilters').hidden=i!==6&&i!==7
+  $('#communityFilters').classList.toggle('duoFilters',i===7)
   if(i===6||i===7){
     setup()
     const arena=$('#communityArena')

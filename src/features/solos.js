@@ -242,24 +242,6 @@ function clearInfo(clear,compact=false){
   return '<b>'+rating+'</b><small class="clearLevel">'+level+'</small>'+links+note
 }
 
-// Keep alphabetical order across the screen, with independent stacks below each card.
-const soloRows=new WeakMap()
-function arrangeSolos(matrix){
-  const single=matrix.classList.contains('singleSolos')
-  const count=singleLane.matches?1:single?(innerWidth>=1280?4:innerWidth>=1080?3:2):innerWidth>=1320?3:2
-  if(matrix.dataset.columns===String(count))return
-  const rows=soloRows.get(matrix)||Array.from(matrix.children)
-  soloRows.set(matrix,rows)
-  const focused=matrix.contains(document.activeElement)?document.activeElement:null
-  const stacks=Array.from({length:count},()=>document.createElement('div'))
-  rows.forEach((row,i)=>stacks[i%count].append(row))
-  matrix.replaceChildren(...stacks)
-  matrix.dataset.columns=count
-  focused?.focus({preventScroll:true})
-}
-window.addEventListener('resize',()=>{
-  if(tab===6)document.querySelectorAll('#list .matrix').forEach(arrangeSolos)
-})
 function arenaSoloLabel(pair,names){
   let label=soloLabel(pair)
   const base=pair.data.trainerName
@@ -400,7 +382,7 @@ function showSolos(){
   const bind=foldControls(controls,'solos')
   $('#retrieve').onclick=()=>{arenas.forEach(retrieveSolos);showSolos()}
   function bindSolos(root){
-    root.querySelectorAll('.matrix').forEach(arrangeSolos)
+    root.querySelectorAll('.matrix').forEach(arrangeClears)
     root.querySelectorAll('.mUnit').forEach(button=>{
       const pair=byKey.get(button.dataset.pair)
       const arena=button.closest('.matrix').dataset.arena

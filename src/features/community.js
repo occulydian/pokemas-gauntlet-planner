@@ -534,10 +534,19 @@ function showCommunity(keep=0){
     bind(card,duoId(group),toggle,displayVersion)
     return card
   }
+  if(!matches.length)return
+  const grid=document.createElement('div')
+  grid.className='duoGrid'
+  list.append(grid)
+  const cards=[]
+  clearRows.set(grid,cards)
+  arrangeClears(grid)
   function more(){
     $('#moreClears')?.remove()
     for(const group of matches.slice(shown,Math.max(shown+24,keep))){
-      list.append(duoCard(group))
+      const card=duoCard(group)
+      cards.push(card)
+      grid.children[shown%grid.children.length].append(card)
       shown++
     }
     if(shown<matches.length){

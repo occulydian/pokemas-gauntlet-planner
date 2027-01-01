@@ -1314,6 +1314,38 @@ def exercise(browser, route, width, directory):
         page.evaluate("state.rotation[2]='Unassigned'")
         page.select_option("#communityArena","rotation")
         assert page.locator(".matrix .mRow").first.locator(".mCell:visible").count()==2
+    if width>900:
+        page.evaluate("""()=>{
+          const boss=state.rotation[0]
+          state.hiddenDuos=[]
+          state.showHiddenDuos=true
+          communityRows=Array.from({length:28},(_,i)=>({boss,selected:0,versions:[{boss,
+            units:catalog.pairs.slice(2*i,2*i+2).map(x=>({key:x.key})),review:'',credit:'Example',search:'test'}]}))
+          switchTab(7)
+        }""")
+        page.select_option("#communityArena","")
+        page.uncheck('#duoOptions .foldControl input')
+        page.click('#moreClears')
+        for viewport, columns in [(901,2),(1080,3),(1280,4),(1600,4)]:
+            page.set_viewport_size({"width":viewport,"height":790})
+            page.wait_for_function("n=>document.querySelector('.duoGrid').children.length===n",arg=columns)
+            assert page.locator('.duoGrid .duo').count()==28
+            assert page.evaluate("""()=>{
+              const mid=el=>el.getBoundingClientRect().top+el.offsetHeight/2
+              const checks=[...document.querySelectorAll('#duoOptions input')]
+              const filters=['#search','#communityArena','#communitySort'].map(id=>document.querySelector(id))
+              return checks.every(el=>Math.abs(mid(el)-mid(checks[0]))<1) &&
+                filters.every(el=>Math.abs(mid(el)-mid(filters[0]))<1) &&
+                (innerWidth<=1080?mid(checks[0])>mid(filters[0]):Math.abs(mid(checks[0])-mid(filters[0]))<1)
+            }""")
+            assert page.locator('.duoGrid').evaluate("""grid=>{
+              const top=i=>grid.children[i].children[1].getBoundingClientRect().top-grid.getBoundingClientRect().top
+              const a=top(0), b=top(1), toggle=grid.querySelector('.listToggle')
+              toggle.click()
+              const ok=top(0)>a && top(1)===b && grid.scrollWidth<=grid.clientWidth+1
+              toggle.click()
+              return ok
+            }""")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

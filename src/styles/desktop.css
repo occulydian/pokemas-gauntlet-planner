@@ -30,8 +30,8 @@
   #list.pairGrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
   #list.teamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   /* Each card keeps its own arena labels when neighboring pairs are folded. */
-  .matrix{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;align-items:start}
-  .matrix>div{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+  :is(.matrix,.duoGrid){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;align-items:start}
+  :is(.matrix,.duoGrid)>div{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
   .matrix .mRow{margin:0}
   .matrix .mCell{padding:4px 7px 8px}
   .matrix .mPair+.mCell{border-left:0}
@@ -58,3 +58,9 @@
 .archiveLane{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .archiveLane .savedCard{margin:0}
 .archiveLane p{color:var(--muted);text-align:center}
+
+@media(min-width:901px){
+  /* Let the checkbox group wrap as one item alongside search and the selects. */
+  #communityFilters.duoFilters:not([hidden]){display:contents}
+  #communityFilters.duoFilters #duoOptions{flex:0 0 auto;flex-wrap:nowrap}
+}

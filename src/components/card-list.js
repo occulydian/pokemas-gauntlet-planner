@@ -36,3 +36,22 @@ function syncCards(container,items,bind,empty=''){
     next=el.nextElementSibling
   }
 }
+
+// Keep sort order across the screen, with independent stacks below each card.
+const clearRows=new WeakMap()
+function arrangeClears(matrix){
+  const single=matrix.matches('.singleSolos,.duoGrid')
+  const count=singleLane.matches?1:single?(innerWidth>=1280?4:innerWidth>=1080?3:2):innerWidth>=1320?3:2
+  if(matrix.dataset.columns===String(count))return
+  const rows=clearRows.get(matrix)||Array.from(matrix.children)
+  clearRows.set(matrix,rows)
+  const focused=matrix.contains(document.activeElement)?document.activeElement:null
+  const stacks=Array.from({length:count},()=>document.createElement('div'))
+  rows.forEach((row,i)=>stacks[i%count].append(row))
+  matrix.replaceChildren(...stacks)
+  matrix.dataset.columns=count
+  focused?.focus({preventScroll:true})
+}
+window.addEventListener('resize',()=>{
+  if(tab===6||tab===7)document.querySelectorAll('#list .matrix,#list .duoGrid').forEach(arrangeClears)
+})
