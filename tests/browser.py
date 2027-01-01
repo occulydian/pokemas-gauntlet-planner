@@ -112,6 +112,14 @@ def exercise(browser, route, width, directory):
     }""")
     assert toggle.evaluate("""el=>Math.abs(el.getBoundingClientRect().left-
         el.closest('.collapsedTeam').getBoundingClientRect().left)<1""")
+    def check_streak_padding():
+        assert toggle.evaluate("""button=>{
+          const card=button.closest('.battle'), style=getComputedStyle(card)
+          const grip=card.querySelector('.dragTeam')
+          return style.paddingLeft==='24px' && style.paddingLeft===style.paddingRight &&
+            (!grip || grip.offsetWidth===parseFloat(style.paddingLeft))
+        }""")
+    check_streak_padding()
     collapsed = completed_layout()
     assert collapsed[0] == "12px"
     toggle.click()
@@ -139,15 +147,16 @@ def exercise(browser, route, width, directory):
     }""")
     page.select_option("#teamSort","custom")
     def check_grip():
+        check_streak_padding()
         assert toggle.evaluate("""button=>{
           const card=button.closest('.battle'), handle=card.querySelector('.dragTeam')
           const box=card.getBoundingClientRect(), dots=handle.querySelector('svg').getBoundingClientRect()
           return getComputedStyle(handle).borderLeftWidth==='0px' && dots.left-box.left<10 &&
-            Math.abs(dots.top+dots.height/2-box.top-box.height/2)<1 &&
-            box.right-card.querySelector('.markUsed').getBoundingClientRect().right<24
+            Math.abs(dots.top+dots.height/2-box.top-box.height/2)<1
         }""")
     check_grip()
     expanded_custom=completed_layout()
+    assert expanded_custom==collapsed
     toggle.click()
     check_grip()
     assert completed_layout()==expanded_custom

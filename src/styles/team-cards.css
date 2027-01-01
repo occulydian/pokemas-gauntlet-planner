@@ -32,8 +32,7 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
 .compactRow{display:flex;align-items:center;gap:6px}
 /* Keep Completed centered on the final slot even when the portraits are folded. */
-.teamCard.battle{--end-track:max(92px,var(--team-slot,80px));padding-inline:6px}
-.battle:has(>.dragTeam){padding-left:24px}
+.teamCard.battle{--end-track:max(92px,var(--team-slot,80px));--grip-width:24px;padding-inline:var(--grip-width)}
 .battle.teamCard>.slots,.battle.teamCard>.links{
   grid-template-columns:repeat(2,minmax(0,var(--end-track))) var(--end-track);
   justify-content:space-between;max-width:none
