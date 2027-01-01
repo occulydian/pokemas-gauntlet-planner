@@ -75,6 +75,15 @@ def exercise(browser, route, width, directory):
         page.evaluate("id => switchTab(id)", tab)
         assert page.evaluate("tab") == tab
     assert page.locator(".markUsed:has(input)").filter(has_text="Completed").count()
+    def check_arena_names(selector):
+        if width<=900: return
+        assert page.locator(selector).evaluate_all("""els=>els.length===3&&els.every(el=>{
+          const box=el.getBoundingClientRect(), icon=el.querySelector('img').getBoundingClientRect()
+          const name=el.querySelector('b,span').getBoundingClientRect()
+          return Math.abs(name.left+name.width/2-box.left-box.width/2)<1 &&
+            icon.right<name.left && Math.abs(icon.top+icon.height/2-name.top-name.height/2)<1
+        })""")
+    check_arena_names(".boss .selectSprite")
     toggle = page.locator(".battle .teamToggle").first
     if toggle.get_attribute("aria-expanded") == "true":
         toggle.click()
@@ -213,6 +222,7 @@ def exercise(browser, route, width, directory):
     # History uses independent, editable snapshots even when its teams are also in the plan.
     arena_tabs=page.locator(".historyTabs button")
     assert arena_tabs.count()==3
+    check_arena_names(".historyTabs button")
     def history_arena(index):
         if width<1100:
             arena_tabs.nth(index).click()

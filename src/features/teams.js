@@ -215,7 +215,7 @@ function teams(){
   const board=$('#list')
   if(!board.firstElementChild?.classList.contains('laneTabs')){
     board.innerHTML='<div class="laneTabs">'+state.rotation.map((boss,lane)=>
-      '<div class="boss"><span class="selectSprite"></span><button></button><span class="arenaLabel" aria-hidden="true"></span>'+
+      '<div class="boss"><span class="selectSprite" aria-hidden="true"></span><button></button><span class="arenaLabel" aria-hidden="true"></span>'+
       '<select aria-label="Change arena '+(lane+1)+'">'+options(['Unassigned',...bosses],boss)+'</select></div>'
     ).join('')+'</div>'+
       '<div class="draftLane"></div>'.repeat(3)+
@@ -259,7 +259,7 @@ function teams(){
       b.innerHTML=compactArena(boss)
       header.querySelector('.arenaLabel').innerHTML=compactArena(boss)
       arena.title=boss
-      header.querySelector('.selectSprite').innerHTML=arenaSprite(boss)
+      header.querySelector('.selectSprite').innerHTML=arenaSprite(boss)+'<b>'+esc(boss)+'</b>'
     }
     if(singleLane.matches&&i!==active){
       editor.replaceChildren()
