@@ -12,8 +12,8 @@
   .laneTabs .arenaSprite{justify-self:end}
   .boss .selectSprite b,.historyTabs button span{grid-column:2}
   .historyTabs button small{justify-self:start}
-  .boss .selectSprite::before{
-    content:"";position:absolute;left:16px;top:calc(50% - 5px);width:7px;height:7px;
+  .boss .selectSprite::after{
+    content:"";grid-column:3;justify-self:end;width:7px;height:7px;margin-right:4px;
     border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)
   }
   .boss select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
