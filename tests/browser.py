@@ -128,6 +128,22 @@ def exercise(browser, route, width, directory):
       const style=getComputedStyle(el)
       return style.backgroundColor==='rgba(0, 0, 0, 0)' && style.borderTopWidth==='0px'
     }""")
+    page.select_option("#teamSort","custom")
+    def check_grip():
+        assert toggle.evaluate("""button=>{
+          const card=button.closest('.battle'), handle=card.querySelector('.dragTeam')
+          const box=card.getBoundingClientRect(), dots=handle.querySelector('svg').getBoundingClientRect()
+          return getComputedStyle(handle).borderLeftWidth==='0px' && dots.left-box.left<10 &&
+            Math.abs(dots.top+dots.height/2-box.top-box.height/2)<1 &&
+            box.right-card.querySelector('.markUsed').getBoundingClientRect().right<24
+        }""")
+    check_grip()
+    expanded_custom=completed_layout()
+    toggle.click()
+    check_grip()
+    assert completed_layout()==expanded_custom
+    toggle.click()
+    page.select_option("#teamSort","added")
     assert page.is_visible(".streakHelp summary")
     assert not page.is_visible(".streakHelp p:first-of-type")
     assert page.evaluate("""() => [...document.querySelectorAll('.metrics span,.battle .markUsed')]

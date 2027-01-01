@@ -31,12 +31,18 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .teamToggle svg{width:16px;height:16px;flex:none}
 .teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
 .compactRow{display:flex;align-items:center;gap:6px}
-.collapsedTeam{align-items:center;container-type:inline-size}
-/* Reclaim the first space-evenly gutter without moving the checkbox in column three. */
-.collapsedTeam .compactRow{grid-column:1/3;min-width:0;margin-inline-start:min(0px,(3 * var(--team-slot,80px) + 2 * 6px - 100cqi) / 4)}
+/* Keep Completed centered on the final slot even when the portraits are folded. */
+.teamCard.battle{--end-track:max(92px,var(--team-slot,80px));padding-inline:6px}
+.battle:has(>.dragTeam){padding-left:24px}
+.battle.teamCard>.slots,.battle.teamCard>.links{
+  grid-template-columns:repeat(2,minmax(0,var(--end-track))) var(--end-track);
+  justify-content:space-between;max-width:none
+}
+.battle.teamCard>.slots>*{width:100%;max-width:var(--team-slot,80px);justify-self:center}
+.battle>.collapsedTeam{grid-template-columns:minmax(0,1fr) var(--end-track);align-items:center;max-width:none}
+.collapsedTeam .compactRow{min-width:0}
 .battle .markUsed{justify-self:center;width:max-content}
 .teamCard .markUsed{font-size:12px;line-height:24px;flex:none;min-height:44px}
-.compactRow .dragTeam{padding-inline:5px}
 .links{display:flex;justify-content:space-between;gap:0}
 .battleTools{display:contents}
 .links .teamNotes{display:grid;place-items:center;flex:0 0 40px;min-height:44px;background:transparent}
@@ -52,7 +58,7 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 }
 
 .battle.complete{background:var(--used);border-color:#97cda1;color:var(--usedText)}
-.complete .run{position:relative;isolation:isolate;color:var(--usedText);margin:0 -10px 5px;padding:0 10px}
+.complete .run{position:relative;isolation:isolate;color:var(--usedText);margin:0 -6px 5px;padding:0 6px}
 .complete .run::before{content:"";position:absolute;inset:4px 4px 0;background:var(--usedHeader);border-radius:6px;z-index:-1;pointer-events:none}
 .complete .run .teamNotes,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
 .complete .slot{background:var(--usedSlot);border-color:#abd8b3}
