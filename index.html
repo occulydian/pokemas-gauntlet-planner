@@ -548,6 +548,13 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
   .historyTabs button{flex-wrap:wrap;gap:2px}
 }
 
+.card.legendaryArena{align-items:center;text-align:center;gap:6px}
+.arenaTitle{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%;gap:6px}
+.arenaTitle .arenaSprite{justify-self:end;width:40px;height:30px;margin:0}
+.arenaTitle b{grid-column:2}
+.arenaTitle span{justify-self:end}
+.barTypes{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+
 #gauge{grid-column:1/-1;width:min(100%,660px);justify-self:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3vw,26px);font-variant-numeric:tabular-nums}
 #gauge p{font-size:14px;color:var(--muted)}
 .gMeter{background:#103735;color:#e1f6ef;border-radius:12px;padding:18px;margin-top:18px;font-size:14px}
@@ -2701,7 +2708,9 @@ function render(){
   $('#heading').innerHTML='<h2>'+[roster?'My roster':'All sync pairs','Eggmons','Legendary Arenas'][tab]+'</h2><small>'+rows.length+(rows.length===1?' result':' results')+'</small>'
   if(tab===0)rosterButton()
   function card(x){
-    if(x.bars)return '<button class="card"><small>Weakness by bar</small><b>'+arenaName(x.name)+'</b><span class="line"><span>'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span>↗</span></button>'
+    if(x.bars)return '<button class="card legendaryArena">'+
+      '<span class="arenaTitle">'+arenaSprite(x.name)+'<b>'+esc(x.name)+'</b><span aria-hidden="true">↗</span></span>'+
+      '<small>Weakness by bar</small><span class="barTypes">'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span></button>'
     const team=assigned.get(allocationId(x))
     const profile=portrait(x)+'<b>'+esc(x.name)+'</b>'
     if(!team)return '<button class="card">'+profile+'</button>'
