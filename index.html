@@ -645,16 +645,12 @@ dialog,textarea{background:var(--surface)}
 .clearLinks{display:flex;gap:16px}
 .clearLinks a{color:var(--link);font-weight:600;padding:6px 0}
 .matrix{grid-column:1/-1}
-.mRow{display:grid;grid-template-columns:1.25fr repeat(var(--n),minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
-.mHead{position:sticky;top:0;z-index:2;background:#155651;color:white;font-weight:700}
-.mHead>div{padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
-.mHead span{text-align:right;font-size:13px;font-weight:400}
+.mRow{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
 .mUnit,.mCell{padding:12px 16px;display:flex;gap:12px;align-items:center}
 /* Share six tracks per pair so wrapping in one arena moves all columns together. */
 .mCell{display:grid;grid-row:span 6;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);
   align-items:start;justify-items:center;text-align:center;gap:0;min-width:0;overflow-wrap:anywhere;
   padding:10px 4px;border-left:1px solid var(--line);font-size:14px}
-.mCell .arenaName,.mCell .soloTitle{display:none}
 .mCell button.soloNotes{grid-row:1;align-self:start;display:grid;place-items:center;position:relative;width:100%;min-height:40px;margin:0;padding:0;border:0;background:transparent;color:var(--link)}
 .soloNotes svg{width:18px;height:18px}
 .soloAdvice{padding:12px;margin-top:12px;overflow-wrap:anywhere}
@@ -668,14 +664,12 @@ dialog,textarea{background:var(--surface)}
 .mCell button{grid-row:6;align-self:end;margin-top:6px;padding:8px 13px;color:var(--link);border:1px solid var(--line)}
 .mCell em{grid-row:2/7;margin:auto;color:var(--muted);font-size:18px}
 @media(max-width:360px){.mCell .clearLinks{gap:4px;font-size:12px}}
+.mCell .arenaName,.mCell .soloTitle{grid-row:1;display:grid;place-items:center;min-height:40px}
+.soloNotes svg{position:absolute;right:0}
 @media(max-width:900px){
-.mRow{grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-bottom:12px}
-.mHead{display:none}
 .mUnit b{flex:1;text-align:center;min-width:0;overflow-wrap:anywhere}
 .mUnit{grid-column:1/-1;padding:8px 12px;background:var(--soft)}
 .mCell{font-size:13px}
-.mCell .arenaName,.mCell .soloTitle{grid-row:1;display:grid;place-items:center;min-height:40px}
-.soloNotes svg{position:absolute;right:0}
 .mCell button{width:82%;padding:6px}
 }
 
@@ -711,19 +705,16 @@ dialog,textarea{background:var(--surface)}
 .hiddenList [data-unhide]{flex:none;white-space:nowrap}
 .mUnit{border:0;color:inherit;white-space:normal;min-width:0;background:var(--soft)}
 .mPair .mUnit.teamToggle{background:var(--soft);font-size:14px}
-.mRow.folded .mPair{grid-column:1/-1;flex-direction:row;padding:0 8px 0 0}
 .mRow.folded .mUnit{text-align:left;padding-left:18px}
 .mRow.folded .mUnit b{text-align:left}
 .mPair:has([aria-expanded=false])~.mCell{display:none}
 .clearLevel,.lowerClear{display:block}
 .lowerClear{color:var(--muted);margin-top:5px;line-height:1.35;white-space:normal}
-.mPair{display:flex;align-items:center;min-width:0;background:var(--soft);padding-right:8px}
+.mPair{grid-column:1/-1;display:flex;align-items:center;min-width:0;background:var(--soft);padding-right:8px}
 .mPair .mUnit{flex:1;gap:6px;padding:8px;align-self:stretch}
 .mPair b{overflow-wrap:anywhere;min-width:0}
 .hiddenList[data-section=solos] .matrix{margin:8px -7px 0}
 .mPair .skipSolo,.mPair [data-unhide]{padding:9px;font-size:13px}
-@media(max-width:900px){.mPair{grid-column:1/-1}}
-@media(min-width:901px){.mPair{grid-row:span 6;flex-direction:column;padding:0 0 8px}}
 
 #commander:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px auto 10px;padding:0;border:0;background:transparent;color:var(--text);font-size:15px}
 #commanderSlot{display:grid;place-items:center;width:92px;height:92px;box-sizing:border-box}
@@ -791,18 +782,8 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 [data-theme="dark"] .duoStatus button{color:#71df95}
 .duoStatus button[aria-label="Unverified"]{color:var(--danger)}
 .duoStatus span{position:absolute;right:0;top:100%;z-index:5;width:min(235px,68vw);background:var(--surface);color:var(--text);padding:10px;border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 15px #0003;font-size:14px;line-height:1.4}
-.mHead>div:has(.arenaSprite){justify-content:center;gap:4px}
-.mCell .arenaSprite{display:none}
-@media(max-width:900px){
-  .mCell .arenaSprite{display:block;margin:auto}
-}
+.mCell .arenaSprite{display:block;margin:auto}
 .unverifiedOption[hidden]{display:none}
-.allSolos .mRow{grid-template-columns:repeat(3,minmax(0,1fr))}
-.allSolos .mPair{grid-column:1/-1;grid-row:auto;flex-direction:row;padding:0 8px 0 0}
-.allSolos .mCell .arenaSprite{display:block}
-.allSolos .soloTitle{display:grid;place-items:center;min-height:40px}
-.allSolos .soloNotes svg{position:absolute;right:0}
-.allSolos .mCell{border-top:1px solid var(--line)}
 /* Keep action colors independent of the containing card or dialog. */
 :root{--action:#176249;--action-hover:#104d39;--control-height:44px}
 button:is(.primary,.positive),.teamActions button.positive{
@@ -868,7 +849,32 @@ button.planAction:disabled{color:var(--muted);cursor:default}
   #list .hiddenPortraits .slot{flex-basis:56px}
   #list.pairGrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
   #list.teamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .allSolos .mRow{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  /* Each card keeps its own arena labels when neighboring pairs are folded. */
+  .matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  .matrix .mRow{margin:0}
+  .matrix .mCell{padding:4px 7px 8px}
+  .matrix .mPair+.mCell{border-left:0}
+  .matrix .mCell .clearActions button{flex-basis:48px}
+  .matrix .mCell .clearLinks{gap:12px}
+  .matrix .mCell .soloNotes svg{right:4px}
+  .singleSolos .mCell{
+    grid-row:auto;grid-template-rows:auto auto auto auto;
+    grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
+    text-align:left;justify-items:start;padding:8px 12px
+  }
+  .singleSolos .mCell b{grid-area:1/1}
+  .singleSolos .clearLevel{grid-area:2/1}
+  .singleSolos .clearLinks{grid-area:1/2/3/3;padding-inline:10px}
+  .singleSolos .mCell .soloNotes{grid-area:1/3/3/4;width:36px}
+  .singleSolos .soloNotes svg{position:static}
+  .singleSolos .lowerClear{grid-area:3/1/4/-1}
+  .singleSolos .clearActions{grid-area:4/1/5/-1}
+}
+@media(min-width:1100px){
+  #communityFilters:has(#ignoreInvestment) #duoOptions{flex-basis:auto}
+}
+@media(min-width:1320px){
+  .matrix{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(min-width:1100px){
   #list.teamGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -2429,10 +2435,9 @@ function switchTab(i){
   if(i===6||i===7){
     setup()
     const arena=$('#communityArena')
-    if(!arena.options.length){
-      arena.innerHTML='<option value="rotation">Current rotation</option><option value="">All arenas</option>'+options([...bosses].sort())
-    }
-    arena.value=communityScopes.get(i)??(soloArenas().length?'rotation':'')
+    arena.innerHTML='<option value="rotation">Current rotation</option>'+
+      (i===7?'<option value="">All arenas</option>':'')+options([...bosses].sort())
+    arena.value=communityScopes.get(i)??(i===6||soloArenas().length?'rotation':'')
     arena.onchange=()=>{communityScopes.set(i,arena.value);render()}
     if(i===7){
       const sort=$('#communitySort')
@@ -5139,17 +5144,10 @@ function chooseClear(rating,clears){
 const soloArenas=()=>[...new Set(state.rotation)].filter(b=>bosses.includes(b))
 function filteredSoloArenas(){
   const scope=$('#communityArena').value
-  if(scope==='rotation')return soloArenas()
-  return scope?[scope]:[...bosses].sort()
+  return bosses.includes(scope)?[scope]:soloArenas()
 }
-let soloRefreshTimer
 function refreshSoloResults(boss){
-  if(tab!==6||!filteredSoloArenas().includes(boss))return
-  if(filteredSoloArenas().length<=3)return showSolos()
-  if(!soloRefreshTimer)soloRefreshTimer=setTimeout(()=>{
-    soloRefreshTimer=null
-    if(tab===6&&filteredSoloArenas().length>3)showSolos()
-  },150)
+  if(tab===6&&filteredSoloArenas().includes(boss))showSolos()
 }
 async function retrieveSolos(boss){
   if(!bosses.includes(boss)||pendingSolos.has(boss))return
@@ -5315,7 +5313,6 @@ function showSolos(){
     !canBrowse?'Import your sync pairs or check Ignore roster investment to browse all pairs.':
     groups.filter(g=>g.status).map(g=>esc(g.boss)+' · '+g.status).join(' · ')
   function soloMatrix(concealed,batch){
-    const wide=groups.length>3
     const single=groups.length===1?groups[0].boss:''
     if(!groups.length&&!concealed)return ''
     const rows=new Map()
@@ -5343,14 +5340,12 @@ function showSolos(){
     const missing=concealed?batch.filter(key=>!rows.has(key)).map(key=>
       hiddenRow(skipped.filter(e=>e.key===key&&current(e)).map(e=>e.boss).join(' · '),[key],skipIndex.get(key),taken)).join(''):''
     if(!rows.size)return missing
-    const heading=wide||single?'':'<div class="mRow mHead"><div>Sync pair</div>'+
-      groups.map(g=>'<div>'+compactArena(g.boss)+'</div>').join('')+'</div>'
-    return '<div class="matrix'+(wide?' allSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+groups.length+'">'+heading+
+    return '<div class="matrix'+(single?' singleSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+groups.length+'">'+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
         '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"></button>'+
         (concealed?'<button data-unhide="'+skipIndex.get(pair.key)+'" aria-label="Unhide '+esc(pair.name)+'">Unhide</button>':
           '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button>')+'</div>'+
-        (wide?[...byBoss.keys()]:groups.map(group=>group.boss)).map(boss=>{
+        groups.map(({boss})=>{
           const clear=byBoss.get(boss)
           if(!clear)return '<div class="mCell"><span class="arenaName">'+compactArena(boss)+'</span><em>—</em></div>'
           const sprite=single?'':compactArena(boss)

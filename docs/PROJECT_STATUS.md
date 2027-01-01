@@ -4,6 +4,8 @@
 
 ## Working features
 
+- Desktop Solos shows two cards per row above 900px and three from 1320px. Solos shows one selected arena or up to three arenas in the current rotation. Duos retains All arenas.
+
 - Manual Drive sync is configured for Google OAuth test users. See [owner setup](ARCHITECTURE.md#optional-google-drive-sync). Archived History remains device-local.
 
 - The roster introduction lets players plan with every sync pair at base investment and every Eggmon role. Use my roster restores the custom view. Editing or importing a roster also leaves this mode. Both rosters stay in the backup.
