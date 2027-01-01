@@ -443,8 +443,12 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 @media(max-width:400px){.hiddenRow{grid-template-columns:minmax(0,1fr) 46% auto}}
 .finishControl{display:grid;justify-items:center;padding:3px 0 6px}
 .teamCard .finishControl .markUsed{min-height:32px}
-.finishControl label:last-child{display:flex;align-items:center;gap:4px;font-weight:650;font-size:13px}
-.finishOrder{width:72px;text-align:center;padding:4px;font-size:16px;font-variant-numeric:tabular-nums}
+.clearNumber{display:flex;align-items:center;gap:4px;font-weight:650;font-size:13px}
+.finishOrder{width:56px;text-align:center;padding:4px 2px;font-size:16px;font-variant-numeric:tabular-nums}
+
+.battle>.run{margin-inline:-18px;padding-inline:4px}
+.battle>.run:has(.clearNumber) .teamToggle{flex:0 0 32px;margin-left:-8px;padding-left:8px}
+.run .clearNumber{margin-right:auto}
 .saveTeam:disabled,.savedActions button:disabled{opacity:.5;cursor:default}
 .nestedViews:not([hidden]){display:flex;gap:4px;margin:18px auto 12px;max-width:440px}
 .nestedViews button{flex:1;padding-inline:6px}
@@ -3821,19 +3825,20 @@ function battle(t,i){
   const names=collapsible?esc(savedSummary(t)):''
   const drag=collapsible&&!(state.completionOrder&&t.status===2)&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="currentColor"><circle cx="3" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="3" cy="10" r="1.8"/><circle cx="9" cy="10" r="1.8"/><circle cx="3" cy="17" r="1.8"/><circle cx="9" cy="17" r="1.8"/></svg></button>':''
   const completed=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Completed</label>'
-  const used=state.completionOrder&&t.status===2&&!creating?
-    '<div class="finishControl">'+completed+'<label>#<input class="finishOrder" inputmode="numeric" enterkeyhint="done" aria-label="Clear number for '+names+'" value="'+(t.finishOrder||'')+'"></label></div>':completed
+  const number=state.completionOrder&&t.status===2&&collapsible?
+    '<label class="clearNumber">#<input class="finishOrder" maxlength="4" inputmode="numeric" enterkeyhint="done" aria-label="Clear number for '+names+'" value="'+(t.finishOrder||'')+'"></label>':''
+  const used=compact&&number?'<div class="finishControl">'+completed+number+'</div>':completed
   const arrow=compact?'':disclosureArrow
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
     arrow+
-    '<span>'+(compact?compactTeam(t):statusLabel(t))+'</span></button>':
+    (number&&!compact?'':'<span>'+(compact?compactTeam(t):statusLabel(t))+'</span>')+'</button>':
     creating?'<button class="teamToggle" aria-expanded="'+!compact+'">'+arrow+'<span>'+(library?'New saved team':'New team')+'</span></button>':'<strong>Draft</strong>'
   if(compact){
     const row='<div class="compactRow">'+heading+'</div>'
     return start+drag+(creating?row:'<div class="collapsedTeam">'+row+used+'</div>')+'</section>'
   }
-  return start+drag+'<div class="run">'+heading+
+  return start+drag+'<div class="run">'+heading+number+
     (creating?'':'<button class="saveTeam" '+(populated?'':'disabled')+'>Save team</button>')+
     teamNoteButton(t)+
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit team '+names)+'">'+
@@ -5887,12 +5892,23 @@ function bindTeam(el,t,creating){
       }
       order.onchange=()=>{
         const n=Number(order.value)
-        if(!/^\d+$/.test(order.value)||!Number.isSafeInteger(n)||n<1||n>999999){
+        if(!/^\d{1,4}$/.test(order.value)||n<1){
           order.value=t.finishOrder||''
-          notify('Enter a clear number from 1 to 999999.')
+          notify('Enter a clear number from 1 to 9999.')
           return
         }
         if(n===t.finishOrder){order.value=n;return}
+        // A forward move must leave space for any clears it displaces.
+        if(n>t.finishOrder){
+          const slots=finishSlots(t)
+          let free=n
+          while(slots.has(free))free++
+          if(free>9999){
+            order.value=t.finishOrder
+            notify('That would push another clear past 9999.')
+            return
+          }
+        }
         setFinishOrder(t,n)
         save()
         teams()
