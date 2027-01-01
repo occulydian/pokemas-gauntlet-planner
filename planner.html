@@ -935,7 +935,7 @@ button.planAction:disabled{color:var(--muted);cursor:default}
 
 @media(min-width:901px){
   .streakFilters{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
-  .streakFilters #tools{flex:1 1 248px;min-width:0}
+  .streakFilters #tools{flex:1 1 172px;min-width:0}
   #tools:has(#libraryFilters) #search{flex:1 1 260px}
   .streakFilters #teamOrder:not([hidden]){display:contents}
   .streakChecks{display:flex;gap:14px;align-items:center;font-size:14px}
@@ -985,12 +985,12 @@ button.planAction:disabled{color:var(--muted);cursor:default}
   <div class="teamSort">
     <select id="streakArena" aria-label="Filter Streak by arena" hidden></select>
     <select id="teamStatus" aria-label="Filter teams by status"><option value="">All teams</option><option value="completed">Completed</option><option value="planned">Planned</option></select>
-    <select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
+    <select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="completion">Completion order</option><option value="custom">Custom</option></select>
     <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
   </div>
   <div class="streakChecks">
     <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed teams to bottom</label>
-    <label class="markUsed" title="Sort completed teams by finish order within each arena"><input type="checkbox" id="completionOrder"> Completion order</label>
+    <label class="markUsed" title="Show and edit clear numbers on completed teams"><input type="checkbox" id="completionOrder"> Show completion order</label>
     <label class="markUsed"><input type="checkbox" id="expandTeams"> Expand all</label>
   </div>
 </div>
@@ -3823,7 +3823,7 @@ function battle(t,i){
   const attrs=creating?'aria-label="New team for '+esc(t.boss)+'"':'data-row="'+i+'"'
   const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
   const names=collapsible?esc(savedSummary(t)):''
-  const drag=collapsible&&!(state.completionOrder&&t.status===2)&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="currentColor"><circle cx="3" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="3" cy="10" r="1.8"/><circle cx="9" cy="10" r="1.8"/><circle cx="3" cy="17" r="1.8"/><circle cx="9" cy="17" r="1.8"/></svg></button>':''
+  const drag=collapsible&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="currentColor"><circle cx="3" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="3" cy="10" r="1.8"/><circle cx="9" cy="10" r="1.8"/><circle cx="3" cy="17" r="1.8"/><circle cx="9" cy="17" r="1.8"/></svg></button>':''
   const completed=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Completed</label>'
   const number=state.completionOrder&&t.status===2&&collapsible?
     '<label class="clearNumber">#<input class="finishOrder" maxlength="4" inputmode="numeric" enterkeyhint="done" aria-label="Clear number for '+names+'" value="'+(t.finishOrder||'')+'"></label>':''
@@ -5544,7 +5544,7 @@ function setFinishOrder(team,number){
 }
 function orderArenaTeams(entries){
   entries.sort(compareTeams)
-  if(!state.completionOrder)return
+  if(state.teamSort!=='completion')return
   // Only reorder completed slots. Older clears without a recorded order stay together.
   const finished=entries.filter(row=>row.t.status===2)
   const direction=state.reverseTeams?-1:1
@@ -5578,14 +5578,7 @@ function bindDrag(handle,card){
     let next=0
     const lane=ordered.map(node=>!state.completedLast||team(node).status===team(card).status?nodes[next++]:node)
     if(state.reverseTeams)lane.reverse()
-    // When completed teams are locked to finish order, retain their custom slots.
-    if(state.completionOrder){
-      state.teams.filter(t=>t.boss===team(card).boss)
-        .sort((a,b)=>(a.customRank??Infinity)-(b.customRank??Infinity))
-        .forEach((t,i)=>t.customRank=i)
-    }
-    const ranks=state.completionOrder?ordered.map(node=>team(node).customRank).sort((a,b)=>a-b):null
-    lane.forEach((node,i)=>team(node).customRank=ranks?ranks[i]:i)
+    lane.forEach((node,i)=>team(node).customRank=i)
     save();teams()
     const moved=document.querySelector('.battle[data-row="'+card.dataset.row+'"] .dragTeam')
     moved?.focus({preventScroll:true})
@@ -5726,7 +5719,7 @@ function startSwap(card,t,source){
 function teams(){
   rememberView()
   setup()
-  if(state.completionOrder)finishSlots()
+  if(state.completionOrder||state.teamSort==='completion')finishSlots()
   // Retire blank placeholders from older plans, keeping annotated drafts.
   state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   const matches=teamMatcher($('#search').value)
@@ -5773,8 +5766,15 @@ function teams(){
   $('#teamSort').value=state.teamSort||'added'
   $('#teamSort').onchange=e=>{
     if(e.target.value==='custom'){
-      state.teams.map((t,i)=>({t,i,size:t.keys.filter(Boolean).length}))
-        .sort(compareTeams).forEach(({t},rank)=>t.customRank=rank)
+      const lanes=new Map()
+      state.teams.forEach((t,i)=>{
+        if(!lanes.has(t.boss))lanes.set(t.boss,[])
+        lanes.get(t.boss).push({t,i,size:t.keys.filter(Boolean).length})
+      })
+      for(const entries of lanes.values()){
+        orderArenaTeams(entries)
+        entries.forEach(({t},rank)=>t.customRank=rank)
+      }
     }
     state.teamSort=e.target.value
     state.reverseTeams=false
@@ -6901,7 +6901,7 @@ function readBackupCSV(text,check){
     plan.defaultTargets=config.defaultTargets
     const {teamSort,reverseTeams,completedLast,skippedSolos}=config
     if(teamSort!==undefined){
-      check(['added','size','custom'].includes(teamSort)&&typeof reverseTeams==='boolean'&&typeof completedLast==='boolean')
+      check(['added','size','completion','custom'].includes(teamSort)&&typeof reverseTeams==='boolean'&&typeof completedLast==='boolean')
       check(Array.isArray(skippedSolos)&&skippedSolos.every(s=>s&&typeof s.key==='string'&&typeof s.boss==='string'))
       const {hiddenTeams=[],hiddenDuos=[]}=config
       for(const ids of [hiddenTeams,hiddenDuos]){
