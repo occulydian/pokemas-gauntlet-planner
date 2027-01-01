@@ -14,7 +14,7 @@
 
 - The desktop layout grows to 1600px. Desktop team slots scale up to 120px wide and roster portraits up to 72px. Planned arenas remain side by side above 900px. Roster and Solo grids fit more entries across, saved and community teams use up to three columns, and Gauge Viewer places battle controls beside setup on wide screens.
 
-- Gauge Viewer automatically advances through sync moves without consuming gauge or a rotation slot. Sync now lets players correct the count. Gauge acceleration persists for arenas with permanent field effects and lasts 50 battle seconds elsewhere.
+- Half bar toggles the HP ≤ 50% condition during playback and clears at the next HP bar. Gauge Viewer automatically advances through sync moves without consuming gauge or a rotation slot. Sync now lets players correct the count. Gauge acceleration persists for arenas with permanent field effects and lasts 50 battle seconds elsewhere.
 
 - Solos and Duos each have their own arena filter and availability setting. Solos always sorts by sync pair. Solos outside the rotation can be viewed and saved. Adding one to the plan requires its arena in the rotation. Refresh reloads the selected arenas.
 
