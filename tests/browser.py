@@ -1512,7 +1512,13 @@ def exercise(browser, route, width, directory):
           parseFloat(getComputedStyle(add).borderTopWidth)>0
     }""")
     page.evaluate("state.showCommander=true;renderCommander()")
-    assert page.locator('#commander').evaluate("el=>parseFloat(getComputedStyle(el).fontSize)>=20")
+    heading_size=page.locator('#commander').evaluate("el=>parseFloat(getComputedStyle(el).fontSize)")
+    expected_size=104 if width<=900 else 128
+    assert page.locator('#commanderSlot').bounding_box()['width']==expected_size
+    if width<=900:
+        assert heading_size/expected_size==20/128
+    else:
+        assert heading_size>=20
     page.click('#commander')
     choices=page.locator('#commanderChoices button')
     assert choices.count()==40
@@ -1526,7 +1532,7 @@ def exercise(browser, route, width, directory):
     assert all(abs(size[k]-single[k])<1 for k in ['width','height'])
     choices.first.click()
     art=page.locator('#commanderSlot .face').bounding_box()
-    assert art['width']==art['height']==128
+    assert art['width']==art['height']==expected_size
     page.click('#commander')
     page.click('#removeCommander')
     # Complete teams out of order, with a planned team between the completed slots.
