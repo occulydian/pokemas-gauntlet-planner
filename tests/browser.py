@@ -1563,6 +1563,24 @@ def exercise(browser, route, width, directory):
     page.uncheck('#completionOrder')
     page.uncheck('#completedLast')
     assert order()==[3,2,1,0]
+    page.check('#completionOrder')
+    page.click('#reverseTeams')
+    def change_finish(row,n):
+        field=page.locator(f'.battle[data-row="{row}"] .finishOrder')
+        field.fill(str(n))
+        field.press("Enter")
+    change_finish(3,1)
+    assert page.evaluate('state.teams.map(t=>t.finishOrder)')==[2,None,3,1,None]
+    page.locator('.battle[data-row="3"] .teamToggle').click()
+    change_finish(3,3)
+    change_finish(2,4)
+    assert page.evaluate('state.teams.map(t=>t.finishOrder)')==[1,None,4,2,None]
+    page.check('.battle[data-row="1"] .markUsed input')
+    page.evaluate("active=1;teams()")
+    page.check('.battle[data-row="4"] .markUsed input')
+    assert page.evaluate('state.teams.map(t=>t.finishOrder)')==[1,3,4,2,5]
+    page.reload()
+    assert page.evaluate('state.teams.map(t=>t.finishOrder)')==[1,3,4,2,5]
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

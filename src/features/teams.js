@@ -11,6 +11,48 @@ function compareTeams(a,b){
   if(state.teamSort==='size'&&a.size!==b.size)return direction*(a.size-b.size)
   return direction*(a.i-b.i)
 }
+// Older streaks have no sequence. Use added order for their unnumbered clears.
+function finishSlots(except){
+  const slots=new Map(),missing=[]
+  for(const t of state.teams){
+    if(t===except||t.status!==2)continue
+    if(Number.isSafeInteger(t.finishOrder)&&t.finishOrder>0&&!slots.has(t.finishOrder))slots.set(t.finishOrder,t)
+    else missing.push(t)
+  }
+  let next=1
+  for(const t of missing){
+    while(slots.has(next))next++
+    slots.set(next,t)
+    t.finishOrder=next++
+  }
+  return slots
+}
+function setFinishOrder(team,number){
+  const slots=finishSlots(team)
+  // Close the old gap only up to the first empty slot, preserving future reservations.
+  let gap=team.finishOrder
+  if(gap){
+    delete team.finishOrder
+    while(slots.has(gap+1)){
+      const row=slots.get(gap+1)
+      slots.delete(gap+1)
+      slots.set(gap,row)
+      row.finishOrder=gap++
+    }
+  }
+  if(team.status!==2)return
+  if(number===undefined){
+    number=1
+    while(slots.has(number))number++
+  }
+  // Insert at the requested position, pushing occupied numbers forward.
+  let row=team
+  while(row){
+    row.finishOrder=number
+    row=slots.get(number)
+    number++
+  }
+}
 function orderArenaTeams(entries){
   entries.sort(compareTeams)
   if(!state.completionOrder)return
@@ -195,6 +237,7 @@ function startSwap(card,t,source){
 function teams(){
   rememberView()
   setup()
+  if(state.completionOrder)finishSlots()
   // Retire blank placeholders from older plans, keeping annotated drafts.
   state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   const matches=teamMatcher($('#search').value)
@@ -261,6 +304,7 @@ function teams(){
   $('#completionOrder').checked=!!state.completionOrder
   $('#completionOrder').onchange=e=>{
     state.completionOrder=e.target.checked
+    if(state.completionOrder)finishSlots()
     updateOrder()
   }
   $('#completedLast').checked=!!state.completedLast
@@ -346,10 +390,29 @@ function bindTeam(el,t,creating){
     if(swapping?.t===t)el.querySelector('.swapPair[data-slot="'+swapping.from+'"]')?.setAttribute('aria-pressed','true')
     if(!creating)el.querySelector('.markUsed input').onchange=e=>{
       t.status=e.target.checked?2:1
-      if(e.target.checked)t.finishOrder=1+state.teams.reduce((max,row)=>Math.max(max,row.finishOrder||0),0)
-      else delete t.finishOrder
+      setFinishOrder(t)
       save()
       teams()
+    }
+    const order=el.querySelector('.finishOrder')
+    if(order){
+      order.onfocus=()=>order.select()
+      order.onkeydown=e=>{
+        if(e.key==='Escape')order.value=t.finishOrder||''
+        if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();order.blur()}
+      }
+      order.onchange=()=>{
+        const n=Number(order.value)
+        if(!/^\d+$/.test(order.value)||!Number.isSafeInteger(n)||n<1||n>999999){
+          order.value=t.finishOrder||''
+          notify('Enter a clear number from 1 to 999999.')
+          return
+        }
+        if(n===t.finishOrder){order.value=n;return}
+        setFinishOrder(t,n)
+        save()
+        teams()
+      }
     }
     const toggle=el.querySelector('.teamToggle')
     if(toggle)toggle.onclick=()=>{
