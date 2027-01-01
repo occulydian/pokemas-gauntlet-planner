@@ -727,6 +727,11 @@ dialog,textarea{background:var(--surface)}
 #commanderSlot{display:grid;place-items:center;width:128px;aspect-ratio:1;box-sizing:border-box}
 .commanderArt .face{width:100%;height:100%;font-size:22px;line-height:1}
 .commanderEmpty{border:2px dashed var(--muted);border-radius:10px;font-size:34px;background:var(--surface);color:var(--link)}
+@media(max-width:900px){
+  /* Scale both elements together to limit enlargement of the 128px artwork. */
+  #commander:not([hidden]){--portrait-size:104px;font-size:calc(var(--portrait-size) * 20 / 128)}
+  #commanderSlot{width:var(--portrait-size)}
+}
 /* Keep the long Commander list scrollable without a visible track. */
 dialog:has(#commanderChoices){width:min(1040px,94vw);padding:clamp(14px,3vw,26px);scrollbar-width:none}
 dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
