@@ -57,4 +57,4 @@ The public OAuth web client ID in `src/features/drive.js` is configured for the 
 
 The versioned JSON file contains the active CSV backup and validated preferences. History, unfinished drafts, shared teams, navigation and local recovery records stay on the device. Replacement uses the existing recovery slot for the active plan. Theme is stored separately. Each sync compares whole copies. Avoid simultaneous writes from multiple devices. The version check and conditional write when an ETag is available reduce races but do not guarantee atomic updates. Run `python tests/drive.py` after building for offline browser checks.
 
-The standalone `privacy.html` page is linked from Settings and the footer. Include it alongside both planner routes in every deployment. Review the policy when storage, sync or community sharing changes.
+The standalone `privacy.html` page is linked inside Settings → Cloud sync before the Drive controls. Include it alongside both planner routes in every deployment. Review the policy when storage, sync or community sharing changes.
