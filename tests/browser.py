@@ -1529,6 +1529,40 @@ def exercise(browser, route, width, directory):
     assert art['width']==art['height']==128
     page.click('#commander')
     page.click('#removeCommander')
+    # Complete teams out of order, with a planned team between the completed slots.
+    page.evaluate("""()=>{
+      state.rotation=['Tornadus','Cresselia','Entei']
+      state.teams=catalog.pairs.slice(0,5).map((pair,i)=>({
+        ...newTeam(state.rotation[i===4?1:0]),keys:[pair.key,null,null],members:{},status:1
+      }))
+      active=0
+      state.teamStatus=''
+      state.teamSort='added'
+      state.reverseTeams=state.completedLast=state.completionOrder=false
+      switchTab(3)
+    }""")
+    def order():
+        return page.locator('.lane .battle').evaluate_all("els=>els.map(el=>+el.dataset.row).filter(i=>i<4)")
+    page.check('#completionOrder')
+    for n in [3,0,2]:
+        page.check(f'.battle[data-row="{n}"] .markUsed input')
+    assert order()==[3,1,0,2]
+    page.reload()
+    assert page.is_checked('#completionOrder') and order()==[3,1,0,2]
+    page.uncheck('.battle[data-row="3"] .markUsed input')
+    page.check('.battle[data-row="3"] .markUsed input')
+    assert order()==[0,1,2,3]
+    page.check('#completedLast')
+    assert order()==[1,0,2,3]
+    page.click('#reverseTeams')
+    assert order()==[1,3,2,0]
+    assert page.evaluate("""()=>{
+      const backup=drivePlan(driveSnapshot()).next
+      return backup.completionOrder && backup.teams[3].finishOrder>backup.teams[2].finishOrder
+    }""")
+    page.uncheck('#completionOrder')
+    page.uncheck('#completedLast')
+    assert order()==[3,2,1,0]
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

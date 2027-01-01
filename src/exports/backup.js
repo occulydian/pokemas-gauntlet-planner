@@ -34,7 +34,7 @@ function planCSV(plan){
     hiddenTeams:plan.hiddenTeams||[],hiddenDuos:plan.hiddenDuos||[],
     planAll:!!plan.planAll,ignoreSoloInvestment:!!plan.ignoreSoloInvestment,
     collapsedLists:plan.collapsedLists||{},collapseTeams:plan.collapseTeams!==false,
-    teamSort:plan.teamSort||'added',reverseTeams:!!plan.reverseTeams,completedLast:!!plan.completedLast,skippedSolos:plan.skippedSolos||[],
+    teamSort:plan.teamSort||'added',reverseTeams:!!plan.reverseTeams,completedLast:!!plan.completedLast,completionOrder:!!plan.completionOrder,skippedSolos:plan.skippedSolos||[],
     roster:plan.roster!=null,eggRoster:plan.eggRoster!=null,records:rows.length-1
   })
   const quote=value=>'"'+String(value).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
@@ -102,7 +102,7 @@ function readBackupCSV(text,check){
             keys.every(k=>typeof k==='string'&&k)&&id===hiddenId(arena,keys))
         }
       }
-      plan.preferences={teamSort,reverseTeams,completedLast,skippedSolos,hiddenTeams,hiddenDuos}
+      plan.preferences={completionOrder:config.completionOrder===true,teamSort,reverseTeams,completedLast,skippedSolos,hiddenTeams,hiddenDuos}
       plan.preferences.collapsedLists={}
       for(const section of ['saved','shared','load','source','duos','autos','solos','history']){
         const value=config.collapsedLists?.[section]
@@ -154,6 +154,7 @@ function teamReader(check,index,full){
     const order=t.targets===undefined?[...legacyTargets]:t.targets
     check(validOrder(order))
     const row={boss:t.boss,keys:t.keys,status:t.status,members:{},targets:order}
+    if(!library&&t.status===2&&Number.isSafeInteger(t.finishOrder)&&t.finishOrder>0)row.finishOrder=t.finishOrder
     if(!library&&Number.isSafeInteger(t.customRank)&&t.customRank>=0)row.customRank=t.customRank
     for(const key of t.keys){
       if(key===null)continue

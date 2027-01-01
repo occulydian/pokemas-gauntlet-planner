@@ -23,6 +23,7 @@ function setup(){
   state.rotation??=Array(3).fill('Unassigned')
   for(const t of state.teams){
     t.status=t.status===2&&t.keys.some(Boolean)?2:1
+    if(t.status!==2)delete t.finishOrder
     t.members??={}
   }
   for(const t of [...state.teams,...state.library,...Object.values(newTeams)]){

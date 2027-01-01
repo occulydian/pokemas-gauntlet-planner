@@ -59,6 +59,7 @@ function saveToLibrary(t,existing=false,source="editor"){
   teamEditor(t,existing,existing?copy=>replaceSavedTeam(t,copy):commit)
   async function commit(copy){
     delete copy.customRank
+    delete copy.finishOrder
     copy.title=existing?title:title.slice(0,120)
     copy.status=1
     compactTargets(copy)
@@ -158,6 +159,7 @@ async function loadTeam(t,into){
   const copy=structuredClone(t)
   compactTargets(copy)
   delete copy.title
+  delete copy.finishOrder
   if(into?.customRank!=null)copy.customRank=into.customRank
   copy.status=1
   if(into&&newTeams[into.boss]===into){

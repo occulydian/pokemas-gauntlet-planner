@@ -11,6 +11,16 @@ function compareTeams(a,b){
   if(state.teamSort==='size'&&a.size!==b.size)return direction*(a.size-b.size)
   return direction*(a.i-b.i)
 }
+function orderArenaTeams(entries){
+  entries.sort(compareTeams)
+  if(!state.completionOrder)return
+  // Only reorder completed slots. Older clears without a recorded order stay together.
+  const finished=entries.filter(row=>row.t.status===2)
+  const direction=state.reverseTeams?-1:1
+  finished.sort((a,b)=>direction*((a.t.finishOrder||0)-(b.t.finishOrder||0)))
+  let next=0
+  entries.forEach((row,i)=>{if(row.t.status===2)entries[i]=finished[next++]})
+}
 function bindDrag(handle,card){
   const team=node=>state.teams[Number(node.dataset.row)]
   function orderedCards(){
@@ -37,7 +47,14 @@ function bindDrag(handle,card){
     let next=0
     const lane=ordered.map(node=>!state.completedLast||team(node).status===team(card).status?nodes[next++]:node)
     if(state.reverseTeams)lane.reverse()
-    lane.forEach((node,i)=>team(node).customRank=i)
+    // When completed teams are locked to finish order, retain their custom slots.
+    if(state.completionOrder){
+      state.teams.filter(t=>t.boss===team(card).boss)
+        .sort((a,b)=>(a.customRank??Infinity)-(b.customRank??Infinity))
+        .forEach((t,i)=>t.customRank=i)
+    }
+    const ranks=state.completionOrder?ordered.map(node=>team(node).customRank).sort((a,b)=>a-b):null
+    lane.forEach((node,i)=>team(node).customRank=ranks?ranks[i]:i)
     save();teams()
     const moved=document.querySelector('.battle[data-row="'+card.dataset.row+'"] .dragTeam')
     moved?.focus({preventScroll:true})
@@ -241,6 +258,11 @@ function teams(){
     teamExceptions=new WeakSet()
     updateOrder()
   }
+  $('#completionOrder').checked=!!state.completionOrder
+  $('#completionOrder').onchange=e=>{
+    state.completionOrder=e.target.checked
+    updateOrder()
+  }
   $('#completedLast').checked=!!state.completedLast
   $('#completedLast').onchange=e=>{
     state.completedLast=e.target.checked
@@ -304,7 +326,7 @@ function teams(){
       if(size)entries.push({t,i:index,size})
       else notes.push({t,i:index})
     })
-    entries.sort(compareTeams)
+    orderArenaTeams(entries)
     const items=notes.concat(entries).filter(({t})=>!results||results.has(t)).map(({t,i})=>({key:t,html:battle(t,i)}))
     if(focused)items.forEach((item,index)=>columns[index%columns.length].push(item))
     else columns[i]=items
@@ -322,7 +344,13 @@ function bindTeam(el,t,creating){
     const handle=el.querySelector('.dragTeam')
     if(handle)bindDrag(handle,el)
     if(swapping?.t===t)el.querySelector('.swapPair[data-slot="'+swapping.from+'"]')?.setAttribute('aria-pressed','true')
-    if(!creating)el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
+    if(!creating)el.querySelector('.markUsed input').onchange=e=>{
+      t.status=e.target.checked?2:1
+      if(e.target.checked)t.finishOrder=1+state.teams.reduce((max,row)=>Math.max(max,row.finishOrder||0),0)
+      else delete t.finishOrder
+      save()
+      teams()
+    }
     const toggle=el.querySelector('.teamToggle')
     if(toggle)toggle.onclick=()=>{
       if(creating){
