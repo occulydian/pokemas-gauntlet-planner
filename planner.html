@@ -26,7 +26,6 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
   --amber:#785514;
   --danger:#ae2931;
   --used:#dff5df;
-  --clearNumberBg:#bfe9c8;
   --usedText:#195533;
   --usedSlot:#edfbed;
 }
@@ -48,7 +47,6 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
   --amber:#ffda89;
   --danger:#ffa798;
   --used:#193b30;
-  --clearNumberBg:#24543e;
   --usedText:#b1f0c6;
   --usedSlot:#162f29;
 }
@@ -441,9 +439,10 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 .moreHidden{display:block;margin:10px auto 0}
 @media(max-width:400px){.hiddenRow{grid-template-columns:minmax(0,1fr) 46% auto}}
 .clearNumber{display:flex;align-items:center;gap:4px;font-weight:650;font-size:13px}
-.finishOrder{background:var(--clearNumberBg);color:var(--usedText);width:56px;text-align:center;padding:4px 2px;font-size:16px;font-variant-numeric:tabular-nums}
+.finishOrder{background:var(--usedSlot);color:var(--usedText);width:56px;text-align:center;padding:4px 2px;font-size:16px;font-variant-numeric:tabular-nums}
 
 .battle>.run{margin-inline:-18px;padding-inline:4px}
+.battle>.run:has(.teamToggle){cursor:pointer}
 .battle>.run:has(.clearNumber) .teamToggle{flex:0 0 32px;margin-left:-8px;padding-left:8px}
 .run .clearNumber{margin-right:auto}
 .saveTeam:disabled,.savedActions button:disabled{opacity:.5;cursor:default}
@@ -5924,6 +5923,10 @@ function bindTeam(el,t,creating){
       document.querySelector('.battle[data-row="'+state.teams.indexOf(t)+'"] .teamToggle')?.focus({preventScroll:true})
     }
     if(el.querySelector('.compactRow'))return
+    if(toggle&&!creating){
+      const header=toggle.closest('.run')
+      header.onclick=e=>{if(e.target===header)toggle.click()}
+    }
     el.querySelectorAll('.swapPair').forEach(btn=>btn.onclick=()=>startSwap(el,t,btn))
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
     el.querySelector('.saveTeam').onclick=()=>{
