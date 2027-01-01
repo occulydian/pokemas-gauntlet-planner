@@ -54,7 +54,7 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--text);font:16px/1.5 system-ui,sans-serif}
-.frame{max-width:1600px;margin:auto;padding:0 24px}
+.frame{--lane-gap:14px;max-width:1600px;margin:auto;padding:0 24px}
 header{background:#103735;color:white}
 #archiveOption[hidden],#communityTabs[hidden],#resetOptions[hidden]{display:none}
 #archiveSearch{width:100%;margin-top:12px;font-size:16px}
@@ -164,7 +164,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .card>.face{align-self:center}
 .card>.line{grid-column:1/-1}
 .card:has(>.face)>.line{grid-column:2}
-#list.board{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:14px}
+#list.board{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:var(--lane-gap)}
 .laneTabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;position:sticky;top:0;z-index:4;padding:4px 0;background:var(--page)}
 /* Extend the pinned background and bottom rule without widening the scrollable layout. */
 .laneTabs::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
@@ -192,7 +192,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .badge{position:absolute;border-radius:6px;padding:1px 4px;font-size:11px;font-weight:750}
 .badge{top:3px;left:4px;background:var(--surface)}
 .vacant{border:1px dashed #adc5b8;color:var(--muted)}.vacant span{font-size:22px}
-#savedBuilder{max-width:500px;margin:auto}
+#savedBuilder{margin:auto}
 #savedBuilder .newTeam{border-radius:10px}
 #savedBuilder .newTeam>.links{grid-template-columns:repeat(2,minmax(0,100px));justify-content:space-evenly}
 #savedArena{width:100%;min-width:0;font-size:16px}
@@ -839,7 +839,9 @@ button.planAction:disabled{color:var(--muted);cursor:default}
   }
   .boss select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
   .boss:focus-within{outline:2px solid var(--link);outline-offset:2px}
-  #list{--team-slot:clamp(80px,8vw,120px);--profile-size:clamp(58px,5vw,72px)}
+  #list,#savedBuilder{--team-slot:clamp(80px,8vw,120px)}
+  #savedBuilder{width:calc((100% - 2 * var(--lane-gap)) / 3)}
+  #list{--profile-size:clamp(58px,5vw,72px)}
   #list.pairGrid :is(.card:has(>.face),.rosterProfile){
     grid-template-columns:var(--profile-size) minmax(0,1fr);gap:10px
   }
@@ -915,7 +917,7 @@ button.planAction:disabled{color:var(--muted);cursor:default}
 <section id="sharedPanel" hidden aria-label="Shared Teams controls">
 <div class="savedActions"><button id="sharedImport" class="primary">Open shared streak (.xlsx)</button><button class="destructive" id="sharedClear" hidden>Clear shared teams</button></div>
 <input id="sharedFile" type="file" accept=".xlsx" hidden>
-<small>Preview a shared workbook without changing your plan.</small>
+<small>Preview a shared workbook without changing your streak.</small>
 <div id="sharedFilters" hidden>
 <input id="sharedSearch" type="search" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search shared trainers or Pokémon">
 <select id="sharedArena" aria-label="Filter shared battles by arena"></select>
@@ -1123,7 +1125,7 @@ function checkpoint(reason,kind='backup',data=state){
     localStorage.setItem(recoveryKey(kind),JSON.stringify({reason,date:Date.now(),data}))
     return true
   }catch{
-    storageWarning('Could not save a recovery point. Export your plan and free browser storage first.')
+    storageWarning('Could not save a recovery point. Export a backup and free browser storage first.')
     return false
   }
 }
@@ -1149,7 +1151,7 @@ async function recover(kind){
   }
   const reset=point.reason==='gauntlet reset'
   const question=reset?'Restore the teams, hidden entries and arena rotation from before the reset ('+when+')? This replaces your current gauntlet.':
-    'Restore the roster, plan and Saved Teams from before '+point.reason+' ('+when+')? This replaces later edits.'
+    'Restore the roster, streak and Saved Teams from before '+point.reason+' ('+when+')? This replaces later edits.'
   if(!await ask(question,'Restore'))return
   let next
   if(reset){
@@ -1207,7 +1209,7 @@ function dashboard(){
     '<table class="assignmentCounts" aria-label="Team assignments"><thead><tr><th></th><th scope="col">Available</th><th scope="col">Assigned</th></tr></thead><tbody>'+
     assignmentRow('Sync pairs',catalog.pairs)+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table>'+
     (state.roster&&!state.planAll?'':'<small>Sync pairs at base investment</small>')+
-    (missing.length?'<details class="missing"><summary>'+missing.length+' unavailable in plan or Saved Teams</summary>'+esc(missing.map(k=>byKey.get(k)?.name||k).join(', '))+'</details>':'')
+    (missing.length?'<details class="missing"><summary>'+missing.length+' unavailable in Streak or Saved Teams</summary>'+esc(missing.map(k=>byKey.get(k)?.name||k).join(', '))+'</details>':'')
 }
 document.addEventListener('click',event=>{
   for(const menu of document.querySelectorAll('.teamActions details[open]')){
@@ -1278,7 +1280,7 @@ function restorePlan(next,reason,kind='backup',data=state){
   try{
     if(prior===null)localStorage.removeItem(key)
     else localStorage.setItem(key,prior)
-  }catch{storageWarning('Save failed. Your current plan was kept, but the previous recovery point could not be reinstated.')}
+  }catch{storageWarning('Save failed. Your current streak was kept, but the previous recovery point could not be reinstated.')}
   return false
 }
 function save(){
@@ -1627,7 +1629,7 @@ $('#file').onchange=async e=>{
     const {roster,skipped}=result
     const missing=missingFrom(egg?state.roster:roster,egg?roster:state.eggRoster)
       .filter(k=>Boolean(byKey.get(k)?.species)===egg&&isOwned(byKey.get(k)))
-    const warning=missing.length?' '+missing.length+' selections in the plan or Saved Teams will be outside your roster.':''
+    const warning=missing.length?' '+missing.length+' selections in Streak or Saved Teams will be outside your roster.':''
     if((state[kind]||missing.length)&&!await ask('Replace your '+(egg?'Eggmon':'sync pair')+' roster with this Tracker import? This overwrites local roster edits. Your teams stay in place.'+warning,'Replace roster'))return
     if((state[kind]||state.teams.length||state.library?.length)&&!checkpoint('tracker import'))return
     if(!egg)state.extraCards=catalog.pairs.filter(x=>!originalKeys.has(x.key)&&roster[x.key]).map(x=>x.data)
@@ -3203,7 +3205,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
 function savedCard(t,into,taken,archived=false){
   const {reason:blocked,warning:message}=loadIssues(t,into,taken)
   const warning=message?'<small>'+esc(message)+'</small>':''
-  const apply='<button class="applySaved'+(into?' positive':' planAction')+'" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'
+  const apply='<button class="applySaved'+(into?' positive':' planAction')+'" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to Streak')+'</button>'
   if(into){
     const links=linkNames.filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+teamLinkLabel(t,k)+' ↗</a>').join(' ')
     return savedUnits(t,false,'view',taken)+savedLinks(t,links)+warning+apply
@@ -3507,7 +3509,7 @@ function showShared(){
       body.innerHTML='<small class="sharedStatus">'+statusLabel(t)+'</small>'+savedUnits(t,true,'view',taken)+
         savedLinks(t,links)+
         (warning?'<small>'+esc(warning)+'</small>':'')+
-        '<div class="savedActions"><button class="applySaved planAction" '+(blocked?'disabled':'')+'>Add to plan</button>'+
+        '<div class="savedActions"><button class="applySaved planAction" '+(blocked?'disabled':'')+'>Add to Streak</button>'+
         '<button class="keepShared">Save</button></div>'
       body.querySelector('.applySaved').onclick=()=>loadTeam({...t,title:savedSummary(t)})
       body.querySelector('.keepShared').onclick=()=>saveToLibrary(t)
@@ -3912,7 +3914,7 @@ async function archiveStreak(){
     save()
     return true
   }catch{
-    notify('Could not save history. Your plan was kept. Check browser storage or export a CSV.')
+    notify('Could not save history. Your streak was kept. Check browser storage or export a CSV.')
     return false
   }finally{
     writingStreak=false
@@ -4126,7 +4128,7 @@ async function resetGauntlet(){
   }
   const before=JSON.stringify(state.teams)
   if($('#archiveOnReset').checked&&!await archiveStreak())return
-  if(before!==JSON.stringify(state.teams))return notify('Teams changed during save. Check your plan and reset again.')
+  if(before!==JSON.stringify(state.teams))return notify('Teams changed during save. Check your streak and reset again.')
   const next={...state,gauntletTitle:'',archiveId:null,teamStatus:'',teams:[],skippedSolos:[],hiddenTeams:[],hiddenDuos:[],rotation}
   if(!checkpoint('gauntlet reset','undo')){
     notify('Could not save an undo copy. Nothing was reset.')
@@ -4286,7 +4288,7 @@ function driveSettings(){
       'No backup found in this account. Save this device’s data to Drive?'
     async function apply(upload){
       if(file&&!await ask(upload?'Replace the Drive copy with this device’s data?':
-        'Replace this device’s planner and settings with the Drive copy? Unfinished drafts will be lost. A local plan recovery point will be saved.',upload?'Replace Drive copy':'Replace local copy'))return ready('Cancelled.')
+        'Replace this device’s planner and settings with the Drive copy? Unfinished drafts will be lost. A local recovery point will be saved.',upload?'Replace Drive copy':'Replace local copy'))return ready('Cancelled.')
       if(session!==driveSession||session.until<=Date.now())stop('Access changed. Sync again.')
       status.textContent='Syncing…'
       const latest=await find()
@@ -4624,7 +4626,7 @@ function communityPairBlocker(clear,taken){
 }
 function communityBlocker(clear,taken){
   return communityPairBlocker(clear,taken)||
-    (state.rotation.includes(clear.boss)?'':'Select '+clear.boss+' in Teams first')
+    (state.rotation.includes(clear.boss)?'':'Select '+clear.boss+' in Streak first')
 }
 function visibleClearReview(clear){
   return clear.review.split(', ').filter(note=>note!=='Move level differs from grid'&&note!=='Alcremie copy unspecified').join(', ')
@@ -4866,10 +4868,10 @@ function showCommunity(keep=0){
   $('#refreshClears').onclick=()=>{fetchCommunity();showCommunity()}
   list.replaceChildren()
   if(!matches.length&&communityRows)list.innerHTML='<p class="duoEmpty">'+
-    (!rotation.length&&scope==='rotation'?'Select arenas in Teams or choose All arenas.':
+    (!rotation.length&&scope==='rotation'?'Select arenas in Streak or choose All arenas.':
       candidates.length?'No available duos. Matching pairs are outside your roster, already assigned or need review.':
       'No matching duos. Try another pair or change the filters.')+'</p>'
-  if(matches.length&&!rotation.length)list.innerHTML='<small class="duoEmpty">Select arenas in Teams to add clears to your plan.</small>'
+  if(matches.length&&!rotation.length)list.innerHTML='<small class="duoEmpty">Select arenas in Streak to add clears.</small>'
   const duoOptions=$('#duoOptions')
   duoOptions.querySelector('.foldControl')?.remove()
   const bind=foldControls(duoOptions,'duos')
@@ -4949,7 +4951,7 @@ function showCommunity(keep=0){
               (v.unverified?' · Unverified':'')+'</small></button>'
           }).join('')+'</details>':'')+
         '<div class="clearActions"><button class="saveDuo" aria-haspopup="dialog">Save</button>'+
-        '<button '+(block?'disabled':'class="planAction"')+'>'+esc(block&&block!=='Already assigned'?block:'Add to plan')+'</button></div>'
+        '<button'+(block?' disabled':'')+'>'+esc(block&&block!=='Already assigned'?block:'Add to Streak')+'</button></div>'
       details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
         group.selected=Number(button.dataset.version)
         displayVersion()
@@ -5349,7 +5351,7 @@ function showSolos(){
           const blocked=!isOwned(pair)?'Not owned':taken.get(allocationId(pair))
           const add=state.rotation.includes(boss)?
             '<button class="addSolo" data-card="'+(cards.length-1)+'" '+
-            (blocked?'disabled>'+blocked:'aria-label="Add to plan · '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button>':''
+            (blocked?'disabled>'+blocked:'aria-label="Add to Streak · '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button>':''
           const saveButton='<button class="saveSolo" aria-haspopup="dialog" data-card="'+(cards.length-1)+'" aria-label="Save '+esc(pair.name)+' · '+esc(boss)+'">Save</button>'
           if(single)return '<div class="soloActions"><div class="soloPortrait"></div>'+
             '<div class="soloDetails">'+clearInfo(clear,true)+'</div>'+notes+
@@ -5980,7 +5982,7 @@ function editRun(t){
       if(t===savedDraft)savedDraft={...newTeam(t.boss),members:{},status:1}
       else delete newTeams[t.boss]
     }else{
-      if(!await ask('Delete this team from the plan for '+t.boss+'? Saved teams will stay unchanged.','Delete')||!checkpoint('team deletion','undo'))return
+      if(!await ask('Delete this team from your streak for '+t.boss+'? Saved teams will stay unchanged.','Delete')||!checkpoint('team deletion','undo'))return
       state.teams.splice(state.teams.indexOf(t),1)
     }
     finish()
@@ -6842,7 +6844,7 @@ async function restore(event){
       'Replace both rosters, active teams, Saved Teams, rotation and target order'+(plan.preferences?', including team sorting and hidden entries':'')+'? This CSV contains '+teams.length+' active teams and '+library.length+' saved teams.':
       full?
       'Replace both rosters, active teams and Saved Teams? Settings will stay unchanged. This CSV contains '+teams.length+' active teams and '+library.length+' saved teams.':
-      'Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
+      'Replace the current streak with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
     const warning=[...teams,...library,...Object.values(drafts)].some(exceedsTeamLimits)?
       ' Some fields exceed current limits. Restore their full contents?':''
     const seenFamilies=new Set(),conflicts=new Set()
@@ -6852,14 +6854,14 @@ async function restore(event){
       if(seenFamilies.has(family))conflicts.add(family)
       seenFamilies.add(family)
     }
-    const duplicates=conflicts.size?' This plan repeats Eggmon families ('+[...conflicts].join(', ')+'). Only one variant per family can be used. Remove extra variants after restoring.':''
+    const duplicates=conflicts.size?' This streak repeats Eggmon families ('+[...conflicts].join(', ')+'). Only one variant per family can be used. Remove extra variants after restoring.':''
     if(!await ask(message+warning+duplicates,'Restore'))return
     const next={...state,teams,library,archiveId:null,gauntletTitle:plan.gauntletTitle||''}
     if(full)Object.assign(next,{planAll:false,roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
     else next.rotation=plan.rotation
     if(full)Object.assign(next,{hiddenTeams:[],hiddenDuos:[],skippedSolos:[]})
     if(migration)Object.assign(next,plan.preferences,{rotation:plan.rotation,defaultTargets:plan.defaultTargets})
-    if(!restorePlan(next,'plan restore'))return
+    if(!restorePlan(next,'streak restore'))return
     state=next
     listOverrides.clear()
     savedDraft=null
@@ -6868,7 +6870,7 @@ async function restore(event){
     localStorage.removeItem(recoveryKey('undo'))
     if(full)addMissing(state.extraCards)
     setup();switchTab(tab)
-    confirmationNotice(migration?'CSV restored, including rotation and target order.':full?'CSV restored. Both rosters, active teams and Saved Teams were loaded. Settings were kept.':'Plan restored.')
+    confirmationNotice(migration?'CSV restored, including rotation and target order.':full?'CSV restored. Both rosters, active teams and Saved Teams were loaded. Settings were kept.':'Streak restored.')
   }catch{notify('Could not restore. Choose an original full CSV backup or a legacy plan JSON with its matching roster. Older CSV reports cannot be restored.')}
 }
 setup()
