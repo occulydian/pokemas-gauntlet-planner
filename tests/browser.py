@@ -1459,7 +1459,7 @@ def exercise(browser, route, width, directory):
           parseFloat(getComputedStyle(add).borderTopWidth)>0
     }""")
     page.evaluate("state.showCommander=true;renderCommander()")
-    assert page.locator('#commanderSlot').bounding_box()['width']>=144
+    assert page.locator('#commander').evaluate("el=>parseFloat(getComputedStyle(el).fontSize)>=20")
     page.click('#commander')
     choices=page.locator('#commanderChoices button')
     assert choices.count()==40
@@ -1472,7 +1472,8 @@ def exercise(browser, route, width, directory):
     single=choices.first.bounding_box()
     assert all(abs(size[k]-single[k])<1 for k in ['width','height'])
     choices.first.click()
-    assert page.locator('#commanderSlot .face').is_visible()
+    art=page.locator('#commanderSlot .face').bounding_box()
+    assert art['width']==art['height']==128
     page.click('#commander')
     page.click('#removeCommander')
     assert not errors, errors
