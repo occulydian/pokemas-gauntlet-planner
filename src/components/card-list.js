@@ -38,6 +38,7 @@ function syncCards(container,items,bind,empty=''){
 }
 
 // Keep sort order across the screen, with independent stacks below each card.
+const singleLane=matchMedia('(max-width:900px)')
 const clearRows=new WeakMap()
 function arrangeClears(matrix){
   const single=matrix.matches('.singleSolos,.clearGrid')

@@ -21,6 +21,13 @@ function resetSharedFilters(){
   $('#sharedDone').checked=false
   $('#sharedArena').innerHTML='<option value="">All arenas</option>'+options([...new Set(sharedRows.map(t=>t.boss))].sort())
 }
+function positionSharedToggle(){
+  const toggle=$('.foldControl:has([data-list="shared"])')
+  if(toggle)(singleLane.matches?$('#list'):$('#sharedFilters')).prepend(toggle)
+}
+singleLane.addEventListener('change',()=>{
+  if(tab===4&&viewingShared)positionSharedToggle()
+})
 function showShared(){
   const loaded=sharedRows.length>0
   $('#sharedClear').hidden=$('#sharedFilters').hidden=!loaded
@@ -40,7 +47,9 @@ function showShared(){
   $('#heading').innerHTML='<h2>Shared Teams</h2><small role="status">'+(loaded?rows.length+' of '+sharedRows.length+' teams':'Read only')+'</small>'
   const list=$('#list')
   list.innerHTML=rows.length?'':(loaded?'<p>No matching teams.</p>':'')
+  $('#sharedFilters .foldControl')?.remove()
   const bind=foldControls(list,'shared')
+  positionSharedToggle()
   const taken=assignments()
   mountSavedRows(list,rows,(card,t)=>{
     foldTeam(bind,card,t,body=>{

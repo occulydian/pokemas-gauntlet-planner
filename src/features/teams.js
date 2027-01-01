@@ -133,7 +133,6 @@ function exchangePairs(team,from,other,dest){
   if(!team.keys.some(Boolean))team.status=1
   for(const row of new Set([team,other]))if(state.teams.includes(row))compactTargets(row)
 }
-const singleLane=matchMedia('(max-width:900px)')
 singleLane.addEventListener('change',()=>{if(tab===3)teams()})
 let swapping=null
 function startSwap(card,t,source){
@@ -255,13 +254,14 @@ function teams(){
       '<select aria-label="Change arena '+(lane+1)+'">'+options(['Unassigned',...bosses],boss)+'</select></div>'
     ).join('')+'</div>'+
       '<div class="draftLane"></div>'.repeat(3)+
+      '<div class="streakFilters"></div>'+
       '<div class="lane"><div class="teamRows"></div></div>'.repeat(3)+
       '<div class="others"></div>'+
       '<div class="legend">'+
       '<p>Select a portrait to edit</p></div>'
   }
   const tools=$('#tools')
-  if(tools.parentElement!==board)board.querySelector('.lane').before(tools,$('#teamOrder'))
+  if(!board.contains(tools))board.querySelector('.streakFilters').append(tools,$('#teamOrder'))
   const others=board.querySelector('.others')
   others.style.display=hidden.length?'':'none'
   others.innerHTML=hidden.length?'Other saved teams · '+hidden.map(b=>'<button>'+arenaName(b)+'</button>').join(' '):''

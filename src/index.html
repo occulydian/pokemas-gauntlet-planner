@@ -71,7 +71,7 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
     <select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
     <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
   </div>
-  <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed teams to bottom</label>
+  <label class="markUsed"><input type="checkbox" id="completedLast"> <span class="completedOrderFull">Move completed teams to bottom</span><span class="completedOrderShort">Completed last</span></label>
   <label class="markUsed"><input type="checkbox" id="expandTeams"> Expand all</label>
 </div>
 <div id="list"></div>

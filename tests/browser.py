@@ -102,6 +102,17 @@ def exercise(browser, route, width, directory):
             icon.right<name.left && Math.abs(icon.top+icon.height/2-name.top-name.height/2)<1
         })""")
     check_arena_names(".boss .selectSprite")
+    def check_filter_row(selector):
+        assert page.locator(selector).evaluate_all('''els=>{
+          const centers=els.filter(e=>e.offsetWidth).map(e=>{
+            const b=e.getBoundingClientRect()
+            return b.top+b.height/2
+          })
+          return centers.length>=4 && Math.max(...centers)-Math.min(...centers)<2 &&
+            document.documentElement.scrollWidth<=innerWidth
+        }''')
+    if width>900:
+        check_filter_row('.streakFilters :is(input,select,button)')
     assert page.is_visible("#streakArena") == (width>900)
     if width>900:
         assert page.input_value("#streakArena")==""
@@ -1441,6 +1452,7 @@ def exercise(browser, route, width, directory):
             for viewport, count in [(901,2),(1100,3),(1280,4)]:
                 page.set_viewport_size({"width":viewport,"height":790})
                 page.wait_for_function("n=>document.querySelector('.clearGrid').children.length===n",arg=count)
+                check_filter_row('#tools :is(input,select)' if view=='#myTeams' else '#sharedFilters :is(input,select)')
                 assert page.locator('.clearGrid').evaluate("""grid=>{
                   const top=i=>grid.children[i].children[1].getBoundingClientRect().top-grid.getBoundingClientRect().top
                   const a=top(0), b=top(1), toggle=grid.querySelector('.listToggle')
