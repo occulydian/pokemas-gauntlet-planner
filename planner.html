@@ -2132,6 +2132,15 @@ function resetGauge(arena){
   initializeGauge(arena)
   renderGauge()
 }
+// Move only the order panel when resizing so a running battle stays intact.
+const wideGauge=matchMedia('(min-width:1200px)')
+function positionGaugeOrder(){
+  const order=$('#gOrder')
+  if(!order)return
+  if(wideGauge.matches)$('#gauge .gSetup').append(order)
+  else $('#gControls').after(order)
+}
+wideGauge.addEventListener('change',positionGaugeOrder)
 function renderGauge(){
   cancelAnimationFrame(gauge.frame)
   const arena=gauge.arena,bar=arena.bars[gauge.phase]
@@ -2179,6 +2188,7 @@ function renderGauge(){
     </div>
     <small>Based on the single-player formula. Enemy refill and capacity are unverified. Auto-spend uses standard move costs and assumes immediate queueing. Use Skip move or adjust the countdown for interruptions and conditional moves.</small>
   </section>`
+  positionGaugeOrder()
   function changeGauge(change){
     cancelAnimationFrame(gauge.frame)
     tickGauge()
