@@ -90,7 +90,7 @@ function readBackupCSV(text,check){
     plan.defaultTargets=config.defaultTargets
     const {teamSort,reverseTeams,completedLast,skippedSolos}=config
     if(teamSort!==undefined){
-      check(['added','size','custom'].includes(teamSort)&&typeof reverseTeams==='boolean'&&typeof completedLast==='boolean')
+      check(['added','size','completion','custom'].includes(teamSort)&&typeof reverseTeams==='boolean'&&typeof completedLast==='boolean')
       check(Array.isArray(skippedSolos)&&skippedSolos.every(s=>s&&typeof s.key==='string'&&typeof s.boss==='string'))
       const {hiddenTeams=[],hiddenDuos=[]}=config
       for(const ids of [hiddenTeams,hiddenDuos]){

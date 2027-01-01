@@ -53,7 +53,7 @@ function battle(t,i){
   const attrs=creating?'aria-label="New team for '+esc(t.boss)+'"':'data-row="'+i+'"'
   const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
   const names=collapsible?esc(savedSummary(t)):''
-  const drag=collapsible&&!(state.completionOrder&&t.status===2)&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="currentColor"><circle cx="3" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="3" cy="10" r="1.8"/><circle cx="9" cy="10" r="1.8"/><circle cx="3" cy="17" r="1.8"/><circle cx="9" cy="17" r="1.8"/></svg></button>':''
+  const drag=collapsible&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="currentColor"><circle cx="3" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="3" cy="10" r="1.8"/><circle cx="9" cy="10" r="1.8"/><circle cx="3" cy="17" r="1.8"/><circle cx="9" cy="17" r="1.8"/></svg></button>':''
   const completed=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Completed</label>'
   const number=state.completionOrder&&t.status===2&&collapsible?
     '<label class="clearNumber">#<input class="finishOrder" maxlength="4" inputmode="numeric" enterkeyhint="done" aria-label="Clear number for '+names+'" value="'+(t.finishOrder||'')+'"></label>':''

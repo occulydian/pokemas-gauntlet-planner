@@ -55,7 +55,7 @@ function setFinishOrder(team,number){
 }
 function orderArenaTeams(entries){
   entries.sort(compareTeams)
-  if(!state.completionOrder)return
+  if(state.teamSort!=='completion')return
   // Only reorder completed slots. Older clears without a recorded order stay together.
   const finished=entries.filter(row=>row.t.status===2)
   const direction=state.reverseTeams?-1:1
@@ -89,14 +89,7 @@ function bindDrag(handle,card){
     let next=0
     const lane=ordered.map(node=>!state.completedLast||team(node).status===team(card).status?nodes[next++]:node)
     if(state.reverseTeams)lane.reverse()
-    // When completed teams are locked to finish order, retain their custom slots.
-    if(state.completionOrder){
-      state.teams.filter(t=>t.boss===team(card).boss)
-        .sort((a,b)=>(a.customRank??Infinity)-(b.customRank??Infinity))
-        .forEach((t,i)=>t.customRank=i)
-    }
-    const ranks=state.completionOrder?ordered.map(node=>team(node).customRank).sort((a,b)=>a-b):null
-    lane.forEach((node,i)=>team(node).customRank=ranks?ranks[i]:i)
+    lane.forEach((node,i)=>team(node).customRank=i)
     save();teams()
     const moved=document.querySelector('.battle[data-row="'+card.dataset.row+'"] .dragTeam')
     moved?.focus({preventScroll:true})
@@ -237,7 +230,7 @@ function startSwap(card,t,source){
 function teams(){
   rememberView()
   setup()
-  if(state.completionOrder)finishSlots()
+  if(state.completionOrder||state.teamSort==='completion')finishSlots()
   // Retire blank placeholders from older plans, keeping annotated drafts.
   state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   const matches=teamMatcher($('#search').value)
@@ -284,8 +277,15 @@ function teams(){
   $('#teamSort').value=state.teamSort||'added'
   $('#teamSort').onchange=e=>{
     if(e.target.value==='custom'){
-      state.teams.map((t,i)=>({t,i,size:t.keys.filter(Boolean).length}))
-        .sort(compareTeams).forEach(({t},rank)=>t.customRank=rank)
+      const lanes=new Map()
+      state.teams.forEach((t,i)=>{
+        if(!lanes.has(t.boss))lanes.set(t.boss,[])
+        lanes.get(t.boss).push({t,i,size:t.keys.filter(Boolean).length})
+      })
+      for(const entries of lanes.values()){
+        orderArenaTeams(entries)
+        entries.forEach(({t},rank)=>t.customRank=rank)
+      }
     }
     state.teamSort=e.target.value
     state.reverseTeams=false

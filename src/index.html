@@ -68,12 +68,12 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
   <div class="teamSort">
     <select id="streakArena" aria-label="Filter Streak by arena" hidden></select>
     <select id="teamStatus" aria-label="Filter teams by status"><option value="">All teams</option><option value="completed">Completed</option><option value="planned">Planned</option></select>
-    <select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
+    <select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="completion">Completion order</option><option value="custom">Custom</option></select>
     <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
   </div>
   <div class="streakChecks">
     <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed teams to bottom</label>
-    <label class="markUsed" title="Sort completed teams by finish order within each arena"><input type="checkbox" id="completionOrder"> Completion order</label>
+    <label class="markUsed" title="Show and edit clear numbers on completed teams"><input type="checkbox" id="completionOrder"> Show completion order</label>
     <label class="markUsed"><input type="checkbox" id="expandTeams"> Expand all</label>
   </div>
 </div>

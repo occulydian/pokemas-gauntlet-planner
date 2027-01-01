@@ -1552,7 +1552,18 @@ def exercise(browser, route, width, directory):
     page.check('#completionOrder')
     for n in [3,0,2]:
         page.check(f'.battle[data-row="{n}"] .markUsed input')
+    assert order()==[0,1,2,3]
+    assert page.locator('.battle .finishOrder').count()==3
+    page.select_option('#teamSort','completion')
     assert order()==[3,1,0,2]
+    page.uncheck('#completionOrder')
+    assert order()==[3,1,0,2] and not page.locator('.battle .finishOrder').count()
+    page.check('#expandTeams')
+    assert page.locator('.battle[data-row="3"] .run .teamToggle').inner_text().strip()=='Completed'
+    page.check('#completionOrder')
+    page.select_option('#teamSort','custom')
+    assert order()==[3,1,0,2] and page.locator('.battle.complete .dragTeam').count()==3
+    page.select_option('#teamSort','completion')
     page.reload()
     assert page.is_checked('#completionOrder') and order()==[3,1,0,2]
     page.uncheck('.battle[data-row="3"] .markUsed input')
@@ -1564,7 +1575,7 @@ def exercise(browser, route, width, directory):
     assert order()==[1,3,2,0]
     assert page.evaluate("""()=>{
       const backup=drivePlan(driveSnapshot()).next
-      return backup.completionOrder && backup.teams[3].finishOrder>backup.teams[2].finishOrder
+      return backup.completionOrder && backup.teamSort==="completion" && backup.teams[3].finishOrder>backup.teams[2].finishOrder
     }""")
     page.uncheck('#completionOrder')
     page.uncheck('#completedLast')
