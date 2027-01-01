@@ -39,7 +39,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .duoDetails>.clearLinks a{padding:6px 0}
 .duoDetails>.clearActions{margin-top:auto;padding-bottom:5px}
 .duoDetails>.clearActions button{padding:8px 4px;overflow-wrap:anywhere}
-.duoOptions summary{cursor:pointer;color:var(--link);font-weight:650;font-size:14px;padding:8px 0}
+.duoOptions summary{list-style:none;cursor:pointer;color:var(--link);font-weight:650;font-size:14px;padding:8px 0}
+.duoOptions summary::-webkit-details-marker{display:none}
+.duoOptions summary::after{content:"▾";margin-left:4px}
+.duoOptions[open] summary::after{content:"▴"}
 .duoOptions button{width:100%;text-align:left;background:var(--soft);margin:3px 0;overflow-wrap:anywhere}
 .duoOptions small{display:block;margin-top:4px}
 .duo .line:last-child{margin-top:auto}
