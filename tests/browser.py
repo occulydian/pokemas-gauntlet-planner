@@ -1553,6 +1553,7 @@ def exercise(browser, route, width, directory):
     for n in [3,0,2]:
         page.check(f'.battle[data-row="{n}"] .markUsed input')
     assert order()==[0,1,2,3]
+    page.check('#expandTeams')
     assert page.locator('.battle .finishOrder').count()==3
     page.select_option('#teamSort','completion')
     assert order()==[3,1,0,2]
@@ -1589,10 +1590,12 @@ def exercise(browser, route, width, directory):
     card=page.locator('.battle[data-row="3"]')
     if card.locator('.teamToggle').get_attribute('aria-expanded')=='true':
         card.locator('.teamToggle').click()
-    assert card.locator('.collapsedTeam .finishOrder').is_visible()
+    assert card.locator('.collapsedTeam .markUsed input').is_checked()
+    assert not card.locator('.finishOrder').count()
+    card.locator('.teamToggle').click()
+    assert card.locator('.run .finishOrder').input_value()=='3'
     change_finish(3,1)
     assert page.evaluate('state.teams.map(t=>t.finishOrder)')==[2,None,3,1,None]
-    page.locator('.battle[data-row="3"] .teamToggle').click()
     assert card.evaluate("""card=>{
         const box=selector=>card.querySelector(selector).getBoundingClientRect()
         const arrow=box('.run .teamToggle svg'), number=box('.run .finishOrder')
