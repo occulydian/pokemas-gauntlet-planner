@@ -81,15 +81,14 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .unverifiedOption[hidden]{display:none}
 
 #communityTabs{max-width:none;padding-inline:4px}
-.singleSolos .mRow:not(.folded) .mUnit{gap:10px;text-align:left;padding:10px}
-.singleSolos .mUnit>b{overflow-wrap:anywhere}
-.soloActions :is(.soloRating,.lowerClear){flex:0 0 100%;text-align:center}
-.soloRating{margin-top:3px;font-size:14px;font-weight:600}
 .folded .soloActions{display:none}
-.soloActions{display:flex;align-items:center;gap:6px;padding:5px 8px;flex-wrap:wrap}
-.soloActions .clearLinks{gap:10px;font-size:13px}
-.soloActions .clearLinks a{display:grid;align-items:center;min-height:40px}
-.soloActions .soloNotes{display:grid;place-items:center;position:static;min-width:34px;height:40px;padding:0;border:0;background:transparent;color:var(--link)}
+.soloActions{position:relative;display:grid;grid-template-columns:32% minmax(0,1fr);align-items:center;gap:6px;padding:10px}
+.soloPortrait{display:grid;place-items:center}
+.soloPortrait .face{width:min(100%,86px);height:auto;aspect-ratio:1}
+.soloDetails{display:grid;justify-items:center;text-align:center;gap:3px;padding-inline:28px;overflow-wrap:anywhere}
+.soloDetails b{font-size:15px}
+.soloDetails .clearLinks{gap:14px;font-size:14px;flex-wrap:wrap;justify-content:center}
+.soloActions .soloNotes{display:grid;place-items:center;position:absolute;top:0;right:0;width:38px;height:40px;padding:0;border:0;background:transparent;color:var(--link)}
 .soloActions .soloNotes svg{position:static}
-.soloActions .clearActions{margin-left:auto;flex-wrap:wrap}
-.soloActions .clearActions button{flex:auto;min-height:40px;padding:6px 10px;font-size:13px}
+.soloActions .clearActions{grid-column:1/-1}
+.soloActions .clearActions button{min-height:40px;padding:6px 10px;font-size:13px}

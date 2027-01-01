@@ -238,8 +238,8 @@ function clearInfo(clear,compact=false){
     ' with '+esc(soloInvestmentLabel(other.investment))+'</small>':''
   const rating=esc(soloInvestmentLabel(clear.investment))
   const level=clear.pairLevel?'Lv. '+esc(clear.pairLevel):'Level unlisted'
-  if(compact)return '<small class="soloRating">'+rating+' · '+level+'</small>'+note
-  return '<b>'+rating+'</b><small class="clearLevel">'+level+'</small>'+clearLinksHTML(clear)+note
+  const links=compact&&!clear.grid&&!clear.video?'':clearLinksHTML(clear)
+  return '<b>'+rating+'</b><small class="clearLevel">'+level+'</small>'+links+note
 }
 
 // Keep alphabetical order across the screen, with independent stacks below each card.
@@ -385,8 +385,9 @@ function showSolos(){
             '<button class="addSolo" data-card="'+(cards.length-1)+'" '+
             (blocked?'disabled>'+blocked:'aria-label="Add to plan · '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button>':''
           const saveButton='<button class="saveSolo" aria-haspopup="dialog" data-card="'+(cards.length-1)+'" aria-label="Save '+esc(pair.name)+' · '+esc(boss)+'">Save</button>'
-          if(single)return '<div class="soloActions">'+clearInfo(clear,true)+(clear.grid||clear.video?clearLinksHTML(clear):'')+
-            notes+'<div class="clearActions">'+saveButton+add+'</div></div>'
+          if(single)return '<div class="soloActions"><div class="soloPortrait"></div>'+
+            '<div class="soloDetails">'+clearInfo(clear,true)+'</div>'+notes+
+            '<div class="clearActions">'+saveButton+add+'</div></div>'
           return '<div class="mCell">'+notes+clearInfo(clear)+'<div class="clearActions">'+add+saveButton+'</div></div>'
         }).join('')+'</div>').join('')+'</div>'+missing
   }
@@ -404,8 +405,12 @@ function showSolos(){
       const pair=byKey.get(button.dataset.pair)
       const arena=button.closest('.matrix').dataset.arena
       bind(button.closest('.mRow'),(root===board?'':'hidden:')+arena+'|'+pair.key,button,folded=>{
+        if(arena&&!folded){
+          const slot=button.closest('.mRow').querySelector('.soloPortrait')
+          if(!slot.childElementCount)slot.innerHTML=portrait(pair)
+        }
         button.innerHTML=folded&&root!==board?hiddenPortraits([pair.key],taken):
-          (folded?'':(arena?'':disclosureArrow)+portrait(pair))+'<b>'+esc(pair.name)+'</b>'
+          (folded||arena?'':disclosureArrow+portrait(pair))+'<b>'+esc(pair.name)+'</b>'
       })
     })
     root.querySelectorAll('.skipSolo').forEach(button=>button.onclick=()=>{

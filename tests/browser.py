@@ -1094,7 +1094,12 @@ def exercise(browser, route, width, directory):
     page.select_option("#communityArena","Azelf")
     assert not page.is_visible("#communitySortLabel") and not page.is_visible("#includeUnverified")
     if solo.get_attribute("aria-expanded")=="false": solo.click()
-    assert page.locator('.matrix .soloActions .soloRating').first.is_visible()
+    assert page.locator('.matrix .soloActions').first.evaluate("""el=>{
+        const box=selector=>el.querySelector(selector).getBoundingClientRect()
+        const face=box('.face'), rating=box('.soloDetails b'), level=box('.clearLevel'), notes=box('.soloNotes')
+        return face.width>0 && face.right<rating.left && rating.bottom<=level.top &&
+            notes.left>=rating.right && notes.top<=rating.top
+    }""")
     assert page.evaluate("""()=>{
         const edges=id=>[...document.querySelectorAll(id+' button')].filter(b=>b.offsetWidth).map(b=>b.getBoundingClientRect())
         const a=edges('#subtabs'), b=edges('#communityTabs')
@@ -1244,7 +1249,8 @@ def exercise(browser, route, width, directory):
                     assert row.locator('.mCell:visible').count()==3
                     assert row.locator('.mCell b').first.inner_text()=='3/5 EX R'
                 else:
-                    assert row.locator('.soloActions .soloRating').inner_text()=='3/5 EX R · Lv. 150'
+                    assert row.locator('.soloDetails b').inner_text()=='3/5 EX R'
+                    assert row.locator('.soloDetails .clearLevel').inner_text()=='Lv. 150'
                     assert row.locator('.soloActions').is_visible()
                 assert page.evaluate("soloRequirement('3 EX + EX Role').role===1 && soloInvestmentLabel('3 EX')==='3 EX'")
                 assert page.evaluate("""()=>document.documentElement.scrollWidth<=innerWidth &&
