@@ -1078,7 +1078,7 @@ def exercise(browser, route, width, directory):
     }""")
     solo.click()
     assert page.locator(".matrix .arenaSprite:visible").count()==3
-    assert not page.locator(".matrix .soloTitle,.matrix .soloNotes,.matrix .arenaName,.matrix .mHead>div:not(:first-child)").evaluate_all(
+    assert not page.locator(".matrix .soloTitle,.matrix .soloNotes,.matrix .arenaName").evaluate_all(
         "els=>els.some(el=>el.textContent.trim())")
     page.click(".soloNotes")
     assert page.inner_text(".soloAdvice")=="Test notes"
@@ -1103,15 +1103,16 @@ def exercise(browser, route, width, directory):
     assert page.evaluate("state.skippedSolos.length===1 && state.skippedSolos[0].boss==='Azelf'")
     page.select_option("#communityArena","Terrakion")
     assert page.locator(".mUnit").count()==1
-    page.select_option("#communityArena","")
-    assert page.locator(".allSolos .mCell").count()>3
+    assert not page.locator('#communityArena option[value=""]').count()
+    page.select_option("#communityArena","rotation")
+    assert page.locator(".matrix .mCell").count()==3
     assert not page.is_visible("#communitySortLabel")
     page.check("#showHiddenDuos")
     page.evaluate("switchTab(7)")
     assert page.is_visible("#includeUnverified")
     page.select_option("#communityArena","Entei")
     page.evaluate("switchTab(6)")
-    assert page.input_value("#communityArena")=="" and not page.is_visible("#communitySortLabel")
+    assert page.input_value("#communityArena")=="rotation" and not page.is_visible("#communitySortLabel")
     assert page.is_checked("#showHiddenDuos")
     assert page.evaluate("state.rotation.join(',')==='Terrakion,Cresselia,Entei'")
     # The arena and its side opponents share stat and mitigation labels.
@@ -1214,19 +1215,22 @@ def exercise(browser, route, width, directory):
             [soloLabel(x),[{level:1,investment:'3/5 EX + EX Role',pairLevel:'150',advice:'Test'}]])))
           switchTab(6)
         }""")
-        for viewport in [1280,1600]:
+        for viewport, columns in [(1280,2),(1600,3)]:
             page.set_viewport_size({"width":viewport,"height":790})
-            for scope in ["rotation","Terrakion",""]:
+            for scope in ["rotation","Terrakion"]:
                 page.select_option("#communityArena",scope)
                 page.uncheck('#duoOptions .foldControl input')
-                assert page.locator(".matrix .mHead:visible").count()==int(scope=="rotation")
-                assert page.locator(".matrix .mRow.folded").first.evaluate(
-                    "row=>Math.abs(row.offsetWidth-row.parentElement.clientWidth)<2")
+                assert page.locator(".matrix").first.evaluate(
+                    "el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")==columns
                 page.check('#duoOptions .foldControl input')
+                assert page.locator('.matrix .mRow').first.locator('.mCell:visible').count()==(3 if scope=='rotation' else 1)
                 assert page.locator('.matrix .mCell b').first.inner_text()=='3/5 EX R'
                 assert page.evaluate("soloRequirement('3 EX + EX Role').role===1 && soloInvestmentLabel('3 EX')==='3 EX'")
                 assert page.evaluate("""()=>document.documentElement.scrollWidth<=innerWidth &&
                     [...document.querySelectorAll('.matrix .mCell')].every(cell=>cell.scrollWidth<=cell.clientWidth+1)""")
+        page.evaluate("state.rotation[2]='Unassigned'")
+        page.select_option("#communityArena","rotation")
+        assert page.locator(".matrix .mRow").first.locator(".mCell:visible").count()==2
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

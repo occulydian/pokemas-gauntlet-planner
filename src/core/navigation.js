@@ -52,10 +52,9 @@ function switchTab(i){
   if(i===6||i===7){
     setup()
     const arena=$('#communityArena')
-    if(!arena.options.length){
-      arena.innerHTML='<option value="rotation">Current rotation</option><option value="">All arenas</option>'+options([...bosses].sort())
-    }
-    arena.value=communityScopes.get(i)??(soloArenas().length?'rotation':'')
+    arena.innerHTML='<option value="rotation">Current rotation</option>'+
+      (i===7?'<option value="">All arenas</option>':'')+options([...bosses].sort())
+    arena.value=communityScopes.get(i)??(i===6||soloArenas().length?'rotation':'')
     arena.onchange=()=>{communityScopes.set(i,arena.value);render()}
     if(i===7){
       const sort=$('#communitySort')

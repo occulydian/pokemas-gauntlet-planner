@@ -148,17 +148,10 @@ function chooseClear(rating,clears){
 const soloArenas=()=>[...new Set(state.rotation)].filter(b=>bosses.includes(b))
 function filteredSoloArenas(){
   const scope=$('#communityArena').value
-  if(scope==='rotation')return soloArenas()
-  return scope?[scope]:[...bosses].sort()
+  return bosses.includes(scope)?[scope]:soloArenas()
 }
-let soloRefreshTimer
 function refreshSoloResults(boss){
-  if(tab!==6||!filteredSoloArenas().includes(boss))return
-  if(filteredSoloArenas().length<=3)return showSolos()
-  if(!soloRefreshTimer)soloRefreshTimer=setTimeout(()=>{
-    soloRefreshTimer=null
-    if(tab===6&&filteredSoloArenas().length>3)showSolos()
-  },150)
+  if(tab===6&&filteredSoloArenas().includes(boss))showSolos()
 }
 async function retrieveSolos(boss){
   if(!bosses.includes(boss)||pendingSolos.has(boss))return
@@ -324,7 +317,6 @@ function showSolos(){
     !canBrowse?'Import your sync pairs or check Ignore roster investment to browse all pairs.':
     groups.filter(g=>g.status).map(g=>esc(g.boss)+' · '+g.status).join(' · ')
   function soloMatrix(concealed,batch){
-    const wide=groups.length>3
     const single=groups.length===1?groups[0].boss:''
     if(!groups.length&&!concealed)return ''
     const rows=new Map()
@@ -352,14 +344,12 @@ function showSolos(){
     const missing=concealed?batch.filter(key=>!rows.has(key)).map(key=>
       hiddenRow(skipped.filter(e=>e.key===key&&current(e)).map(e=>e.boss).join(' · '),[key],skipIndex.get(key),taken)).join(''):''
     if(!rows.size)return missing
-    const heading=wide||single?'':'<div class="mRow mHead"><div>Sync pair</div>'+
-      groups.map(g=>'<div>'+compactArena(g.boss)+'</div>').join('')+'</div>'
-    return '<div class="matrix'+(wide?' allSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+groups.length+'">'+heading+
+    return '<div class="matrix'+(single?' singleSolos':'')+'" data-arena="'+esc(single)+'" style="--n:'+groups.length+'">'+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
         '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'"></button>'+
         (concealed?'<button data-unhide="'+skipIndex.get(pair.key)+'" aria-label="Unhide '+esc(pair.name)+'">Unhide</button>':
           '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button>')+'</div>'+
-        (wide?[...byBoss.keys()]:groups.map(group=>group.boss)).map(boss=>{
+        groups.map(({boss})=>{
           const clear=byBoss.get(boss)
           if(!clear)return '<div class="mCell"><span class="arenaName">'+compactArena(boss)+'</span><em>—</em></div>'
           const sprite=single?'':compactArena(boss)
