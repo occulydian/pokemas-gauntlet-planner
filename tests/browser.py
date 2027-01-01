@@ -1458,6 +1458,23 @@ def exercise(browser, route, width, directory):
       return !add.disabled && add.textContent==='Add to Streak' && style(save)===style(add) &&
           parseFloat(getComputedStyle(add).borderTopWidth)>0
     }""")
+    page.evaluate("state.showCommander=true;renderCommander()")
+    assert page.locator('#commanderSlot').bounding_box()['width']>=144
+    page.click('#commander')
+    choices=page.locator('#commanderChoices button')
+    assert choices.count()==40
+    size=choices.first.bounding_box()
+    if width>=1200: assert page.locator('dialog:has(#commanderChoices)').bounding_box()['width']>900
+    query=page.evaluate("""()=>catalog.pairs.find(p=>catalog.pairs.filter(x=>
+        p.name.toLowerCase().split(/ +/).every(word=>x.name.toLowerCase().includes(word))).length===1).name""")
+    page.fill('#commanderSearch',query)
+    page.wait_for_function("document.querySelectorAll('#commanderChoices button').length===1")
+    single=choices.first.bounding_box()
+    assert all(abs(size[k]-single[k])<1 for k in ['width','height'])
+    choices.first.click()
+    assert page.locator('#commanderSlot .face').is_visible()
+    page.click('#commander')
+    page.click('#removeCommander')
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")
