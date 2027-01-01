@@ -4,6 +4,8 @@
 
 ## Working features
 
+- Desktop Streak defaults to Current rotation. Select an arena beside the status filter to spread its teams across three columns in row order. Mobile uses the arena tabs.
+
 - Single-arena Solos shows the portrait on the left, investment, level and links stacked on the right, and notes in the upper right below the pair name. Independent desktop columns expand separately. Single arenas show two cards across above 900px, three from 1080px and four from 1280px. Multi-arena comparisons show two across above 900px and three from 1320px. Solos shows one selected arena or up to three arenas in the current rotation. Duos retains All arenas.
 
 - Manual Drive sync is configured for Google OAuth test users. See [owner setup](ARCHITECTURE.md#optional-google-drive-sync). Archived History remains device-local.

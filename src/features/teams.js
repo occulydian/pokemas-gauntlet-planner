@@ -45,12 +45,19 @@ function bindDrag(handle,card){
     card.classList.add('dragging')
     const line=document.createElement('div')
     line.className='dropLine'
-    let y=e.clientY,to=from,frame
+    let x=e.clientX,y=e.clientY,to=from,frame
     function draw(){
       // Anchor the indicator to the destination so it scrolls with the team.
       const boxes=nodes.map(node=>node.getBoundingClientRect())
       let target=0
-      while(target+1<boxes.length&&y>=(boxes[target].bottom+boxes[target+1].top)/2)target++
+      if(card.closest('.singleArena')){
+        // Custom order runs across each row. Pick the closest card in both axes.
+        let best=Infinity
+        boxes.forEach((box,i)=>{
+          const distance=Math.hypot(Math.max(0,box.left-x,x-box.right),Math.max(0,box.top-y,y-box.bottom))
+          if(distance<best){best=distance;target=i}
+        })
+      }else while(target+1<boxes.length&&y>=(boxes[target].bottom+boxes[target+1].top)/2)target++
       if(target!==to){
         to=target
         if(to===from)line.remove()
@@ -73,7 +80,7 @@ function bindDrag(handle,card){
       if(scrollY!==before)frame=requestAnimationFrame(scrollEdge)
     }
     function end(event){
-      if(event?.type==='pointerup'){y=event.clientY;draw()}
+      if(event?.type==='pointerup'){x=event.clientX;y=event.clientY;draw()}
       cancelAnimationFrame(frame)
       card.classList.remove('dragging')
       line.remove()
@@ -81,6 +88,7 @@ function bindDrag(handle,card){
       if(event?.type==='pointerup')move(nodes,to)
     }
     handle.onpointermove=event=>{
+      x=event.clientX
       y=event.clientY
       if(frame==null)frame=requestAnimationFrame(scrollEdge)
     }
@@ -181,6 +189,20 @@ function teams(){
     save()
     teams()
   }
+  const filter=$('#streakArena')
+  const arenas=state.rotation.filter(boss=>boss!=='Unassigned')
+  filter.hidden=singleLane.matches
+  const focused=!filter.hidden&&filter.value&&arenas.includes(state.rotation[active])
+  const choices='<option value="">Current rotation</option>'+options(arenas)
+  if(filter.dataset.choices!==choices){
+    filter.innerHTML=choices
+    filter.dataset.choices=choices
+  }
+  filter.value=focused?state.rotation[active]:''
+  filter.onchange=()=>{
+    if(filter.value)active=state.rotation.indexOf(filter.value)
+    teams()
+  }
   $('#teamStatus').value=status||''
   $('#teamStatus').onchange=e=>{
     state.teamStatus=e.target.value
@@ -213,6 +235,7 @@ function teams(){
     updateOrder()
   }
   const board=$('#list')
+  board.classList.toggle('singleArena',Boolean(focused))
   if(!board.firstElementChild?.classList.contains('laneTabs')){
     board.innerHTML='<div class="laneTabs">'+state.rotation.map((boss,lane)=>
       '<div class="boss"><span class="selectSprite" aria-hidden="true"></span><button></button><span class="arenaLabel" aria-hidden="true"></span>'+
@@ -261,7 +284,7 @@ function teams(){
       arena.title=boss
       header.querySelector('.selectSprite').innerHTML=arenaSprite(boss)+'<b>'+esc(boss)+'</b>'
     }
-    if(singleLane.matches&&i!==active){
+    if((singleLane.matches||focused)&&i!==active){
       editor.replaceChildren()
       container.replaceChildren()
       return

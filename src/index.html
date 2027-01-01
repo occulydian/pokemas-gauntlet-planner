@@ -66,6 +66,7 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
 <div id="streakName" hidden><input id="gauntletTitle" type="text" maxlength="60" aria-label="Gauntlet title" placeholder="Gauntlet title"><button id="archiveNow">Save to history</button></div>
 <div id="teamOrder" hidden>
   <div class="teamSort">
+    <select id="streakArena" aria-label="Filter Streak by arena" hidden></select>
     <select id="teamStatus" aria-label="Filter teams by status"><option value="">All teams</option><option value="completed">Completed</option><option value="planned">Planned</option></select>
     <select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
     <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>

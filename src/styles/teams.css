@@ -88,3 +88,11 @@ nav button{font-size:11px}
 #choices .assignedChoice .arenaShortcut,.assignedChoice>.arenaSprite{position:absolute;right:7px;top:50%;transform:translateY(-50%);margin:0}
 #choices .assignedChoice .arenaShortcut{width:46px;justify-content:center;padding:0}
 .arenaSprite.compactArena{width:40px;height:30px;margin:0;pointer-events:auto}
+
+@media(min-width:901px){
+  .board.singleArena :is(.boss,.draftLane,.lane):not(.current){display:none}
+  .board.singleArena :is(.boss,.lane).current{grid-column:1/-1}
+  .board.singleArena .draftLane.current{grid-column:2}
+  .board.singleArena .teamRows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:14px;align-items:start}
+  .board.singleArena .teamRows>p{grid-column:1/-1}
+}

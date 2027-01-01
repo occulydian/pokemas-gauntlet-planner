@@ -84,6 +84,33 @@ def exercise(browser, route, width, directory):
             icon.right<name.left && Math.abs(icon.top+icon.height/2-name.top-name.height/2)<1
         })""")
     check_arena_names(".boss .selectSprite")
+    assert page.is_visible("#streakArena") == (width>900)
+    if width>900:
+        assert page.input_value("#streakArena")==""
+        assert page.locator("#streakArena option").all_text_contents()==["Current rotation","Tornadus","Cresselia","Entei"]
+        page.evaluate("""()=>{
+          for(const pair of catalog.pairs.slice(5,9)){
+            const t=newTeam('Cresselia')
+            t.keys[0]=pair.key
+            t.status=1
+            state.teams.push(t)
+          }
+          teams()
+        }""")
+        page.select_option("#streakArena","Cresselia")
+        assert page.locator(".draftLane:visible").count()==1
+        assert page.locator(".battle").evaluate_all("""cards=>{
+          const boxes=cards.map(c=>c.getBoundingClientRect())
+          return cards.length===5 && cards.every(c=>state.teams[c.dataset.row].boss==='Cresselia') &&
+            boxes[0].top===boxes[2].top && boxes[0].right<boxes[1].left && boxes[1].right<boxes[2].left &&
+            boxes[3].left===boxes[0].left && boxes[3].top>boxes[0].top
+        }""")
+        page.select_option("#streakArena","Entei")
+        assert page.locator(".battle").count()==1
+        page.select_option("#streakArena","")
+        assert page.locator(".lane:visible").count()==3
+        assert page.evaluate("state.rotation.join(',')==='Tornadus,Cresselia,Entei'")
+        page.evaluate("state.teams.length=3;active=0;teams()")
     toggle = page.locator(".battle .teamToggle").first
     if toggle.get_attribute("aria-expanded") == "true":
         toggle.click()
