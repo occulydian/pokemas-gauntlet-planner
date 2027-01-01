@@ -84,6 +84,15 @@ def exercise(browser, route, width, directory):
         page.evaluate("id => switchTab(id)", tab)
         assert page.evaluate("tab") == tab
     assert page.locator(".markUsed:has(input)").filter(has_text="Completed").count()
+    assert page.locator('.metrics,.teamActions summary').evaluate_all("""els=>els.every(el=>
+        getComputedStyle(el,'::before').content!=='none' && getComputedStyle(el,'::after').content==='none')""")
+    if width>900:
+        assert page.locator('.boss .selectSprite').evaluate_all("""els=>els.every(el=>
+            parseFloat(getComputedStyle(el,'::before').left)<el.querySelector('img').offsetLeft)""")
+    page.click('.metrics')
+    assert not page.is_visible('#runDetails')
+    page.click('.metrics')
+    assert page.is_visible('#runDetails')
     assert page.inner_text('#heading h2')=='Streak'
     assert page.locator('.streakSummary').evaluate("""el=>{
       const summary=el.getBoundingClientRect(), counts=el.firstElementChild.getBoundingClientRect()
