@@ -4,6 +4,9 @@
 
 ## Working features
 
+- When another tab saves your plan, the older tab warns before overwriting it. Export any unsaved work there before reloading.
+- CSV and Drive backups include newly catalogued sync pairs used in all-pairs planning. Shared workbooks identify both copies of Alcremie and Deerling independently of roster ownership. History follows the Streak completion sort within each arena.
+
 - Pair searches accept straight or curly double quotes for whole words and phrases. For example, `"N" zek` matches N & Zekrom. Unquoted terms still match partial names.
 
 - Streak records completion order as teams are checked. The Completion order sort orders finished teams within each arena while preserving planned slots. Show completion order independently switches expanded completed cards between editable clear numbers and the Completed heading. Clear numbers are editable across the streak. Earlier clears without recorded numbers start in added order. An occupied number shifts later clears forward to the next gap. Future numbers are skipped during automatic numbering. Full backups retain this order.

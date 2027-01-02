@@ -1122,15 +1122,18 @@ function upgradeEggOwnership(plan){
   return plan
 }
 let state={roster:null,teams:[],separateEggStages:true},tab=0
+// Compare against the exact stored text, before setup or local edits change state.
+let storedPlan
 try {
-  const saved=JSON.parse(localStorage.getItem(storageKey))
+  storedPlan=localStorage.getItem(storageKey)
+  const saved=JSON.parse(storedPlan)
   if(saved){
     state=upgradeEggOwnership(saved)
     if(state.drafts){
       // Offer pre-update drafts once without persisting them again.
       newTeams=state.drafts
       delete state.drafts
-      localStorage.setItem(storageKey,JSON.stringify(state))
+      persistPlan(state,'Could not migrate drafts. Changes may last only until reload.')
     }
   }
 } catch { notify('Browser storage unavailable. Changes may last only until reload.') }
@@ -1158,6 +1161,16 @@ function addMissing(rows,index=byKey){
 }
 const originalKeys=new Set(catalog.pairs.map(x=>x.key))
 addMissing(state.extraCards||[])
+// All-pairs planning can use refreshed cards without ever adding them to a roster.
+function portableCards(teams,roster,extras=[]){
+  const cards=new Map(extras.map(data=>[data.dexNumber+'|'+data.pokemonNumber,data]))
+  const keys=new Set([...Object.keys(roster||{}),...teams.flatMap(t=>t.keys)])
+  for(const key of keys){
+    const data=byKey.get(key)?.data
+    if(data&&!originalKeys.has(key))cards.set(key,data)
+  }
+  return [...cards.values()]
+}
 async function supplement(text){
   await catalogReady
   const keys=text.trim().startsWith('{')?Object.keys(JSON.parse(text)):null
@@ -1181,6 +1194,7 @@ function recoveryKey(kind){
   return storageKey+'.'+kind
 }
 function checkpoint(reason,kind='backup',data=state){
+  if(!planIsCurrent())return false
   try{
     localStorage.setItem(recoveryKey(kind),JSON.stringify({reason,date:Date.now(),data}))
     return true
@@ -1323,9 +1337,22 @@ function storageWarning(message){
   }
   warning.textContent=message
 }
+function planIsCurrent(){
+  try{
+    if(localStorage.getItem(storageKey)===storedPlan)return true
+    storageWarning('Another tab changed this plan. Changes here are unsaved. Export a backup CSV to keep your edits, then reload this tab.')
+  }catch{
+    storageWarning('Cannot check browser storage. Export a backup CSV before reloading.')
+  }
+  return false
+}
 function persistPlan(next,message){
-  try{localStorage.setItem(storageKey,JSON.stringify(next))}
-  catch{storageWarning(message);return false}
+  if(!planIsCurrent())return false
+  try{
+    const text=JSON.stringify(next)
+    localStorage.setItem(storageKey,text)
+    storedPlan=text
+  }catch{storageWarning(message);return false}
   modal.querySelector('.storageWarning')?.remove()
   return true
 }
@@ -1740,6 +1767,7 @@ function ask(message,label,reset=false){
 }
 async function clearLocalData(){
   if(await ask('Clear the saved roster, active teams, Saved Teams, shared teams and gauntlet history on this browser?','Clear data')){
+    if(!planIsCurrent())return
     try{await archiveStore('clear')}catch{storageWarning('Could not clear gauntlet history. Other data was kept.');return}
     driveSession=null
     localStorage.removeItem(driveStamp)
@@ -3965,7 +3993,9 @@ function currentSnapshot(){
   if(!rows.length)return false
   const now=Date.now()
   const title=state.gauntletTitle?.trim()||'Gauntlet · '+new Date(now).toLocaleDateString()
-  const teams=rows.sort(compareTeams).map(({t})=>{
+  if(state.teamSort==='completion')finishSlots()
+  orderArenaTeams(rows)
+  const teams=rows.map(({t})=>{
     const copy=structuredClone(t)
     compactTargets(copy)
     copy.members={}
@@ -3978,14 +4008,13 @@ function currentSnapshot(){
     return copy
   })
   const id=state.archiveId||historyId()
-  const used=new Set(teams.flatMap(t=>t.keys))
   const entry={id,updated:now,gauntletTitle:title,teams,rotation:[...state.rotation],
     defaultTargets:[...state.defaultTargets],library:[],
-    extraCards:(state.extraCards||[]).filter(x=>used.has(x.dexNumber+'|'+x.pokemonNumber))}
+    extraCards:portableCards(teams)}
   return entry
 }
 async function archiveStreak(){
-  if(writingStreak)return false
+  if(writingStreak||!planIsCurrent())return false
   const entry=currentSnapshot()
   if(!entry)return false
   const {id,gauntletTitle:title}=entry
@@ -4018,7 +4047,8 @@ async function importHistory(event){
   event.target.value=''
   let entry
   try{
-    entry={...await readStreak(file),id:historyId(),updated:Date.now(),library:[],extraCards:[]}
+    const streak=await readStreak(file)
+    entry={...streak,id:historyId(),updated:Date.now(),library:[],extraCards:portableCards(streak.teams)}
   }catch(error){return notify(streakError(error))}
   try{await archiveStore('put',entry)}
   catch{return notify('Could not save history. Check browser storage.')}
@@ -4183,12 +4213,7 @@ async function showHistory(){
     }
     const teams=rows.slice()
     teams[index]=copy
-    const extras=new Map(entry.extraCards.map(x=>[x.dexNumber+'|'+x.pokemonNumber,x]))
-    for(const key of copy.keys.filter(Boolean)){
-      const x=byKey.get(key)
-      if(x?.data&&!originalKeys.has(key))extras.set(key,x.data)
-    }
-    const next={...entry,teams,extraCards:[...extras.values()]}
+    const next={...entry,teams,extraCards:portableCards(teams)}
     writingStreak=true
     try{
       await archiveStore('edit',next)
@@ -4359,6 +4384,7 @@ function driveSettings(){
     if(!panel.isConnected||!modal.open)stop('Settings closed. Sync again.')
   }
   async function sync(){
+    if(!planIsCurrent())return ready('Reload before syncing.')
     if(!driveSession||driveSession.until<=Date.now())await authorize()
     await catalogReady
     current()
@@ -4368,7 +4394,8 @@ function driveSettings(){
     const remote=response?await response.text():null
     current()
     const session=driveSession
-    const local=driveSnapshot(),stored=localStorage.getItem(storageKey)
+    if(!planIsCurrent())return ready('Reload before syncing.')
+    const local=driveSnapshot(),stored=storedPlan
     drivePlan(local)
     const backup=file?drivePlan(remote):null
     if(local===remote)return done('Copies match.')
@@ -5557,12 +5584,19 @@ function setFinishOrder(team,number){
 function orderArenaTeams(entries){
   entries.sort(compareTeams)
   if(state.teamSort!=='completion')return
-  // Only reorder completed slots. Older clears without a recorded order stay together.
-  const finished=entries.filter(row=>row.t.status===2)
+  // Snapshots can span multiple arenas. Keep each arena's completed slots in place.
+  const slots=new Map()
+  entries.forEach(({t},i)=>{
+    if(t.status!==2)return
+    if(!slots.has(t.boss))slots.set(t.boss,[])
+    slots.get(t.boss).push(i)
+  })
   const direction=state.reverseTeams?-1:1
-  finished.sort((a,b)=>direction*((a.t.finishOrder||0)-(b.t.finishOrder||0)))
-  let next=0
-  entries.forEach((row,i)=>{if(row.t.status===2)entries[i]=finished[next++]})
+  for(const indices of slots.values()){
+    const finished=indices.map(i=>entries[i])
+    finished.sort((a,b)=>direction*(a.t.finishOrder-b.t.finishOrder))
+    indices.forEach((index,i)=>entries[index]=finished[i])
+  }
 }
 function bindDrag(handle,card){
   const team=node=>state.teams[Number(node.dataset.row)]
@@ -6389,6 +6423,8 @@ const streakNodes=(node,name)=>node?Array.from(node.getElementsByTagNameNS('*',n
 const streakText=node=>streakNodes(node,'t').map(t=>t.textContent).join('').replace(/_x000D_\n/gi,'\n')
 const streakAttr=(node,key)=>node?.getAttribute(key)||''
 function streakPairName(x){
+  // The on-screen name can hide a copy number based on the viewer's roster.
+  if(copyNumbers.has(x.key))return x.trackerName+' #'+copyNumbers.get(x.key)
   if(x.name==='Victor (Academy) & Urshifu')return x.name+' ('+x.type+')'
   return x.species||x.name||x.key
 }
@@ -6479,6 +6515,14 @@ async function readStreak(file){
     const [name,...rest]=cell.value.split(/\r?\n/),investment=rest.join(' ').trim()
     const choices=(names.get(normalize(name))||[]).filter(x=>!x.species||normalize(x.role)===normalize(investment))
     let x=choices.length===1?choices[0]:null
+    if(!x){
+      const copies=[...copyNumbers.keys()].filter(key=>normalize(byKey.get(key)?.trackerName||'')===normalize(name))
+      if(copies.length){
+        const known=copies.filter(key=>legacyIds.has(key))
+        streakCheck(known.length===1,cell.address+' needs #1 or #2 after the pair name. Check the original streak for the copy number.')
+        x=byKey.get(known[0])
+      }
+    }
     if(normalize(name)==='victor (academy) & urshifu'){
       const variants=[...byKey.values()].filter(v=>normalize(v.name||'')===normalize(name)&&legacyIds.has(v.key))
       streakCheck(variants.length===1,cell.address+' needs (Dark) or (Water) after Urshifu.')
@@ -6673,6 +6717,7 @@ function streakWorkbook(entry,player){
           const m=t.members[key]||{},level=Number(m.level)
           const move=level>5?'5+'+(level-5):level||'?'
           const investment=x?.species?x.role:[move,m.ex?'EX':'',m.exr?'R':''].filter(Boolean).join(' ')
+          if(copyNumbers.has(key))ids.push([ref(cells.length,n),key])
           const name=x?streakPairName(x):key
           lines=Math.max(lines,1+Math.ceil(name.length/17))
           cells.push([name,center,1,investment])
@@ -6855,7 +6900,7 @@ function planCSV(plan){
     add('Sync pair',x?.name||key,[levelLabel(v.level),v.stars===6?'EX':v.stars+'★',v.role?'EX Role':'',v.energy?'+'+v.energy+'E':''].filter(Boolean).join(' · '),{key,...v})
   }
   for(const key of Object.keys(plan.eggRoster||{}))add('Eggmon',byKey.get(key)?.name||key,'',{key})
-  for(const card of plan.extraCards||[])add('Catalog pair',card.trainerName,card.pokemonName,card)
+  for(const card of portableCards([...plan.teams,...plan.library],plan.roster,plan.extraCards))add('Catalog pair',card.trainerName,card.pokemonName,card)
   add('Backup','Gauntlet Companion','',{
     version:3,purpose:'backup',separateEggStages:true,gauntletTitle:plan.gauntletTitle||'',rotation:plan.rotation,defaultTargets:plan.defaultTargets,
     hiddenTeams:plan.hiddenTeams||[],hiddenDuos:plan.hiddenDuos||[],

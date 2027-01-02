@@ -34,7 +34,13 @@ A team holds `boss`, three `keys`, target ranks by slot in `targets`, per-key ov
 
 `byKey` resolves variants. `allocationId` reserves an Eggmon family across evolutions and roles. Release only the replaced slot when offering alternatives. `teamIdentity` compares arena and sorted member IDs, ignoring order, investments and links. Replacing a saved duplicate requires confirmation. Only active teams reserve pairs.
 
-Without imports, all sync pairs start at base investment and Eggmons are available by family. Tracker imports limit ownership. `ratingFor` supplies current investment unless overridden. `soloTeam` and `communityTeam` leave overrides empty and copy documented investment into editable notes. Preserve the selected links and warnings without copying contributor credit. Shared CSV snapshots retain their own investments.
+Without imports, all sync pairs start at base investment and Eggmons are available by family. Tracker imports limit ownership. `ratingFor` supplies current investment unless overridden. `soloTeam` and `communityTeam` leave overrides empty and copy documented investment into editable notes. Preserve the selected links and warnings without copying contributor credit. Shared XLSX snapshots retain their own investments.
+
+Each tab remembers the last active plan it read or successfully wrote. Saves, checkpoints and Drive sync check that the stored plan still matches. If a different tab has saved changes, export any unsaved work before reloading. The comparison and write are separate browser operations, so avoid simultaneous edits.
+
+Full CSV and Drive backups include sync pair cards for roster, streak and Saved Teams entries added since the embedded catalog. History stores the cards needed by its own teams. History snapshots use the Streak sort within each arena, including completion order and reverse order.
+
+Streak workbooks always display copy numbers for Alcremie and Deerling and record their keys on the hidden Pair IDs sheet. When an older workbook omits a number, the importer accepts a single matching key from that sheet. If the copy is ambiguous, add `#1` or `#2` after the pair name in the indicated cell and retry.
 
 ## Sources and refresh
 
