@@ -4,18 +4,18 @@
 
 ## Plan a run
 
-1. Start with base investment or import your collection from [Sync Pairs Tracker](https://pomasters.github.io/SyncPairsTracker/). Import sync pairs and Eggmons separately. Use JSON for exact variants and Egg Mode roles.
-2. Choose the boss rotation and default target order in Settings. Add pairs to battles and select portraits to plan investments for each team.
-3. Save grids, references and notes alongside your teams. Mark completed battles as used. The Solo view lists documented clears. The Gauge Viewer provides a timing estimate.
+1. Start at base investment or use **Import / Export** to import your collection from [Sync Pairs Tracker](https://pomasters.github.io/SyncPairsTracker/). Import sync pairs and Eggmons separately. Choose JSON for exact variants and Egg Mode roles.
+2. Choose the arena rotation in **Teams → Streak** and the target order in **Settings**. Add pairs to battles and select portraits to plan investments.
+3. Save grids, videos and notes alongside your teams. Mark battles as completed as you go. Browse documented clears in **Community Clears** and estimate timing in **Gauge Viewer**.
 
 ## Back up your data
 
-The planner stores your work in the current browser. Before switching devices or clearing browser storage, choose **Export CSV** in team details or Saved Teams. Keep an unedited copy for **Restore backup**. The file contains both rosters, active battles and Saved Teams, including links and notes. Keep it private if you don't want to share your collection.
+Before switching devices or clearing browser storage, choose **Import / Export → Export backup CSV**. Keep an unedited copy for **Restore backup CSV**. The file includes both rosters, the active streak, Saved Teams, links, notes, arena rotation and target order. Keep it private.
 
-Use **Settings → Export settings** separately for boss rotation and default target order. Dark mode is a local browser preference.
+Export each archived streak separately from **History → Share streak (.xlsx)**. Use **Import to history (.xlsx)** to bring it back. To share just one streak, review its notes and links before sending the workbook.
 
 ## Maintain the site
 
-The [gh-pages branch](https://github.com/occulydian/pokemas-gauntlet-planner/tree/gh-pages) contains the standalone app and publishing instructions. Keep `index.html` and `planner.html` identical so existing links continue to work. GitHub Pages serves the files directly without a build step.
+Work on the [development branch](https://github.com/occulydian/pokemas-gauntlet-planner/tree/development). Its README covers building, testing and publishing. GitHub Pages serves the generated `index.html` and `planner.html` from [gh-pages](https://github.com/occulydian/pokemas-gauntlet-planner/tree/gh-pages).
 
 The embedded catalog supports startup when updates are unavailable. Catalog refreshes, portraits and documented solo clears depend on external sources. See **Credits & Acknowledgements** in the app for attribution.
