@@ -41,7 +41,7 @@ function render(){
   if(tab===7)return showCommunity()
   if(tab===8)return showHistory()
   if(tab===10)return showAutos()
-  const terms=$('#search').value.toLowerCase().trim().split(/\s+/)
+  const terms=searchTerms($('#search').value)
   if(tab===1)return renderEggs(terms)
   const role=$('#role').value,type=$('#pairType').value
   const assigned=allocatedTeams(),usage=$('#usage').value

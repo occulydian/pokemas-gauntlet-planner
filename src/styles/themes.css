@@ -15,6 +15,11 @@
   --warning:#fff2cf;
   --amber:#785514;
   --danger:#ae2931;
+  --pair-planned-bg:var(--warning);
+  --pair-planned-edge:#d5ad36;
+  --pair-used-bg:color-mix(in srgb,var(--danger) 12%,var(--surface));
+  --pair-used-edge:var(--danger);
+  --pair-used-text:var(--danger);
   --used:#dff5df;
   --usedText:#195533;
   --usedSlot:#edfbed;
@@ -36,6 +41,11 @@
   --warning:#503c1b;
   --amber:#ffda89;
   --danger:#ffa798;
+  --pair-planned-bg:#5c4c08;
+  --pair-planned-edge:#ffdf38;
+  --pair-used-bg:#621d32;
+  --pair-used-edge:#ff4163;
+  --pair-used-text:#ffc3ce;
   --used:#193b30;
   --usedText:#b1f0c6;
   --usedSlot:#162f29;

@@ -42,7 +42,7 @@ function mountSavedRows(container,rows,draw,depth=0,stops=null){
 function displaySaved(container,search,into){
   const hidden=hiddenControls(container,'hiddenTeams','teams',()=>displaySaved(container,search,into))
   const arena=$(into?'#loadFilters':'#libraryFilters').value
-  const terms=communityText(search.value.trim()).split(/\s+/).filter(Boolean)
+  const terms=searchTerms(communityText(search.value.trim()))
   const taken=assignments(into)
   const unplanned=!into&&$('#unplannedOnly').checked
   function matches(t){
@@ -50,7 +50,7 @@ function displaySaved(container,search,into){
     if(arena==='rotation'?!state.rotation.includes(t.boss):arena&&arena!==t.boss)return false
     if(!terms.length)return true
     const text=communityText(into?[t.title,t.boss,t.note,savedSummary(t)].join(' '):savedSummary(t))
-    return terms.every(q=>text.includes(q))
+    return terms.every(match=>match(text))
   }
   const hiddenTeams=new Map()
   const rows=state.library.filter(t=>{
@@ -65,7 +65,7 @@ function displaySaved(container,search,into){
   })
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
   // Keep the mounted depth on edit, hide or delete, but reset it on a new search.
-  const filter=JSON.stringify([arena,terms,unplanned])
+  const filter=JSON.stringify([arena,search.value,unplanned])
   const controls=into?container:$('#savedUsage')
   const depth=controls.querySelector('.foldControl')?.dataset.filter===filter?
     container.querySelectorAll('.savedCard').length:0

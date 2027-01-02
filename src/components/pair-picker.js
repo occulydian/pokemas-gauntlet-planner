@@ -32,7 +32,7 @@ function picker(t,j,onPick){
     }
   }
   function filter(){
-    const terms=$('#find').value.toLowerCase().trim().split(/\s+/)
+    const terms=searchTerms($('#find').value)
     const role=$('#pickRole').value,type=$('#pickType').value
     const usage=$('#pickUsage')?.value
     const source=$('#pickSource').value

@@ -25,12 +25,12 @@ function showShared(){
   const loaded=sharedRows.length>0
   $('#sharedClear').hidden=$('#sharedFilters').hidden=!loaded
   const arena=$('#sharedArena').value,done=$('#sharedDone').checked
-  const terms=communityText($('#sharedSearch').value).trim().split(/\s+/).filter(Boolean)
+  const terms=searchTerms(communityText($('#sharedSearch').value))
   const rows=sharedRows.filter(t=>{
     if((arena&&t.boss!==arena)||(done&&t.status!==2))return false
     if(!terms.length)return true
     const names=communityText(savedSummary(t))
-    return terms.every(term=>names.includes(term))
+    return terms.every(match=>match(names))
   }).map(source=>{
     // Reorder a display copy so changing settings never rewrites the imported streak snapshot.
     const team={...source}

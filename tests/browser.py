@@ -60,8 +60,17 @@ def exercise(browser, route, width, directory):
             parseFloat(tint.width)>=el.clientWidth && parseFloat(tint.height)>=el.clientHeight
         }) &&
         box.querySelector('.applySaved').disabled && !box.textContent.includes('Already')
+      const root=document.documentElement, previous=root.dataset.theme
+      root.dataset.theme='dark'
+      const dark=slots.every((el,i)=>{
+        const tint=getComputedStyle(el,'::after')
+        return tint.backgroundColor===(i%2?'rgb(255, 65, 99)':'rgb(255, 223, 56)') &&
+          tint.backgroundColor===getComputedStyle(el).borderTopColor && parseFloat(tint.opacity)>.28
+      })
+      if(previous===undefined)delete root.dataset.theme
+      else root.dataset.theme=previous
       box.remove()
-      return ok
+      return ok && dark
     }""")
     page.evaluate("switchTab(0)")
     assert page.locator("#usage option").all_text_contents() == ["All pairs", "Available", "Planned", "Used"]
@@ -71,6 +80,21 @@ def exercise(browser, route, width, directory):
         if usage == "available":
             assert not page.locator("#list .usedPair, #list .plannedPair").count()
     page.select_option("#usage", "")
+    page.fill('#search','"N"')
+    page.wait_for_function("""()=>document.querySelector('#list .card b') &&
+      [...document.querySelectorAll('#list .card b')].every(el=>el.textContent.startsWith('N '))""")
+    page.fill('#search','“n” zek')
+    page.wait_for_function("""()=>document.querySelectorAll('#list .card').length===1 &&
+      document.querySelector('#list .card b').textContent==='N & Zekrom'""")
+    assert page.evaluate("""()=>{
+      const matches=(query,text)=>searchTerms(query).every(match=>match(text))
+      const team=name=>({keys:[catalog.pairs.find(x=>x.name===name).key]})
+      return matches('n','nessa') && !matches('"n"','nessa') &&
+        matches('"Mr. Mime"','trainer & mr. mime') && !matches('"Mr. Mime"','mrx mime') &&
+        matches('"N"','trainer (n)') && !matches('"N"','néon') &&
+        teamMatcher('"N"')(team('N & Zekrom')) && !teamMatcher('"N"')(team('Barry & Empoleon'))
+    }""")
+    page.fill('#search','')
     page.evaluate("switchTab(2)")
     assert page.locator('.legendaryArena').evaluate_all("""cards=>cards.length>0 && cards.every(card=>{
       const center=box=>box.left+box.width/2

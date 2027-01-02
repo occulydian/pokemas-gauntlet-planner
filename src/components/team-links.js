@@ -3,14 +3,14 @@ function teamIdentity(t){
   return JSON.stringify([t.boss,t.keys.filter(Boolean).map(k=>byKey.get(k)?.id??k).sort()])
 }
 function teamMatcher(query){
-  const terms=communityText(query).split(/\s+/).filter(Boolean)
+  const terms=searchTerms(communityText(query))
   if(!terms.length)return null
   return team=>{
     const names=communityText(team.keys.map(key=>{
       const pair=byKey.get(key)
       return pair?.species||pair?.name||''
     }).join(' '))
-    return terms.every(term=>names.includes(term))
+    return terms.every(match=>match(names))
   }
 }
 function savedSummary(t){

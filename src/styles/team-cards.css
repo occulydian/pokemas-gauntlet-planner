@@ -60,8 +60,8 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .complete .run{color:var(--usedText);margin:0 -6px 5px;padding:0 6px}
 .complete .run .teamNotes,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
 .complete .slot{background:var(--usedSlot);border-color:#abd8b3}
-.card.plannedPair,.allocationLink.plannedPair,#choices .plannedPair{background:var(--warning);border-color:#d5ad36;color:var(--amber)}
-.card.usedPair,.allocationLink.usedPair,#choices .usedPair{background:color-mix(in srgb,var(--danger) 12%,var(--surface));border-color:var(--danger);color:var(--danger)}
+.card.plannedPair,.allocationLink.plannedPair,#choices .plannedPair{background:var(--pair-planned-bg);border-color:var(--pair-planned-edge);color:var(--amber)}
+.card.usedPair,.allocationLink.usedPair,#choices .usedPair{background:var(--pair-used-bg);border-color:var(--pair-used-edge);color:var(--pair-used-text)}
 .card.egg{color:var(--text)}
 .card.assignedCard{display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center;gap:6px;padding:17px 9px 17px 17px;color:var(--text)}
 .arenaShortcut{display:grid;place-items:center;width:46px;height:46px;padding:0;font-size:11px;overflow-wrap:anywhere}
@@ -95,6 +95,10 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 
 .slot[data-usage="Used"]{--usage-tint:#ed3434}
 .slot[data-usage="Planned"]{--usage-tint:#ffd000}
+[data-theme="dark"] .slot[data-usage="Used"]{--usage-tint:var(--pair-used-edge)}
+[data-theme="dark"] .slot[data-usage="Planned"]{--usage-tint:var(--pair-planned-edge)}
+[data-theme="dark"] .slot[data-usage]{border-color:var(--usage-tint)}
+[data-theme="dark"] .slot[data-usage]::after{opacity:.4}
 .slot[data-usage]{overflow:hidden;isolation:isolate}
 .slot[data-usage]::after{
   content:"";position:absolute;inset:-1px;z-index:1;pointer-events:none;

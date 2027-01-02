@@ -43,8 +43,8 @@ $('#commander').onclick=()=>{
     more.hidden=index>=results.length
   }
   function filter(){
-    const terms=search.value.toLowerCase().trim().split(/\s+/)
-    results=pairs.filter(pair=>terms.every(term=>pair.name.toLowerCase().includes(term)))
+    const terms=searchTerms(search.value)
+    results=pairs.filter(pair=>terms.every(match=>match(searchText(pair))))
     index=0
     choices.textContent=results.length?'':'No matching sync pairs.'
     append()

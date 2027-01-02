@@ -298,11 +298,11 @@ function showSolos(){
   const taken=assignments()
   const cards=[]
   const skipped=state.skippedSolos??=[]
-  const terms=communityText($('#search').value).split(/\s+/).filter(Boolean)
+  const terms=searchTerms(communityText($('#search').value))
   const skipDepth=hiddenDepth(board,'solos')
   // Keep arena-specific records so earlier skips and plan backups remain compatible.
   const current=entry=>arenas.includes(entry.boss)
-  const matchesName=name=>terms.every(term=>communityText(name).includes(term))
+  const matchesName=name=>terms.every(match=>match(communityText(name)))
   const skipKeys=[...new Set(skipped.filter(current).map(entry=>entry.key))]
     .filter(key=>matchesName(byKey.get(key)?.name||key))
   const skipIndex=new Map(skipKeys.map((key,i)=>[key,i]))

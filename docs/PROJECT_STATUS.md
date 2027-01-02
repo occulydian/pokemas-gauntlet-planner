@@ -4,6 +4,8 @@
 
 ## Working features
 
+- Pair searches accept straight or curly double quotes for whole words and phrases. For example, `"N" zek` matches N & Zekrom. Unquoted terms still match partial names.
+
 - Streak records completion order as teams are checked. The Completion order sort orders finished teams within each arena while preserving planned slots. Show completion order independently switches expanded completed cards between editable clear numbers and the Completed heading. Clear numbers are editable across the streak. Earlier clears without recorded numbers start in added order. An occupied number shifts later clears forward to the next gap. Future numbers are skipped during automatic numbering. Full backups retain this order.
 - Desktop Streak defaults to Current rotation. Select an arena beside the status filter to spread its teams across three independent columns in row order while keeping all arena headers and draft editors visible. Mobile uses the arena tabs.
 

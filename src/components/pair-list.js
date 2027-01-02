@@ -2,6 +2,22 @@ function investment(x,showRating=true){
   const v=ratingFor(x)
   return [showRating&&v?.stars?(v.stars===6?'EX':v.stars+'★'):'',v?.energy?'+'+v.energy+'E':''].filter(Boolean).join(' · ')
 }
+// Compile quoted words or phrases once per search, leaving ordinary terms as substrings.
+function searchTerms(query){
+  const terms=[]
+  for(const part of query.toLowerCase().matchAll(/["“”]([^"“”]*)["“”]|[^\s"“”]+/gu)){
+    if(part[1]===undefined){
+      terms.push(text=>text.includes(part[0]))
+      continue
+    }
+    const phrase=part[1].trim()
+    if(!phrase)continue
+    const literal=phrase.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')
+    const exact=new RegExp('(?:^|[^\\p{L}\\p{M}\\p{N}])'+literal+'(?![\\p{L}\\p{M}\\p{N}])','u')
+    terms.push(text=>exact.test(text))
+  }
+  return terms
+}
 const rosterText=new WeakMap()
 function searchText(x){
   if(copyNumbers.has(x.key))return x.name.toLowerCase()
@@ -47,6 +63,6 @@ function pairList(container,rows,card,bind,{depth=0,all=false,empty='No matching
   return stop
 }
 function matchesPair(x,role,type,terms){
-  return matchesFilters(x,role,type)&&terms.every(term=>searchText(x).includes(term))
+  return matchesFilters(x,role,type)&&terms.every(match=>match(searchText(x)))
 }
 let stopRoster,stopPicker

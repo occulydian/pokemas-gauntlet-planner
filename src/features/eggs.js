@@ -43,11 +43,11 @@ function renderEggs(terms){
     variants.sort((a,b)=>['Support','Tech','Strike'].indexOf(a.role)-['Support','Tech','Strike'].indexOf(b.role))
     // Tracker lists the same form aliases on every stage. Prefer the actual species.
     const owned=variants.filter(isOwned)
-    const direct=owned.filter(x=>terms.every(t=>searchText(x).includes(t)))
+    const direct=owned.filter(x=>terms.every(match=>match(searchText(x))))
     const matches=direct.length?direct:owned.filter(x=>{
       const aliases=x.forms.filter(name=>!variants.some(v=>v.species===name))
       const hay=[x.name,...aliases].join(' ').toLowerCase()
-      return terms.every(t=>hay.includes(t))
+      return terms.every(match=>match(hay))
     })
     if(!matches.length)continue
     const saved=eggChoice.get(family)
@@ -56,5 +56,5 @@ function renderEggs(terms){
   }
   $('#heading').innerHTML='<h2>Eggmons</h2><small>'+list.childElementCount+(list.childElementCount===1?' result':' results')+'</small>'
   rosterButton(true)
-  if(!list.childElementCount)list.innerHTML=terms.some(Boolean)?'<p>No matching Eggmons.</p>':'<p>No Eggmons yet. Choose Edit roster → Add Eggmon.</p>'
+  if(!list.childElementCount)list.innerHTML=terms.length?'<p>No matching Eggmons.</p>':'<p>No Eggmons yet. Choose Edit roster → Add Eggmon.</p>'
 }

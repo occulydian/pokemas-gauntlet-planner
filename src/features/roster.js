@@ -50,11 +50,11 @@ function manageRoster(egg,adding=false,query='',depth=0){
   input.value=query
   $('#rosterMode').onclick=()=>manageRoster(egg,!adding)
   function draw(scroll=0){
-    const terms=input.value.trim().toLowerCase().split(/\s+/)
+    const terms=searchTerms(input.value)
     const rows=catalogRows.filter(x=>{
       if(isOwned(x)===adding)return false
       const hay=(x.name+' '+x.role+' '+(x.type||'')).toLowerCase()
-      return terms.every(word=>hay.includes(word))
+      return terms.every(match=>match(hay))
     }).sort((a,b)=>a.name.localeCompare(b.name))
     $('#rosterCount').textContent=(adding?'Available to add':'Owned')+' · '+rows.length
     list.replaceChildren()

@@ -331,10 +331,10 @@ function matchesArena(scope,boss,rotation){
 }
 function showAutos(){
   if(!autoRows&&!autoError&&!autoLoading)fetchAutos()
-  const list=$('#list'),scope=$('#autoArena').value,terms=communityText($('#search').value).split(/\s+/)
+  const list=$('#list'),scope=$('#autoArena').value,terms=searchTerms(communityText($('#search').value))
   const rating=$('#autoRatingFilter').value
   const rows=(autoRows||[]).filter(r=>(!rating||rating===r.consistency)&&
-    matchesArena(scope,r.boss,state.rotation)&&terms.every(t=>r.search.includes(t)))
+    matchesArena(scope,r.boss,state.rotation)&&terms.every(match=>match(r.search)))
   $('#heading').innerHTML='<h2>Autos</h2><button id="refreshAutos" '+(autoLoading?'disabled':'')+'>Refresh</button>'
   $('#refreshAutos').onclick=()=>{fetchAutos();showAutos()}
   list.replaceChildren()
@@ -374,7 +374,7 @@ function showAutos(){
 function showCommunity(keep=0){
   if(!communityRows&&!communityError&&!communityLoading)fetchCommunity()
   const list=$('#list'),rotation=soloArenas(),scope=$('#communityArena').value
-  const terms=communityText($('#search').value).split(/\s+/).filter(Boolean)
+  const terms=searchTerms(communityText($('#search').value))
   const taken=assignments()
   let shown=0
   const hidden=hiddenControls(list,'hiddenDuos','duos',()=>showCommunity(shown))
@@ -394,7 +394,7 @@ function showCommunity(keep=0){
     }
     if(!matchesArena(scope,group.boss,rotation))continue
     const versions=include?group.versions:group.versions.filter(v=>!v.unverified)
-    const matchesQuery=v=>terms.every(term=>v.search.includes(term)||communityText(v.credit).includes(term))
+    const matchesQuery=v=>terms.every(match=>match(v.search)||match(communityText(v.credit)))
     if(!versions.some(matchesQuery))continue
     const selected=versions.indexOf(group.versions[group.selected])
     const index=selected>=0&&matchesQuery(versions[selected])?selected:versions.findIndex(matchesQuery)
@@ -415,7 +415,7 @@ function showCommunity(keep=0){
     for(const group of matches){
       const pair=group.versions[group.selected].units.map(u=>byKey.get(u.key)?.name||u.name)
       if(terms.length){
-        const score=name=>terms.filter(term=>communityText(name).includes(term)).length
+        const score=name=>terms.filter(match=>match(communityText(name))).length
         if(score(pair[1])>score(pair[0]))pair.reverse()
       }
       names.set(group,pair)
@@ -446,7 +446,7 @@ function showCommunity(keep=0){
     if(hiddenGroups.has(id))return !!hiddenGroups.get(id)
     const [boss,keys]=JSON.parse(id)
     const names=communityText(keys.map(key=>byKey.get(key)?.name||key).join(' '))
-    return matchesArena(scope,boss,rotation)&&terms.every(term=>names.includes(term))
+    return matchesArena(scope,boss,rotation)&&terms.every(match=>match(names))
   })
   hidden.mount(matchingIds,(body,ids,start)=>{
     ids.forEach((id,i)=>{
