@@ -11,9 +11,22 @@ function storageWarning(message){
   }
   warning.textContent=message
 }
+function planIsCurrent(){
+  try{
+    if(localStorage.getItem(storageKey)===storedPlan)return true
+    storageWarning('Another tab changed this plan. Changes here are unsaved. Export a backup CSV to keep your edits, then reload this tab.')
+  }catch{
+    storageWarning('Cannot check browser storage. Export a backup CSV before reloading.')
+  }
+  return false
+}
 function persistPlan(next,message){
-  try{localStorage.setItem(storageKey,JSON.stringify(next))}
-  catch{storageWarning(message);return false}
+  if(!planIsCurrent())return false
+  try{
+    const text=JSON.stringify(next)
+    localStorage.setItem(storageKey,text)
+    storedPlan=text
+  }catch{storageWarning(message);return false}
   modal.querySelector('.storageWarning')?.remove()
   return true
 }

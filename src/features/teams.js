@@ -56,12 +56,19 @@ function setFinishOrder(team,number){
 function orderArenaTeams(entries){
   entries.sort(compareTeams)
   if(state.teamSort!=='completion')return
-  // Only reorder completed slots. Older clears without a recorded order stay together.
-  const finished=entries.filter(row=>row.t.status===2)
+  // Snapshots can span multiple arenas. Keep each arena's completed slots in place.
+  const slots=new Map()
+  entries.forEach(({t},i)=>{
+    if(t.status!==2)return
+    if(!slots.has(t.boss))slots.set(t.boss,[])
+    slots.get(t.boss).push(i)
+  })
   const direction=state.reverseTeams?-1:1
-  finished.sort((a,b)=>direction*((a.t.finishOrder||0)-(b.t.finishOrder||0)))
-  let next=0
-  entries.forEach((row,i)=>{if(row.t.status===2)entries[i]=finished[next++]})
+  for(const indices of slots.values()){
+    const finished=indices.map(i=>entries[i])
+    finished.sort((a,b)=>direction*(a.t.finishOrder-b.t.finishOrder))
+    indices.forEach((index,i)=>entries[index]=finished[i])
+  }
 }
 function bindDrag(handle,card){
   const team=node=>state.teams[Number(node.dataset.row)]

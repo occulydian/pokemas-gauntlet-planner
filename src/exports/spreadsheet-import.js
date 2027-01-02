@@ -54,6 +54,8 @@ const streakNodes=(node,name)=>node?Array.from(node.getElementsByTagNameNS('*',n
 const streakText=node=>streakNodes(node,'t').map(t=>t.textContent).join('').replace(/_x000D_\n/gi,'\n')
 const streakAttr=(node,key)=>node?.getAttribute(key)||''
 function streakPairName(x){
+  // The on-screen name can hide a copy number based on the viewer's roster.
+  if(copyNumbers.has(x.key))return x.trackerName+' #'+copyNumbers.get(x.key)
   if(x.name==='Victor (Academy) & Urshifu')return x.name+' ('+x.type+')'
   return x.species||x.name||x.key
 }
@@ -144,6 +146,14 @@ async function readStreak(file){
     const [name,...rest]=cell.value.split(/\r?\n/),investment=rest.join(' ').trim()
     const choices=(names.get(normalize(name))||[]).filter(x=>!x.species||normalize(x.role)===normalize(investment))
     let x=choices.length===1?choices[0]:null
+    if(!x){
+      const copies=[...copyNumbers.keys()].filter(key=>normalize(byKey.get(key)?.trackerName||'')===normalize(name))
+      if(copies.length){
+        const known=copies.filter(key=>legacyIds.has(key))
+        streakCheck(known.length===1,cell.address+' needs #1 or #2 after the pair name. Check the original streak for the copy number.')
+        x=byKey.get(known[0])
+      }
+    }
     if(normalize(name)==='victor (academy) & urshifu'){
       const variants=[...byKey.values()].filter(v=>normalize(v.name||'')===normalize(name)&&legacyIds.has(v.key))
       streakCheck(variants.length===1,cell.address+' needs (Dark) or (Water) after Urshifu.')

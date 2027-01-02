@@ -22,6 +22,16 @@ function addMissing(rows,index=byKey){
 }
 const originalKeys=new Set(catalog.pairs.map(x=>x.key))
 addMissing(state.extraCards||[])
+// All-pairs planning can use refreshed cards without ever adding them to a roster.
+function portableCards(teams,roster,extras=[]){
+  const cards=new Map(extras.map(data=>[data.dexNumber+'|'+data.pokemonNumber,data]))
+  const keys=new Set([...Object.keys(roster||{}),...teams.flatMap(t=>t.keys)])
+  for(const key of keys){
+    const data=byKey.get(key)?.data
+    if(data&&!originalKeys.has(key))cards.set(key,data)
+  }
+  return [...cards.values()]
+}
 async function supplement(text){
   await catalogReady
   const keys=text.trim().startsWith('{')?Object.keys(JSON.parse(text)):null

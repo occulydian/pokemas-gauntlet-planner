@@ -107,6 +107,7 @@ function streakWorkbook(entry,player){
           const m=t.members[key]||{},level=Number(m.level)
           const move=level>5?'5+'+(level-5):level||'?'
           const investment=x?.species?x.role:[move,m.ex?'EX':'',m.exr?'R':''].filter(Boolean).join(' ')
+          if(copyNumbers.has(key))ids.push([ref(cells.length,n),key])
           const name=x?streakPairName(x):key
           lines=Math.max(lines,1+Math.ceil(name.length/17))
           cells.push([name,center,1,investment])

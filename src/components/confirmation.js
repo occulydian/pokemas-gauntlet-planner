@@ -38,6 +38,7 @@ function ask(message,label,reset=false){
 }
 async function clearLocalData(){
   if(await ask('Clear the saved roster, active teams, Saved Teams, shared teams and gauntlet history on this browser?','Clear data')){
+    if(!planIsCurrent())return
     try{await archiveStore('clear')}catch{storageWarning('Could not clear gauntlet history. Other data was kept.');return}
     driveSession=null
     localStorage.removeItem(driveStamp)

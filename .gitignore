@@ -2,3 +2,10 @@
 /planner.html
 /community/Code.txt
 __pycache__/
+
+# Local rosters and personal backups
+/.test-roster.txt
+/tests/fixtures/private/
+/[Ss]ync [Tt]racker*.txt
+/gauntlet-plan*.csv
+/*'s-Gauntlet-Plan*.csv

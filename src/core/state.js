@@ -14,15 +14,18 @@ function upgradeEggOwnership(plan){
   return plan
 }
 let state={roster:null,teams:[],separateEggStages:true},tab=0
+// Compare against the exact stored text, before setup or local edits change state.
+let storedPlan
 try {
-  const saved=JSON.parse(localStorage.getItem(storageKey))
+  storedPlan=localStorage.getItem(storageKey)
+  const saved=JSON.parse(storedPlan)
   if(saved){
     state=upgradeEggOwnership(saved)
     if(state.drafts){
       // Offer pre-update drafts once without persisting them again.
       newTeams=state.drafts
       delete state.drafts
-      localStorage.setItem(storageKey,JSON.stringify(state))
+      persistPlan(state,'Could not migrate drafts. Changes may last only until reload.')
     }
   }
 } catch { notify('Browser storage unavailable. Changes may last only until reload.') }

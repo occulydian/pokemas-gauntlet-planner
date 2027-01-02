@@ -28,7 +28,7 @@ function planCSV(plan){
     add('Sync pair',x?.name||key,[levelLabel(v.level),v.stars===6?'EX':v.stars+'★',v.role?'EX Role':'',v.energy?'+'+v.energy+'E':''].filter(Boolean).join(' · '),{key,...v})
   }
   for(const key of Object.keys(plan.eggRoster||{}))add('Eggmon',byKey.get(key)?.name||key,'',{key})
-  for(const card of plan.extraCards||[])add('Catalog pair',card.trainerName,card.pokemonName,card)
+  for(const card of portableCards([...plan.teams,...plan.library],plan.roster,plan.extraCards))add('Catalog pair',card.trainerName,card.pokemonName,card)
   add('Backup','Gauntlet Companion','',{
     version:3,purpose:'backup',separateEggStages:true,gauntletTitle:plan.gauntletTitle||'',rotation:plan.rotation,defaultTargets:plan.defaultTargets,
     hiddenTeams:plan.hiddenTeams||[],hiddenDuos:plan.hiddenDuos||[],

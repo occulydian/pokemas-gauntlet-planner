@@ -1584,6 +1584,11 @@ def exercise(browser, route, width, directory):
     assert page.locator('.battle .finishOrder').count()==3
     page.select_option('#teamSort','completion')
     assert order()==[3,1,0,2]
+    def snapshot_order():
+        return page.evaluate("""() => currentSnapshot().teams
+            .filter(t=>t.boss===state.rotation[0])
+            .map(t=>state.teams.findIndex(row=>row.keys.includes(t.keys.find(Boolean))))""")
+    assert snapshot_order()==order()
     page.uncheck('#completionOrder')
     assert order()==[3,1,0,2] and not page.locator('.battle .finishOrder').count()
     page.check('#expandTeams')
@@ -1601,6 +1606,7 @@ def exercise(browser, route, width, directory):
     assert order()==[1,0,2,3]
     page.click('#reverseTeams')
     assert order()==[1,3,2,0]
+    assert snapshot_order()==order()
     assert page.evaluate("""()=>{
       const backup=drivePlan(driveSnapshot()).next
       return backup.completionOrder && backup.teamSort==="completion" && backup.teams[3].finishOrder>backup.teams[2].finishOrder
@@ -1659,6 +1665,76 @@ def exercise(browser, route, width, directory):
     assert page.evaluate('state.teams.map(t=>t.finishOrder)')==[1,3,4,2,5]
     page.reload()
     assert page.evaluate('state.teams.map(t=>t.finishOrder)')==[1,3,4,2,5]
+    # A stale tab must not overwrite edits or the recovery slot, even from Settings.
+    stale = context.new_page()
+    stale.route("**/*", lambda r: r.fulfill(
+        path=ROOT / (route or "index.html"), content_type="text/html"
+    ) if r.request.url == url else r.abort())
+    stale.goto(url)
+    page.evaluate("""()=>{
+      state.teams[0].note='Saved in the first tab'
+      save()
+      checkpoint('newer recovery')
+    }""")
+    stale.evaluate("settings()")
+    stale.click("#showCommander")
+    assert "Another tab" in stale.inner_text(".storageWarning")
+    assert not stale.evaluate("checkpoint('stale recovery')")
+    assert not stale.evaluate("commitPlan({teams:[]})")
+    stale.reload()
+    assert stale.evaluate("state.teams[0].note") == "Saved in the first tab"
+    assert stale.evaluate("recovery('backup').reason") == "newer recovery"
+    assert stale.evaluate("commitPlan({gauntletTitle:'After reload'})")
+    stale.close()
+    page.reload()
+    assert page.evaluate("state.gauntletTitle") == "After reload"
+
+    # A workbook's copy numbers must be independent of both people's rosters.
+    assert page.evaluate("""async()=>{
+      const rating={stars:4,level:1,role:0,energy:0}
+      const solo=key=>({...newTeam('Entei'),keys:[key,null,null],status:1,members:{}})
+      for(const base of ['001|0869','039|0585']){
+        const second=base+'|2'
+        for(const key of [base,second]){
+          state.teams=[solo(key)]
+          state.roster={[key]:rating}
+          const blob=streakWorkbook(currentSnapshot(),'')
+          for(const roster of [null,{[key===base?second:base]:rating}]){
+            state.roster=roster
+            if((await readStreak(blob)).teams[0].keys[0]!==key)return false
+          }
+        }
+      }
+      return true
+    }""")
+    # Simulate a refreshed catalog on one device and a fresh offline install on another.
+    backup = page.evaluate("""()=>{
+      const card=n=>({...catalog.pairs[0].data,dexNumber:'999',pokemonNumber:String(n),
+        trainerName:'Test '+n,trainerId:'test-'+n})
+      addMissing([card(9999),card(9998),card(9997)])
+      const solo=key=>({...newTeam('Entei'),keys:[key,null,null],status:1,members:{}})
+      state.planAll=true
+      state.teams=[solo('999|9999')]
+      state.library=[{...solo('999|9998'),title:'Saved only'}]
+      state.roster=null
+      state.extraCards=[]
+      if(currentSnapshot().extraCards.length!==1)throw Error('Missing history card')
+      return driveSnapshot()
+    }""")
+    page.reload()
+    csv = page.evaluate("""text=>{
+      if(byKey.has('999|9999'))throw Error('Expected embedded catalog')
+      const {next}=drivePlan(text)
+      if(next.extraCards.length!==2 || next.library[0].keys[0]!=='999|9998')
+        throw Error('Incorrect Drive catalog')
+      return JSON.parse(text).csv
+    }""", backup)
+    page.set_input_files('#planFile', dict(name='gauntlet-plan.csv',mimeType='text/csv',buffer=csv.encode()))
+    page.click('#acceptAction')
+    page.wait_for_function("state.teams[0]?.keys.includes('999|9999')")
+    page.reload()
+    assert page.evaluate("""()=>state.planAll&&byKey.has('999|9999')&&
+        byKey.has('999|9998')&&!byKey.has('999|9997')&&drivePlan(driveSnapshot()).next.extraCards.length===2""")
     assert not errors, errors
     context.close()
     print(f"Passed {url} at {width}px")

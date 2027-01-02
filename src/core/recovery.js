@@ -3,6 +3,7 @@ function recoveryKey(kind){
   return storageKey+'.'+kind
 }
 function checkpoint(reason,kind='backup',data=state){
+  if(!planIsCurrent())return false
   try{
     localStorage.setItem(recoveryKey(kind),JSON.stringify({reason,date:Date.now(),data}))
     return true

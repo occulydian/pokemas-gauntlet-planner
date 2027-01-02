@@ -42,7 +42,9 @@ function currentSnapshot(){
   if(!rows.length)return false
   const now=Date.now()
   const title=state.gauntletTitle?.trim()||'Gauntlet · '+new Date(now).toLocaleDateString()
-  const teams=rows.sort(compareTeams).map(({t})=>{
+  if(state.teamSort==='completion')finishSlots()
+  orderArenaTeams(rows)
+  const teams=rows.map(({t})=>{
     const copy=structuredClone(t)
     compactTargets(copy)
     copy.members={}
@@ -55,14 +57,13 @@ function currentSnapshot(){
     return copy
   })
   const id=state.archiveId||historyId()
-  const used=new Set(teams.flatMap(t=>t.keys))
   const entry={id,updated:now,gauntletTitle:title,teams,rotation:[...state.rotation],
     defaultTargets:[...state.defaultTargets],library:[],
-    extraCards:(state.extraCards||[]).filter(x=>used.has(x.dexNumber+'|'+x.pokemonNumber))}
+    extraCards:portableCards(teams)}
   return entry
 }
 async function archiveStreak(){
-  if(writingStreak)return false
+  if(writingStreak||!planIsCurrent())return false
   const entry=currentSnapshot()
   if(!entry)return false
   const {id,gauntletTitle:title}=entry
@@ -95,7 +96,8 @@ async function importHistory(event){
   event.target.value=''
   let entry
   try{
-    entry={...await readStreak(file),id:historyId(),updated:Date.now(),library:[],extraCards:[]}
+    const streak=await readStreak(file)
+    entry={...streak,id:historyId(),updated:Date.now(),library:[],extraCards:portableCards(streak.teams)}
   }catch(error){return notify(streakError(error))}
   try{await archiveStore('put',entry)}
   catch{return notify('Could not save history. Check browser storage.')}
@@ -260,12 +262,7 @@ async function showHistory(){
     }
     const teams=rows.slice()
     teams[index]=copy
-    const extras=new Map(entry.extraCards.map(x=>[x.dexNumber+'|'+x.pokemonNumber,x]))
-    for(const key of copy.keys.filter(Boolean)){
-      const x=byKey.get(key)
-      if(x?.data&&!originalKeys.has(key))extras.set(key,x.data)
-    }
-    const next={...entry,teams,extraCards:[...extras.values()]}
+    const next={...entry,teams,extraCards:portableCards(teams)}
     writingStreak=true
     try{
       await archiveStore('edit',next)

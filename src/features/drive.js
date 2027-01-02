@@ -128,6 +128,7 @@ function driveSettings(){
     if(!panel.isConnected||!modal.open)stop('Settings closed. Sync again.')
   }
   async function sync(){
+    if(!planIsCurrent())return ready('Reload before syncing.')
     if(!driveSession||driveSession.until<=Date.now())await authorize()
     await catalogReady
     current()
@@ -137,7 +138,8 @@ function driveSettings(){
     const remote=response?await response.text():null
     current()
     const session=driveSession
-    const local=driveSnapshot(),stored=localStorage.getItem(storageKey)
+    if(!planIsCurrent())return ready('Reload before syncing.')
+    const local=driveSnapshot(),stored=storedPlan
     drivePlan(local)
     const backup=file?drivePlan(remote):null
     if(local===remote)return done('Copies match.')
